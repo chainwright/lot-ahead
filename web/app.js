@@ -38,6 +38,9 @@ async function load() {
   if (r.ok) { state = r.body; if (state.show && state.show.ended) dropPreviews(); render(); }
 }
 
+// The name is a separate, optional ask (ADV-13-7): not on the photo sheet, only after her first preview is ready.
+let nameSkipped = false;
+try { nameSkipped = localStorage.getItem("la_noname") === "1"; } catch (_) {}
 async function saveHandle() {
   const h = $("#handle").value.trim();
   if (!h) return true;
@@ -45,6 +48,16 @@ async function saveHandle() {
   if (!r.ok) { say(r.body.message, "warn"); return false; }
   return true;
 }
+$("#ask-name").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!$("#handle").value.trim()) { $("#handle").focus(); return; }
+  if (await saveHandle()) { say("Saved. The seller will see your name when you're in.", "info"); await load(); }
+});
+$("#no-name").addEventListener("click", () => {
+  nameSkipped = true;
+  try { localStorage.setItem("la_noname", "1"); } catch (_) {}
+  render();
+});
 
 async function sendHearts() {
   for (const lot of picked) {
@@ -58,7 +71,6 @@ async function sendHearts() {
 async function onPhoto(file) {
   if (!file || busy) return;
   busy = true;
-  if (!(await saveHandle())) { busy = false; return; }
   say("Checking your photo…");
   try {
     const blob = await shrink(file);
@@ -72,7 +84,6 @@ async function onPhoto(file) {
 }
 
 async function onSample() {
-  if (!(await saveHandle())) return;
   const r = await api("/api/sample", { method: "POST" });
   if (!r.ok) { say(r.body.message || "The sample model isn't available.", "warn"); return; }
   await sendHearts();
@@ -299,6 +310,7 @@ function render() {
   if (s.ended) { picked.clear(); $("#photo-step").hidden = true; }
   $("#count").hidden = !!s.ended;
   $("#yours").hidden = mine.length === 0;
+  $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
   $("#pieces").innerHTML = mine.sort((a, b) => a.position - b.position).map(piece).join("");
   $("#lots").innerHTML = state.lots.map(tile).join("");
   renderDock(cur);
