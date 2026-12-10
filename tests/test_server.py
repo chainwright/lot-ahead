@@ -124,7 +124,7 @@ class TestShow(unittest.TestCase):
         row = s.console()["rows"][0]
         self.assertEqual((row["hearted"], row["sample_hearted"]), (1, 1))
         self.assertEqual(s.tap_in("vs1", "lot1")[0], 200)
-        self.assertIn("vs1", s.console()["rows"][0]["in"])
+        self.assertIn("viewer vs1", s.console()["rows"][0]["in"])
         s.sched.open_lot("lot1")
         self.assertEqual(s.report()["ready_before_open_share"], 1.0)
 
@@ -168,6 +168,20 @@ class TestHttp(unittest.TestCase):
         for p in ("/../lotahead/server.py", "/shows/../lotahead/server.py", "/%2e%2e/LICENSE", "/shows/demo.json", "/../shows/demo/lot1.png"):
             self.assertEqual(self.req("GET", p)[0], 404, p)
         self.assertEqual(self.req("GET", "/shows/demo/lot1.png")[0], 200)
+
+    def test_handle_shows_in_seller_console(self):
+        st, cookie, _ = self.req("POST", "/api/photo", JPEG, {"Content-Type": "image/jpeg"})
+        ck = cookie.split(";")[0]
+        self.assertEqual(self.req("POST", "/api/handle", json.dumps({"handle": "<script>"}), {"Cookie": ck})[0], 400)
+        self.assertEqual(self.req("POST", "/api/handle", json.dumps({"handle": "@jo.vintage"}), {"Cookie": ck})[0], 200)
+        self.req("POST", "/api/heart", json.dumps({"lot": "lot5"}), {"Cookie": ck})
+        with self.show.lock:
+            self.show.sched.jobs[[k for k in self.show.sched.jobs if k.endswith(ck.split("=")[1]) and "lot5" in k][0]].mark("check_passed", 0)
+            self.show.sched.open_lot("lot5")
+        self.assertEqual(self.req("POST", "/api/in", json.dumps({"lot": "lot5"}), {"Cookie": ck})[0], 200)
+        _, _, data = self.req("GET", "/api/console", headers={"X-Seller-Token": "tok_seller"})
+        row = [r for r in json.loads(data)["rows"] if r["lot"] == "lot5"][0]
+        self.assertIn("@jo.vintage", row["in"])
 
     def test_bad_lot_id_rejected(self):
         st, cookie, _ = self.req("POST", "/api/sample")

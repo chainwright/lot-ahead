@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 ID_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
 MAX_PHOTO = 4 * 1024 * 1024
+HANDLE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,30}$")
 MAX_JSON = 16 * 1024
 SAMPLE_PERSON = "sample_model"
 SAMPLE_VIEWER = "sample"          # one shared render per lot for everyone in sample mode
@@ -72,6 +73,7 @@ class Show:
                                budget=spec.get("budget"))
         self.garment_ids: dict[str, str] = {}
         self.person_ids: dict[str, str] = {}        # viewer -> uploaded image id (memory only)
+        self.handles: dict[str, str] = {}           # viewer -> stream username she typed, so the seller can call her
         self.ended = False
         self.sample_id = None
         self.sample_hearts: dict[str, list] = {}    # viewer -> lots, no render of their own
@@ -183,6 +185,7 @@ class Show:
                              "ended": self.ended, "demo": self.demo},
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
                                "sample": sample,
+                               "handle": self.handles.get(viewer) if viewer else None,
                                "hearts": len(mine)},
                     "lots": lots}
 
@@ -199,7 +202,7 @@ class Show:
         r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped)
         n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
         r["sample_hearted"] = n_sample
-        r["in"] = r["in"] + sorted(self.sample_in.get(lot, set()))
+        r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
         return r
 
     def unheart(self, viewer, lot):
@@ -243,6 +246,7 @@ class Show:
             self.ended = True
             self.person_ids.clear()
             self.sample_hearts.clear()
+            self.handles.clear()
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
         return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy deletes uploads after 24 h."}
@@ -318,6 +322,15 @@ def make_handler(show: Show, seller_token: str):
                     return self._send(413, {"code": "IMAGE_TOO_LARGE", "message": ERROR_TEXT["IMAGE_TOO_LARGE"]}, headers=hdr)
                 code, obj = show.set_photo(v, blob)
                 return self._send(code, obj, headers=hdr)
+            if path == "/api/handle":
+                v, hdr = self._viewer(create=True)
+                d = self._json()
+                h = str((d or {}).get("handle", "")).strip().lstrip("@")
+                if not HANDLE_RE.match(h):
+                    return self._send(400, {"message": "Use letters, digits, dot, dash or underscore, up to 30."}, headers=hdr)
+                with show.lock:
+                    show.handles[v] = "@" + h
+                return self._send(200, {"ok": True}, headers=hdr)
             if path == "/api/sample":
                 v, hdr = self._viewer(create=True)
                 code, obj = show.use_sample(v)

@@ -34,3 +34,4 @@ figcaption { position:absolute; left:6px; bottom:6px; font-size:11px; background
 .photo-step:not([hidden]) ~ .notice { bottom:200px; }
 body:has(.sheet:not([hidden])) { padding-bottom:220px; }
 .status.isin { color:var(--ok); font-weight:600; }
+.handle { display:block; font-size:13px; color:var(--muted); margin:0 0 10px; } .handle input { display:block; width:100%; margin-top:4px; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:8px; }

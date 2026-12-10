@@ -38,6 +38,14 @@ async function load() {
   if (r.ok) { state = r.body; render(); }
 }
 
+async function saveHandle() {
+  const h = $("#handle").value.trim();
+  if (!h) return true;
+  const r = await api("/api/handle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle: h }) });
+  if (!r.ok) { say(r.body.message, "warn"); return false; }
+  return true;
+}
+
 async function sendHearts() {
   for (const lot of picked) {
     const r = await api("/api/heart", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
@@ -50,6 +58,7 @@ async function sendHearts() {
 async function onPhoto(file) {
   if (!file || busy) return;
   busy = true;
+  if (!(await saveHandle())) { busy = false; return; }
   say("Checking your photo…");
   try {
     const blob = await shrink(file);
@@ -63,6 +72,7 @@ async function onPhoto(file) {
 }
 
 async function onSample() {
+  if (!(await saveHandle())) return;
   const r = await api("/api/sample", { method: "POST" });
   if (!r.ok) { say(r.body.message || "The sample model isn't available.", "warn"); return; }
   await sendHearts();

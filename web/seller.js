@@ -30,7 +30,7 @@ async function load() {
   $("#next").disabled = s.ended;
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td>${esc(r.title)}${r.lot === s.current ? ' <span class="badge up">Up now</span>' : ""}</td>
-    <td>${r.hearted}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td><td>${r.in.length}</td>
+    <td>${r.hearted}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td><td>${r.in.length ? esc(r.in.join(", ")) : "—"}</td>
     <td>${r.skipped ? "skipped" : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
 }
 
