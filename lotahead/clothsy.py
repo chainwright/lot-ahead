@@ -118,14 +118,21 @@ class FakeClothsy:
         if idem in self._by_idem:                      # idempotent replay: same job, no new charge
             jid = self._by_idem[idem]
             return ApiResult(202, {"id": jid, "status": "pending"})
-        seq = self.script.get(idem)
-        n = self._calls.get(idem, 0)
-        self._calls[idem] = n + 1
-        if seq and n < len(seq) and seq[n] != 202:
+        heart = "-".join(idem.split("-")[:3])          # script is per heart, whatever key the caller sends
+        seq = self.script.get(idem) or self.script.get(heart)
+        n = self._calls.get(heart, 0)
+        self._calls[heart] = n + 1
+        if seq and n < len(seq) and seq[n] != 202 and idem not in self._by_idem:
             code = seq[n]
             if code == 429:
                 return ApiResult(429, {"code": "RATE_LIMITED"}, retry_after=5.0)
             if code == 502:
+                return ApiResult(502, {"code": "START_FAILED"})
+            if code == "ghost502":                      # started on their side, but we saw a 502
+                jid = f"t_{len(self._jobs) + 1}"
+                self._jobs[jid] = {"t0": self.clock(), "idem": idem, "charged": False}
+                self._by_idem[idem] = jid
+                self.starts.append((self.clock(), idem))
                 return ApiResult(502, {"code": "START_FAILED"})
             return ApiResult(code, {"code": "ERROR"})
         if self.credits <= 0:

@@ -37,6 +37,7 @@ ERROR_TEXT = {
     "FAILED": "No preview for this one. Real photo and measurements are still here.",
     "HELD": "No preview for this one: the picture didn't pass our check.",
 }
+FALLBACK_TEXT = "No preview for this one. Real photo and measurements are still here."
 
 
 @dataclass
@@ -139,7 +140,7 @@ class Scheduler:
     def reserved(self) -> int:
         """Credits spent or about to be: started, ready, checked, shown or claimed renders."""
         return sum(1 for j in self.jobs.values()
-                   if j.tryon_id and j.state not in ("failed", "timed_out"))
+                   if j.tryon_id and j.state != "failed")   # timed_out may still finish and charge
 
     def _can_start(self, now: float) -> bool:
         if self.budget is not None and self.reserved() >= self.budget - self.credit_floor:
@@ -215,8 +216,12 @@ class Scheduler:
             if j.viewer != viewer or j.state == "dropped":
                 continue
             show = j.state == "check_passed"
-            msg = None if show else ERROR_TEXT.get(
-                "HELD" if j.state == "held" else (j.reason or ""), None)
+            msg = None
+            if not show:
+                key = "HELD" if j.state == "held" else (j.reason or "")
+                msg = ERROR_TEXT.get(key)
+                if msg is None and j.state in ("failed", "rejected", "timed_out"):
+                    msg = FALLBACK_TEXT            # unknown API code: still a sentence, never raw
             out.append({"lot": j.lot, "state": j.state, "preview": j.result_url if show else None,
                         "message": msg})
         return out
