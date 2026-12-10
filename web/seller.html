@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot Ahead · Seller</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="seller">
+<header class="top">
+  <div class="brand">Lot Ahead · seller</div>
+  <h1 id="title">Running order</h1>
+  <p id="stopped" class="notice" data-kind="warn" hidden></p>
+  <p id="demo" class="demo" hidden>Demo mode: fake try-on API.</p>
+</header>
+<div class="console-actions">
+  <button id="next" class="btn primary big">Next lot →</button>
+  <button id="end" class="btn">End show</button>
+</div>
+<table class="order">
+  <thead><tr><th>#</th><th>Lot</th><th>Hearted</th><th>Ready</th><th>In</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p id="login" class="notice" hidden>Open this page with the link you got when the show was set up.</p>
+<script src="/seller.js"></script>
+</body>
+</html>

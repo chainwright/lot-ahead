@@ -150,6 +150,22 @@ class TestScheduler(unittest.TestCase):
         self.assertEqual(len(f.starts), 100)
         self.assertTrue(s.credits_stopped)
 
+    def test_preview_stays_after_im_in(self):
+        c, f, s, lots = make()
+        s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        run(s, c, 60)
+        s.open_lot("L1")
+        self.assertTrue(s.tap_in("L1", "v1"))
+        self.assertTrue(s.viewer_view("v1")[0]["preview"])
+
+    def test_held_preview_never_shown_after_im_in(self):
+        c, f, s, lots = make()
+        s.check = lambda job: (False, "face changed")
+        s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        run(s, c, 60)
+        s.tap_in("L1", "v1")
+        self.assertIsNone(s.viewer_view("v1")[0]["preview"])
+
 
 if __name__ == "__main__":
     unittest.main()

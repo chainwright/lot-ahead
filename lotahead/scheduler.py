@@ -225,7 +225,7 @@ class Scheduler:
         for j in self.jobs.values():
             if j.viewer != viewer or j.state == "dropped":
                 continue
-            show = j.state == "check_passed"
+            show = j.state in ("check_passed", "shown", "in") and j.t("check_passed") is not None
             msg = None
             if not show:
                 key = "HELD" if j.state == "held" else (j.reason or "")
