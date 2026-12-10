@@ -40,6 +40,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
 MAX_PHOTO = 4 * 1024 * 1024
 MAX_JSON = 16 * 1024
 SAMPLE_PERSON = "sample_model"
+SAMPLE_VIEWER = "sample"          # one shared render per lot for everyone in sample mode
 
 
 def sniff(blob: bytes) -> str | None:
@@ -73,6 +74,8 @@ class Show:
         self.person_ids: dict[str, str] = {}        # viewer -> uploaded image id (memory only)
         self.ended = False
         self.sample_id = None
+        self.sample_hearts: dict[str, list] = {}    # viewer -> lots, no render of their own
+        self.sample_in: dict[str, set] = {}         # lot -> viewers in sample mode who tapped I'm in
 
     def prepare(self):
         """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
@@ -84,12 +87,17 @@ class Show:
                 self.garment_ids[lid] = r.body["id"]
             else:
                 problems.append((lid, r.code or r.http))
-        sample = ROOT / "web" / "sample" / "model.jpg"
-        if sample.is_file():
+        sample = next((p for p in (ROOT / "web" / "sample" / "model.jpg", ROOT / "web" / "sample" / "model.png")
+                       if p.is_file()), None)
+        if sample:
             blob = sample.read_bytes()
             r = self.client.upload("sample_model.jpg", blob, sniff(blob) or "image/jpeg")
             if r.http == 201:
                 self.sample_id = r.body["id"]
+                with self.lock:                       # N credits once, shared by every sample viewer
+                    for lid in self.garment_ids:
+                        self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, self.garment_ids[lid],
+                                         max_hearts=len(self.lots))
         return problems
 
     # ---- viewer -------------------------------------------------------------------------
@@ -123,7 +131,17 @@ class Show:
                 return 409, {"code": "NEED_PHOTO", "message": "Add a photo first, or see it on a model."}
             if lot not in self.garment_ids:
                 return 409, {"message": ERROR_TEXT["GARMENT_REJECTED"]}
-            pid = self.sample_id if person == SAMPLE_PERSON else person
+            if person == SAMPLE_PERSON:
+                mine = self.sample_hearts.setdefault(viewer, [])
+                if lot in mine:
+                    return 200, {"ok": True}
+                if len(mine) >= 3:
+                    return 409, {"message": "Up to 3 pieces per show."}
+                if lot not in self.sched.order or lot in self.sched.skipped:
+                    return 409, {"message": "This piece isn't in tonight's show."}
+                mine.append(lot)
+                return 200, {"ok": True}
+            pid = person
             try:
                 self.sched.heart(lot, viewer, pid, self.garment_ids[lot])
             except ValueError as e:
@@ -133,7 +151,15 @@ class Show:
     def view(self, viewer: str | None):
         with self.lock:
             s = self.sched
-            mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
+            sample = bool(viewer and self.person_ids.get(viewer) == SAMPLE_PERSON)
+            if sample:
+                picked = self.sample_hearts.get(viewer, [])
+                mine = {x["lot"]: x for x in s.viewer_view(SAMPLE_VIEWER) if x["lot"] in picked}
+                for lid, x in mine.items():
+                    if viewer in self.sample_in.get(lid, set()):
+                        x["state"] = "in"
+            else:
+                mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
             if self.demo:
                 for lid, x in mine.items():
                     if x["preview"]:
@@ -142,7 +168,7 @@ class Show:
             lots = []
             for i, lid in enumerate(s.order):
                 lot = self.lots[lid]
-                j = s.jobs.get(f"{self.id}-{lid}-{viewer}") if viewer else None
+                j = s.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER if sample else viewer}") if viewer else None
                 ready_s = None
                 if j and j.t("check_passed") is not None:
                     ready_s = round(j.t("check_passed") - j.hearted_at)
@@ -156,7 +182,7 @@ class Show:
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
                              "ended": self.ended, "demo": self.demo},
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
-                               "sample": bool(viewer and self.person_ids.get(viewer) == SAMPLE_PERSON),
+                               "sample": sample,
                                "hearts": len(mine)},
                     "lots": lots}
 
@@ -166,8 +192,39 @@ class Show:
             s = self.sched
             return {"show": {"id": self.id, "title": self.title, "current": s.current_lot, "ended": self.ended,
                              "demo": self.demo, "stopped": s.stop_reason},
-                    "rows": [dict(s.lot_row(l), title=self.lots[l].get("title"), skipped=l in s.skipped)
-                             for l in s.order]}
+                    "rows": [self._row(l) for l in s.order]}
+
+    def _row(self, lot):
+        s = self.sched
+        r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped)
+        n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
+        r["sample_hearted"] = n_sample
+        r["in"] = r["in"] + sorted(self.sample_in.get(lot, set()))
+        return r
+
+    def unheart(self, viewer, lot):
+        with self.lock:
+            if self.person_ids.get(viewer) == SAMPLE_PERSON:
+                ls = self.sample_hearts.get(viewer, [])
+                if lot in ls:
+                    ls.remove(lot)
+            else:
+                self.sched.unheart(lot, viewer)
+        return 200, {"ok": True}
+
+    def tap_in(self, viewer, lot):
+        with self.lock:
+            if self.person_ids.get(viewer) == SAMPLE_PERSON:
+                if lot not in self.sample_hearts.get(viewer, []):
+                    return 409, {"ok": False}
+                self.sample_in.setdefault(lot, set()).add(viewer)
+                return 200, {"ok": True}
+            ok = self.sched.tap_in(lot, viewer)
+        return (200 if ok else 409), {"ok": ok}
+
+    def report(self):
+        with self.lock:
+            return self.sched.report(exclude=(SAMPLE_VIEWER,))
 
     def next_lot(self):
         with self.lock:
@@ -185,6 +242,7 @@ class Show:
         with self.lock:
             self.ended = True
             self.person_ids.clear()
+            self.sample_hearts.clear()
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
         return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy deletes uploads after 24 h."}
@@ -248,7 +306,7 @@ def make_handler(show: Show, seller_token: str):
             if path in ("/api/console", "/api/report"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
-                return self._send(200, show.console() if path == "/api/console" else show.sched.report())
+                return self._send(200, show.console() if path == "/api/console" else show.report())
             return self._static(path)
 
         def do_POST(self):
@@ -271,12 +329,9 @@ def make_handler(show: Show, seller_token: str):
                     return self._send(400, {"message": "Bad request."})
                 if path == "/api/heart":
                     return self._send(*show.heart(v, d["lot"]))
-                with show.lock:
-                    if path == "/api/unheart":
-                        show.sched.unheart(d["lot"], v)
-                        return self._send(200, {"ok": True})
-                    ok = show.sched.tap_in(d["lot"], v)
-                return self._send(200 if ok else 409, {"ok": ok})
+                if path == "/api/unheart":
+                    return self._send(*show.unheart(v, d["lot"]))
+                return self._send(*show.tap_in(v, d["lot"]))
             if path in ("/api/next", "/api/skip", "/api/reorder", "/api/end"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})

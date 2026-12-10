@@ -94,14 +94,14 @@ class Scheduler:
         self.stop_reason: str | None = None    # why starts stopped: budget, INSUFFICIENT_CREDITS, INVALID_API_KEY...
 
     # ---- input from viewers and seller -------------------------------------------------
-    def heart(self, lot: str, viewer: str, person_img: str, garment_img: str) -> Job:
+    def heart(self, lot: str, viewer: str, person_img: str, garment_img: str, max_hearts: int = 3) -> Job:
         if lot not in self.order or lot in self.skipped:
             raise ValueError(f"lot {lot} not in tonight's running order")
         j = Job(self.show, lot, viewer, person_img, garment_img, self.clock())
         if j.idem in self.jobs:
             return self.jobs[j.idem]               # double tap: same job
         hearts = sum(1 for x in self.jobs.values() if x.viewer == viewer and x.state != "dropped")
-        if hearts >= 3:
+        if hearts >= max_hearts:
             raise ValueError("up to 3 pieces per viewer")
         j.mark("queued", j.hearted_at)
         self.jobs[j.idem] = j
@@ -236,8 +236,8 @@ class Scheduler:
                         "message": msg})
         return out
 
-    def lot_row(self, lot: str):
-        js = [j for j in self.jobs.values() if j.lot == lot and j.state != "dropped"]
+    def lot_row(self, lot: str, exclude=()):
+        js = [j for j in self.jobs.values() if j.lot == lot and j.state != "dropped" and j.viewer not in exclude]
         opened = self.lot_opened.get(lot)
         ready_before = [j for j in js if j.t("check_passed") is not None and
                         (opened is None or j.t("check_passed") <= opened)]
@@ -253,13 +253,15 @@ class Scheduler:
             return True
         return False
 
-    def report(self):
-        """After-show sheet. Headline: share of hearted previews ready before their lot opened."""
-        rows = [self.lot_row(l) for l in self.order]
+    def report(self, exclude=()):
+        """After-show sheet. Headline: share of hearted previews ready before their lot opened.
+        `exclude` leaves out shared renders (the sample model) so the share counts real viewers only."""
+        rows = [self.lot_row(l, exclude) for l in self.order]
         opened = [r for r in rows if r["ready_before_open"] is not None]
         hearted_opened = sum(r["hearted"] for r in opened)
         ready_opened = sum(r["ready_before_open"] for r in opened)
-        lat = sorted(j.t("ready") - j.hearted_at for j in self.jobs.values() if j.t("ready") is not None)
+        lat = sorted(j.t("ready") - j.hearted_at for j in self.jobs.values()
+                     if j.t("ready") is not None and j.viewer not in exclude)
         return {"rows": rows,
                 "ready_before_open_share": (ready_opened / hearted_opened) if hearted_opened else None,
                 "heart_to_ready_median_s": lat[len(lat) // 2] if lat else None,

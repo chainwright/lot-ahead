@@ -100,7 +100,33 @@ class TestShow(unittest.TestCase):
         s.heart("vaaa", "lot1")
         run(s, c, 80)
         self.assertEqual(s.sched.jobs["demo_show_1-lot1-vaaa"].state, "check_passed")
-        self.assertEqual(len(f.starts), 1)
+        self.assertEqual([k for _, k in f.starts].count("demo_show_1-lot1-vaaa"), 1)
+
+    def test_sample_mode_renders_each_lot_once_for_everyone(self):
+        c, f, s = make_show()
+        self.assertTrue(s.sample_id)
+        for v in ("vs1", "vs2", "vs3", "vs4"):
+            s.use_sample(v)
+            for l in ("lot1", "lot2", "lot3"):
+                self.assertEqual(s.heart(v, l)[0], 200)
+            self.assertEqual(s.heart(v, "lot4")[0], 409)
+        run(s, c, 60)
+        self.assertEqual(len(f.starts), len(SPEC["lots"]))        # one shared render per lot, not per viewer
+        mine = [l for l in s.view("vs2")["lots"] if l["mine"]]
+        self.assertEqual(sorted(l["id"] for l in mine), ["lot1", "lot2", "lot3"])
+        self.assertTrue(all(l["mine"]["preview"] for l in mine))
+
+    def test_sample_viewers_not_counted_as_real_previews(self):
+        c, f, s = make_show()
+        s.use_sample("vs1"); s.heart("vs1", "lot1")
+        s.set_photo("vreal", JPEG); s.heart("vreal", "lot1")
+        run(s, c, 60)
+        row = s.console()["rows"][0]
+        self.assertEqual((row["hearted"], row["sample_hearted"]), (1, 1))
+        self.assertEqual(s.tap_in("vs1", "lot1")[0], 200)
+        self.assertIn("vs1", s.console()["rows"][0]["in"])
+        s.sched.open_lot("lot1")
+        self.assertEqual(s.report()["ready_before_open_share"], 1.0)
 
 
 class TestHttp(unittest.TestCase):
