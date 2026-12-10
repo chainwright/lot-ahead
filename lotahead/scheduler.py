@@ -249,8 +249,9 @@ class Scheduler:
                 msg = ERROR_TEXT.get(key)
                 if msg is None and j.state in ("failed", "rejected", "timed_out"):
                     msg = FALLBACK_TEXT            # unknown API code: still a sentence, never raw
+            started = j.t("started") if j.state == "started" else None
             out.append({"lot": j.lot, "state": j.state, "in": j.is_in, "preview": j.result_url if show else None,
-                        "message": msg})
+                        "message": msg, "started_ago": round(self.clock() - started) if started is not None else None})
         return out
 
     def lot_row(self, lot: str, exclude=()):
@@ -300,4 +301,5 @@ class Scheduler:
                 "ready_before_open_share": (ready_opened / hearted_opened) if hearted_opened else None,
                 "heart_to_ready_median_s": lat[len(lat) // 2] if lat else None,
                 "heart_to_ready_max_s": lat[-1] if lat else None,
-                "starts": len([j for j in self.jobs.values() if j.tryon_id])}
+                "starts": len([j for j in self.jobs.values() if j.tryon_id]),
+                "shared_starts": len([j for j in self.jobs.values() if j.tryon_id and j.viewer in exclude])}

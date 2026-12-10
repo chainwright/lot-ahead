@@ -36,7 +36,8 @@ async function load() {
   // a line the seller can say on camera
   $(".console-top").hidden = s.ended;
   $("#share").hidden = s.ended || !!s.current;
-  $("#say").textContent = s.ended ? "" : cur ? (cur.ready ? `Lot on now: ${cur.ready} of you already saw it on yourselves.${cur.in.length ? " In: " + cur.in.join(", ") : ""}` : "") : "";
+  const sayLine = cur && cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "";
+  $("#say").innerHTML = s.ended || !sayLine ? "" : `<span class="say-k">Say</span> “${esc(sayLine)}”${cur.in.length ? `<span class="say-in">In: ${esc(cur.in.join(", "))}</span>` : ""}`;
   $(".end-zone").hidden = s.ended;
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
@@ -69,7 +70,7 @@ async function renderRecap(rows) {
     ${best && (best.in.length || best.hearted) ? `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>` : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
     ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}
-    <p class="mut">${rep.starts || 0} try-on credits used. Viewer photos are deleted.</p>`;
+    <p class="mut">${rep.starts || 0} try-on credits used${rep.shared_starts ? `, ${rep.shared_starts} of them for the shared model previews` : ""}. Viewer photos are deleted.</p>`;
   $("#recap").hidden = false;
   recapDone = true;
 }

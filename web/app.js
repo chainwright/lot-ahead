@@ -116,13 +116,18 @@ function leadText(lot) {
   return "Ready · waiting for its turn";
 }
 
+const RENDER_S = 50;          // live probe 10.12: 46-53 s per render
+const seen = new Set();       // previews already shown once: only a new arrival fades in
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
   if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") return { cls: "pending", text: lot.ahead ? `In line · ${lot.ahead} ahead of you` : "In line · next to start" };
-  if (m.state === "started") return { cls: "pending", text: "Making yours · usually under a minute" };
+  if (m.state === "started") {
+    const left = Math.max(5, RENDER_S - (m.started_ago || 0));
+    return { cls: "pending", text: `Making yours · about ${left} s left`, pct: Math.min(95, Math.round(100 * (m.started_ago || 0) / RENDER_S)) };
+  }
   return { cls: "none", text: m.message };
 }
 
@@ -194,7 +199,10 @@ function vsMine(k, v) {
   const mine = num(loadMine()[k]), theirs = num(v);
   if (mine == null || theirs == null) return "";
   const d = Math.round((theirs - mine) * 10) / 10, unit = (String(v).match(/[a-z]+/i) || [""])[0];
-  return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${d === 0 ? "same as yours" : `${d > 0 ? "+" : "−"}${Math.abs(d)}${unit ? " " + esc(unit) : ""} vs yours`}</span>`;
+  const word = { "pit to pit": ["roomier", "tighter"], "chest": ["roomier", "tighter"], "bust": ["roomier", "tighter"], "waist": ["roomier", "tighter"],
+                 "length": ["longer", "shorter"], "sleeve": ["longer sleeve", "shorter sleeve"], "shoulder": ["wider", "narrower"] }[k] || ["more", "less"];
+  const txt = d === 0 ? "same as yours" : `${Math.abs(d)}${unit ? " " + esc(unit) : ""} ${d > 0 ? word[0] : word[1]} than yours`;
+  return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${txt}</span>`;
 }
 function mineForm(lot) {
   const mine = loadMine(), keys = Object.keys(lot.measurements || {});
@@ -222,17 +230,25 @@ function tile(lot) {
 }
 
 // Your pieces: real photo and preview as two equal halves, each labelled on the image.
+// The moment a preview lands is the product's best moment: fade it in once, with a coral flash.
+function arrived(lot) {
+  const k = lot.id + "|" + lot.mine.preview;
+  if (seen.has(k)) return "";
+  if (!pv_url(lot)) return "";          // not loaded yet: fade when the image is actually there
+  seen.add(k); return "fresh";
+}
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
   const ai = m && m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
-    : `<figure class="ai wait"><span class="tag ai">AI · look only</span><p>${esc(st ? st.text : "")}</p></figure>`;
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    : `<figure class="ai wait"><span class="tag ai">AI · look only</span><p>${esc(st ? st.text : "")}</p>${st && st.pct != null ? `<i class="prog" style="width:${st.pct}%"></i>` : ""}</figure>`;
+  const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${esc(lot.price)} · ${esc(lot.size || "")} · ${esc(eta(lot))}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
     <div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
     <div class="pb">${measTable(lot)}
-      <div class="side">${m && m.preview ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}<p class="hint">Shows the look, not the fit. Measure a piece you own and compare. Colour: trust the real photo.</p></div></div>
+      <div class="side">${m && m.preview ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}</div></div>
   </article>`;
 }
 
@@ -252,9 +268,12 @@ function render() {
   $("#demo").hidden = !s.demo;
   const cur = state.lots.find((l) => l.id === s.current);
   $("#live").hidden = !cur || s.ended;
-  $("#now").textContent = s.ended ? "This show has ended. Your photo is deleted."
+  document.body.classList.toggle("is-live", !!cur && !s.ended);
+  document.body.classList.toggle("is-ended", !!s.ended);
+  $("#now").textContent = s.ended ? "Show's over. Your photo and previews are deleted."
     : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up.";
   $("#rail").innerHTML = rail();
+  $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
   $("#photo-step").hidden = !need;
   const n = v.has_photo ? v.hearts : picked.size;
