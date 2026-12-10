@@ -41,13 +41,21 @@ async function load() {
   $(".console-top").hidden = s.ended;
   $("#share").hidden = s.ended || !!s.current;
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
-  const sayLine = cur && cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "";
+  // the line follows the room: who is in > how many already see it on themselves; and one lot ahead,
+  // the viewers with a ready preview are named, so the cue reaches them through the stream's own audio
+  const nextRow = cur ? c.rows.filter((r) => !r.skipped)[c.rows.filter((r) => !r.skipped).indexOf(cur) + 1] : null;
+  const callOut = nextRow && nextRow.ready_names && nextRow.ready_names.length
+    ? `${nextRow.ready_names.slice(0, 3).join(", ")}: your preview of the ${nextRow.title.toLowerCase()} is ready, it's next.` : "";
+  const sayLine = !cur ? "" : (cur.in.length
+    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Bid now and it's yours.`
+    : cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`;
   $("#stage").hidden = s.ended || !cur;
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(cur.photo)}" alt="">` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
+    ${callOut ? `<p class="st-call"><span class="say-k">Call out · next lot</span>“${esc(callOut)}”</p>` : ""}
     <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
@@ -76,8 +84,9 @@ async function renderRecap(rows) {
     <div class="recap-nums">
       <div><b>${pct}</b>previews ready before the lot went up</div>
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
-      <div><b>${ins}</b>"I'm in" taps</div>
+      <div><b>${ins}</b>"I'm in" ${ins === 1 ? "tap" : "taps"}</div>
     </div>
+    ${ins ? `<p><b>Who tapped in:</b> ${rows.reduce((a, r) => a + (r.in_with_preview || 0), 0)} had seen it on themselves, ${rows.reduce((a, r) => a + (r.in_model || 0), 0)} on the model, ${ins - rows.reduce((a, r) => a + (r.in_with_preview || 0) + (r.in_model || 0), 0)} with no preview.</p>` : ""}
     ${best && (best.in.length || best.hearted) ? `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>` : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
     ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}

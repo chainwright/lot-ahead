@@ -317,3 +317,26 @@ class TestSlowApiDoesNotBlockPages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCallOut(unittest.TestCase):
+    def test_ready_names_only_named_viewers_with_ready_preview(self):
+        c, f, s = make_show()
+        for v in ("vaaa", "vbbb"):
+            s.set_photo(v, JPEG); s.heart(v, "lot2")
+        s.handles["vaaa"] = "@maya"                 # vbbb chose no name: never called out
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual(row["ready_names"], [])   # not ready yet
+        run(s, c, 40)
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual(row["ready_names"], ["@maya"])
+
+    def test_in_with_preview_counted(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")
+        run(s, c, 40)
+        s.next_lot()
+        s.tap_in("vaaa", "lot1")
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
+        self.assertEqual(len(row["in"]), 1)
+        self.assertEqual(row["in_with_preview"], 1)

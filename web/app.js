@@ -212,7 +212,7 @@ function eta(lot) {
   return lot.eta_s != null ? `~${Math.max(1, Math.round(lot.eta_s / 60))} min` : "";
 }
 function measLine(m) {
-  const short = { "pit to pit": "P2P", "length": "L", "sleeve": "Sl", "shoulder": "Sh", "bust": "B", "waist": "W" };
+  const short = { "pit to pit": "Pit", "length": "Len", "sleeve": "Sleeve", "shoulder": "Shldr", "bust": "Bust", "waist": "Waist" };
   return Object.entries(m || {}).map(([k, v]) => `${esc(short[k] || k)} ${esc(v)}`).join(" · ");
 }
 // "Your own piece": a garment the viewer owns that fits well, measured once. Kept on this phone only
@@ -273,9 +273,10 @@ function piece(lot) {
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
-    <div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
-    <div class="pb">${measTable(lot)}
-      <div class="side">${m && m.preview ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}</div></div>
+    ${on && m && m.preview && !s.ended
+      ? `<div class="snap" aria-label="Swipe for the real photo">${ai.replace("</figure>", `<span class="chip-on">${esc(leadText(lot))}</span></figure>`)}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`
+      : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
+    <div class="pb">${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${measTable(lot)}</div>
   </article>`;
 }
 
@@ -319,7 +320,7 @@ function render() {
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? "You're in. Bid in the stream to claim it." : l.opened ? "Went up. You didn't tap in." : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
+    l.mine.in ? "You were in on this one. Check your Whatnot orders." : l.opened ? "Went up while you watched." : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   renderDock(cur);
@@ -362,10 +363,9 @@ function renderDock(cur) {
   const pv = m.preview
     ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI</span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
-  const diffs = Object.entries(cur.measurements || {}).map(([k, v]) => vsMine(k, v)).filter(Boolean).slice(0, 3).join("");
   dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
-    <div class="dock-vs">${diffs || `<span class="mut">${measLine(cur.measurements)}</span>`}</div></div></div>
+    <div class="dock-vs"><span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span></div></div></div>
     ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in">You're in, the seller sees you. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></div>`
              : '<div class="dock-in">You\'re in. Now bid in the stream.</div>')
@@ -385,7 +385,7 @@ function openCompare(lotId) {
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>`;
   const hero = m && m.preview
-    ? `<div class="hero" title="Tap to swap the two photos">${pv}${real}</div>`
+    ? `<div class="snap" aria-label="Swipe for the real photo">${pv}${real}</div>`
     : `${real}${pv}`;
   $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
     ${hero}

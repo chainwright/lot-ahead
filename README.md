@@ -9,7 +9,7 @@ next to the seller's real photo and tape measurements.
 
 ## Run it
 
-    python3 -m unittest                 # 43 tests, fake API and fake time
+    python3 -m unittest                 # 45 tests, fake API and fake time
     python3 -m bench.bench              # 260 hostile shows, 13 classes (see BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 

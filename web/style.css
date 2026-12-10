@@ -94,7 +94,7 @@ body:has(.sheet:not([hidden])) { padding-bottom:280px; }
 .notice { position:fixed; left:16px; right:16px; bottom:16px; z-index:20; max-width:688px; margin:0 auto; background:var(--s2); border:1px solid var(--line); border-radius:12px; padding:10px 14px; box-shadow:0 6px 20px rgba(0,0,0,.5); }
 .notice[data-kind=warn] { border-color:var(--warn); } .notice[data-kind=ok] { border-color:var(--ok); }
 .compare { position:fixed; inset:0; z-index:30; background:var(--bg); overflow-y:auto; padding:0 16px 24px; }
-.cmp-head { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:10px 0; background:var(--bg); }
+.cmp-head { position:sticky; top:0; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:10px 0; background:var(--bg); }
 .compare .hero { position:relative; margin:8px 0; }
 .compare .hero figure { margin:0; }
 .compare .hero figure:last-child { position:absolute; right:10px; top:10px; width:40%; aspect-ratio:4/5; border:2px solid var(--bg); box-shadow:0 4px 14px rgba(0,0,0,.6); cursor:pointer; z-index:2; }
@@ -135,7 +135,7 @@ body:has(.sheet:not([hidden])) { padding-bottom:280px; }
 .recap-nums div { background:var(--s2); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--mut); } .recap-nums b { display:block; font-size:28px; color:var(--tx); }
 .recap ul { margin:6px 0 0; padding:0; list-style:none; } .recap li { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
 .recap li span, .recap .mut { color:var(--mut); font-size:13px; }
-@media (max-width:560px) { .recap-nums { grid-template-columns:1fr; } }
+@media (max-width:560px) { .recap-nums div { padding:8px; } .recap-nums b { font-size:24px; } }
 .end-zone { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); }
 .hold { position:relative; overflow:hidden; border-color:var(--live); color:#FFB3B8; }
 .hold .fill { position:absolute; inset:0; background:rgba(217,45,58,.35); transform:scaleX(0); transform-origin:left; }
@@ -230,5 +230,24 @@ figure.ai.trying .free { margin-top:8px; min-height:44px; font-size:13px; flex:n
 body.has-dock { padding-bottom:220px; }
 .upnext { width:100%; margin:2px 0 0; font-size:15px; color:var(--mut); } .upnext:empty { display:none; }
 @media (min-width:900px) { .upnext::after { content:" · Space = next lot"; font-size:12px; } }
-.me-row { display:flex; align-items:center; gap:8px; } #me { width:36px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
 .pc { scroll-margin-top:76px; } /* auto-scroll on her lot must not hide the card title under the sticky header */
+/* r4 (03): the on-stage card and the detail view show the try-on full width; the real photo is the
+   same-size second page one swipe away (never a small inset); a 28 px peek says there is more */
+.snap { display:flex; gap:4px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; background:var(--line); }
+.snap::-webkit-scrollbar { display:none; }
+.snap figure { flex:0 0 calc(100% - 28px); aspect-ratio:4/5; scroll-snap-align:start; margin:0; border-radius:0; }
+.snap figure img { width:100%; height:100%; object-fit:cover; max-height:none; }
+.compare .snap { margin:8px 0; border-radius:10px; }
+.chip-on { position:absolute; left:8px; bottom:8px; font:600 12px/1 ui-monospace, Menlo, monospace; background:rgba(0,0,0,.78); color:#fff; padding:6px 8px; border-radius:6px; }
+.pb { display:block; } .pb .st { margin:0; padding:10px 12px 0; font-size:13px; } .mt dt { white-space:nowrap; }
+#forget img { width:26px; height:26px; border-radius:50%; object-fit:cover; margin-right:8px; vertical-align:middle; }
+#forget { display:inline-flex; align-items:center; }
+/* glance mode: split-screen beside the stream (short viewport) — the dock alone is the decision screen */
+@media (max-height:480px) {
+  .dock-strip .dock-pics figure.ai { width:150px; height:188px; }
+  .dock-strip .dock-pics figure.real { display:none; }
+  body.has-dock { padding-bottom:300px; }
+}
+#forget { min-height:44px; } #no-name { min-height:44px; padding:0 8px; } .btn.small.undo { min-height:44px; }
+.recap-nums div { min-width:0; }
+.stage .st-call { margin:10px 0 0; font-size:17px; line-height:1.3; color:var(--tx); } .stage .st-call .say-k { display:block; margin:0 0 2px; color:var(--ok); }

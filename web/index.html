@@ -25,13 +25,13 @@
   <nav id="rail" class="rail" aria-label="Running order"></nav>
 
   <section id="yours" hidden>
-    <div class="sec-row"><h2 class="sec">Your pieces</h2><span class="me-row"><img id="me" alt="Your photo" hidden><button id="forget" class="link">Delete my photo</button></span></div>
+    <div class="sec-row"><h2 class="sec">Your pieces</h2><button id="forget" class="link"><img id="me" alt="" hidden>Delete my photo</button></div>
     <p class="hint once">AI previews show the look, not the fit. For fit, use the measurements. For colour, trust the real photo.</p>
     <div id="pieces"></div>
     <form id="ask-name" class="ask" hidden>
       <label for="handle">Want the seller to call you by name?</label>
       <div class="ask-row"><input id="handle" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname"><button class="pill acc" type="submit">Save</button><button class="link" type="button" id="no-name">No thanks</button></div>
-      <small>Your Whatnot name. The seller sees it when you tap "I'm in".</small>
+      <small>Your Whatnot name. The seller sees it when you tap "I'm in", and can call you by name when your piece is next.</small>
     </form>
     <div id="pieces-rest"></div>
   </section>

@@ -235,6 +235,12 @@ class Show:
                  photo="/" + self.lots[lot]["photo"])
         n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
         r["sample_hearted"] = n_sample
+        js = [j for j in s.jobs.values() if j.lot == lot and j.state in ("check_passed", "shown") and j.viewer != SAMPLE_VIEWER]
+        # who can be called by name before the lot goes up: ready preview AND a nickname she chose to show the seller
+        r["ready_names"] = sorted(self.handles[j.viewer] for j in js if j.viewer in self.handles)
+        ready_v = {j.viewer for j in js}
+        r["in_with_preview"] = sum(1 for v in r["in"] if v in ready_v)
+        r["in_model"] = len(self.sample_in.get(lot, set()))
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
         return r
 
