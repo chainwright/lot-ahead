@@ -181,3 +181,23 @@ class TestScheduler(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestReadyIn(unittest.TestCase):
+    def test_estimate_matches_when_the_job_actually_starts(self):
+        c, f, s, lots = make(credits=1000)
+        jobs = [s.heart(lots[v % 3], f"v{v}", "p.jpg", "g.jpg") for v in range(30)]
+        est = {j.idem: s.ready_in(j.idem) for j in jobs}
+        self.assertEqual(sorted(est.values())[0], 50)          # first ones: just one render
+        self.assertGreaterEqual(max(est.values()), 2 * 60 + 50)  # the 25th+ waits two windows
+        run(s, c, 4 * 60)
+        for j in jobs:
+            started = j.t("started")
+            self.assertIsNotNone(started)
+            self.assertLessEqual(abs((started + 50) - est[j.idem]), 3, j.idem)
+
+    def test_none_once_started(self):
+        c, f, s, lots = make(credits=1000)
+        j = s.heart("L1", "v", "p.jpg", "g.jpg")
+        s.tick()
+        self.assertIsNone(s.ready_in(j.idem))

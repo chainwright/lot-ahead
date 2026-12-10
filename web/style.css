@@ -170,3 +170,10 @@ body.is-live #now { font-size:15px; font-weight:700; color:var(--tx); background
 .in.big[disabled] { background:var(--s2); color:var(--mut); border:1px dashed var(--line); }
 .dock-in .btn.small { margin-left:8px; }
 #forget { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; text-decoration:none; }
+/* ADV-13-3: a waiting preview shows the piece itself, dimmed, with what is happening and when it lands */
+figure.ai.trying { background-size:cover; background-position:center; padding:0; align-items:flex-end; justify-content:flex-start; }
+figure.ai.trying::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(14,14,16,.55), rgba(14,14,16,.88)); }
+figure.ai.trying .tc { position:relative; padding:12px; display:flex; flex-direction:column; gap:4px; }
+figure.ai.trying .tk { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); }
+figure.ai.trying b { font-size:15px; color:#fff; line-height:1.25; }
+figure.ai.trying p { text-align:left; color:#d6d6da; font-size:13px; }

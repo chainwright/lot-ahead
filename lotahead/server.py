@@ -197,7 +197,8 @@ class Show:
                     # lead time: how long before the lot went up the preview was ready (negative = after)
                     lead_s = round((opened if opened is not None else self.clock()) - j.t("check_passed"))
                 ahead = s.queue_ahead(j.idem) if j else None
-                lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead,
+                ready_eta = s.ready_in(j.idem) if j else None
+                lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead, "ready_eta_s": ready_eta,
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened,

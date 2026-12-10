@@ -123,6 +123,7 @@ function leadText(lot) {
   return "Ready · waiting for its turn";
 }
 
+function mmss(sec) { sec = Math.max(0, Math.round(sec)); return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
 const RENDER_S = 50;          // live probe 10.12: 46-53 s per render
 const seen = new Set();       // previews already shown once: only a new arrival fades in
 function statusOf(lot) {
@@ -130,7 +131,12 @@ function statusOf(lot) {
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
   if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
   if (m.preview) return { cls: "ready", text: leadText(lot) };
-  if (m.state === "queued") return { cls: "pending", text: lot.ahead ? `In line · ${lot.ahead} ahead of you` : "In line · next to start" };
+  if (m.state === "queued") {
+    const r = lot.ready_eta_s, up = lot.eta_s;
+    const when = r == null ? "" : ` · ready in ~${mmss(r)}`;
+    const vs = r == null || up == null ? "" : r <= up ? ", before it goes up" : ", likely just after it goes up";
+    return { cls: "pending", text: (lot.ahead ? `In line · ${lot.ahead} ahead` : "In line · next to start") + when + vs, pct: 0 };
+  }
   if (m.state === "started") {
     const left = Math.max(5, RENDER_S - (m.started_ago || 0));
     return { cls: "pending", text: `Making yours · about ${left} s left`, pct: Math.min(95, Math.round(100 * (m.started_ago || 0) / RENDER_S)) };
@@ -249,7 +255,9 @@ function piece(lot) {
   const on = lot.id === s.current;
   const ai = m && m.preview
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
-    : `<figure class="ai wait"><span class="tag ai">AI · look only</span><p>${esc(st ? st.text : "")}</p>${st && st.pct != null ? `<i class="prog" style="width:${st.pct}%"></i>` : ""}</figure>`;
+    : m && (m.state === "queued" || m.state === "started")
+      ? `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
+      : `<figure class="ai wait"><p>${esc(st ? st.text : "")}</p></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>

@@ -23,6 +23,7 @@ STARTS_PER_WINDOW = 12
 POLL_EVERY_S = 3.0
 RETRY_502_S = 10.0
 MAX_START_ATTEMPTS = 4
+RENDER_EST_S = 50.0             # live probe 10.12: 46-53 s per render
 POLL_DEADLINE_S = 180.0          # a render pending longer than this is marked timed_out
 
 # What the viewer or the seller reads for each API outcome. No raw messages in the UI.
@@ -148,7 +149,7 @@ class Scheduler:
         lane = 0 if self.current_idx >= 0 and pos in (self.current_idx, self.current_idx + 1) else 1
         if self.current_idx >= 0 and pos < self.current_idx:
             lane = 2                                # lot already passed: lowest
-        return (lane, pos, j.hearted_at)
+        return (lane, pos, j.hearted_at, j.idem)   # idem: a total order, so "N ahead" counts ties too
 
     def reserved(self) -> int:
         """Credits spent or about to be: started, ready, checked, shown or claimed renders."""
@@ -263,6 +264,25 @@ class Scheduler:
                 "ready_before_open": len(ready_before) if opened is not None else None,
                 "held": sum(1 for j in js if j.state == "held"),
                 "in": [j.viewer for j in js if j.is_in]}
+
+    def ready_in(self, idem: str):
+        """Rough seconds until this queued job's preview is ready: when the start window lets it go,
+        given the jobs ahead of it, plus one render. None when it isn't waiting in the queue."""
+        j = self.jobs.get(idem)
+        if not j or j.state != "queued":
+            return None
+        now = self.clock()
+        mine = self._priority(j)
+        ahead = sorted(x.not_before for x in self.jobs.values()
+                       if x.state == "queued" and self._priority(x) < mine)
+        window = deque(t for t in self.start_times if now - t < WINDOW_S)
+        t = max(now, self.paused_until)
+        for nb in ahead + [j.not_before]:
+            t = max(t, nb)
+            if len(window) >= STARTS_PER_WINDOW:
+                t = max(t, window.popleft() + WINDOW_S)
+            window.append(t)
+        return round(t - now + RENDER_EST_S)
 
     def queue_ahead(self, idem: str):
         """How many queued jobs start before this one (for an honest 'N ahead of you')."""
