@@ -35,7 +35,7 @@ function say(msg, kind = "info") {          // a toast at the bottom: the viewer
 
 async function load() {
   const r = await api("/api/show");
-  if (r.ok) { state = r.body; render(); }
+  if (r.ok) { state = r.body; if (state.show && state.show.ended) dropPreviews(); render(); }
 }
 
 async function saveHandle() {
@@ -122,12 +122,30 @@ function statusOf(lot) {
   if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") return { cls: "pending", text: lot.ahead ? `In line · ${lot.ahead} ahead of you` : "In line · next to start" };
-  if (m.state === "started") return { cls: "pending", text: "Making yours · usually 20–30 s" };
+  if (m.state === "started") return { cls: "pending", text: "Making yours · usually under a minute" };
   return { cls: "none", text: m.message };
 }
 
 // Previews come from our own origin, so the page can draw them with the label burned in.
-function pv_url(lot) { return `/api/preview?lot=${encodeURIComponent(lot.id)}`; }
+// Each preview is downloaded once and kept in this tab as a blob: the page re-renders every 3 s, and a fresh <img>
+// each time cancelled a slow first download again and again (10.12 live run: "Ready" next to an empty frame).
+const PV = {};
+function pv_url(lot) {
+  const key = lot.id + "|" + ((lot.mine && lot.mine.preview) || "");
+  const c = PV[lot.id];
+  if (c && c.key === key) return c.url;
+  PV[lot.id] = { key, url: "" };
+  fetch(`/api/preview?lot=${encodeURIComponent(lot.id)}`, { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((b) => {
+      if (!b || !PV[lot.id] || PV[lot.id].key !== key) { if (PV[lot.id] && PV[lot.id].key === key) delete PV[lot.id]; return; }
+      PV[lot.id] = { key, url: URL.createObjectURL(b) };
+      render();
+    })
+    .catch(() => { if (PV[lot.id] && PV[lot.id].key === key) delete PV[lot.id]; });
+  return "";
+}
+function dropPreviews() { for (const k in PV) { if (PV[k].url) URL.revokeObjectURL(PV[k].url); delete PV[k]; } }
 
 // Save/share: real photo and preview side by side in one image, "AI · look only" painted into the pixels.
 async function saveWithLabel(lot) {
@@ -313,6 +331,7 @@ $("#sample").addEventListener("click", onSample);
 $("#forget").addEventListener("click", async () => {
   if (!confirm("Delete your photo now? Previews not made yet are cancelled.")) return;
   const r = await api("/api/forget", { method: "POST" });
+  dropPreviews();
   say(r.body.message || "Deleted.", "ok");
   load();
 });

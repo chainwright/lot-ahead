@@ -81,6 +81,10 @@ class Show:
         self.sample_id = None
         self.sample_hearts: dict[str, list] = {}    # viewer -> lots, no render of their own
         self.sample_in: dict[str, set] = {}         # lot -> viewers in sample mode who tapped I'm in
+        # job key -> (bytes, type) of a finished preview, memory only. 10.12 live run: re-downloading the result
+        # from the API on every page refresh (every 3 s) left "Ready" next to an empty frame. Wiped with the photos.
+        self.preview_cache: dict[str, tuple] = {}
+        self._warming: set = set()
 
     def prepare(self):
         """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
@@ -233,12 +237,15 @@ class Show:
                     ls.remove(lot)
             else:
                 self.sched.unheart(lot, viewer)
+                self.preview_cache.pop(f"{self.id}-{lot}-{viewer}", None)
         return 200, {"ok": True}
 
     def preview_bytes(self, viewer, lot):
         """The viewer's own preview, served from our origin (so the page can draw it with the AI label
         burned in). Only URLs the API returned are fetched; https only; size and type capped."""
         with self.lock:
+            if self.ended:                       # photos are wiped at End show; previews made from them go too
+                return None
             sample = self.person_ids.get(viewer) == SAMPLE_PERSON
             if sample and lot not in self.sample_hearts.get(viewer, []):
                 return None
@@ -246,9 +253,17 @@ class Show:
             if not j or j.state not in ("check_passed", "shown") or not j.result_url:
                 return None
             url = j.result_url
+            key = f"{self.id}-{lot}-{SAMPLE_VIEWER if sample else viewer}"
+            hit = self.preview_cache.get(key)
+        if hit:
+            return hit
         if self.demo:
             path = ROOT / self.lots[lot]["photo"]
             return path.read_bytes(), sniff(path.read_bytes()) or "image/jpeg"
+        return self._fetch_preview(key, url)
+
+    def _fetch_preview(self, key, url):
+        """Download one finished preview (https only, size and type capped) and keep it in memory."""
         if urllib.parse.urlsplit(url).scheme != "https":
             return None
         try:
@@ -259,12 +274,40 @@ class Show:
             return None
         if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
             return None
-        return blob, sniff(blob) or ctype
+        got = (blob, sniff(blob) or ctype)
+        with self.lock:
+            j = self.sched.jobs.get(key)
+            if not self.ended and j is not None and j.result_url == url:
+                self.preview_cache[key] = got
+        return got
+
+    def warm_previews(self):
+        """Fetch finished previews in the background as soon as they are ready, so the page never waits on
+        the API's CDN (10.12 live: a 3 s page refresh cancelled the first slow download again and again)."""
+        if self.demo:
+            return
+        with self.lock:
+            if self.ended:
+                return
+            todo = [(k, j.result_url) for k, j in self.sched.jobs.items()
+                    if j.state in ("check_passed", "shown") and j.result_url
+                    and k not in self.preview_cache and k not in self._warming]
+            self._warming.update(k for k, _ in todo)
+        for k, url in todo:
+            def go(k=k, url=url):
+                try:
+                    self._fetch_preview(k, url)
+                finally:
+                    with self.lock:
+                        self._warming.discard(k)
+            threading.Thread(target=go, daemon=True).start()
 
     def forget(self, viewer):
         with self.lock:
             self.person_ids.pop(viewer, None)
             self.handles.pop(viewer, None)
+            for k in [k for k in self.preview_cache if k.endswith("-" + viewer)]:
+                del self.preview_cache[k]
             self.sample_hearts.pop(viewer, None)
             self.sched.forget(viewer)
         return 200, {"ok": True, "message": "Your photo is deleted here. Clothsy removes its copy within 24 hours."}
@@ -299,6 +342,7 @@ class Show:
         with self.lock:
             self.ended = True
             self.person_ids.clear()
+            self.preview_cache.clear()
             self.sample_hearts.clear()
             self.handles.clear()
             for j in self.sched.jobs.values():
@@ -309,6 +353,7 @@ class Show:
         with self.lock:
             if not self.ended:
                 self.sched.tick()
+        self.warm_previews()
 
 
 def make_handler(show: Show, seller_token: str):

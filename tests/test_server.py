@@ -241,5 +241,45 @@ class TestHttp(unittest.TestCase):
                                   {"Cookie": (cookie or "la_v=vabc").split(";")[0]})[0], 400)
 
 
+class TestPreviewCache(unittest.TestCase):
+    """10.12 live run: every page refresh re-downloaded the preview from the API, so 'Ready' showed an empty frame.
+    Now a finished preview is fetched once in the background and served from memory; End show wipes it."""
+    def test_live_preview_warmed_once_and_wiped_at_end(self):
+        import time as _t
+        import lotahead.server as srv
+        calls = []
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+
+        class R:
+            headers = {"Content-Type": "image/png"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n): return png
+
+        real = srv.urllib.request.urlopen
+        srv.urllib.request.urlopen = lambda url, timeout=0: calls.append(url) or R()
+        try:
+            c = Clock()
+            s = Show(SPEC, FakeClothsy(clock=c, credits=1000), clock=c, demo=False)
+            s.prepare()
+            s.set_photo("vviewer0001", JPEG)
+            s.heart("vviewer0001", "lot1")
+            run(s, c, 120)
+            key = f"{s.id}-lot1-vviewer0001"
+            mine = s.sched.jobs[key].result_url
+            for _ in range(100):                     # background warm-up thread
+                if key in s.preview_cache: break
+                _t.sleep(0.02)
+            self.assertIn(key, s.preview_cache)
+            for _ in range(3):
+                self.assertEqual(s.preview_bytes("vviewer0001", "lot1")[0], png)
+            self.assertEqual(calls.count(mine), 1)   # one download, however often the page refreshes
+            s.end()
+            self.assertIsNone(s.preview_bytes("vviewer0001", "lot1"))
+            self.assertEqual(s.preview_cache, {})
+        finally:
+            srv.urllib.request.urlopen = real
+
+
 if __name__ == "__main__":
     unittest.main()
