@@ -29,11 +29,13 @@ async function load() {
   $("#title").textContent = s.title || "Running order";
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
+  $("#next").textContent = s.current ? "Next lot →" : "Go live · first lot →";
   $("#rit").textContent = s.ready_in_time == null ? "—" : `${Math.round(s.ready_in_time * 100)}%`;
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera
   $(".console-top").hidden = s.ended;
+  $("#share").hidden = s.ended || !!s.current;
   $("#say").textContent = s.ended ? "" : cur ? (cur.ready ? `Lot on now: ${cur.ready} of you already saw it on yourselves.${cur.in.length ? " In: " + cur.in.join(", ") : ""}` : "") : "";
   $(".end-zone").hidden = s.ended;
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
@@ -72,6 +74,12 @@ async function renderRecap(rows) {
   recapDone = true;
 }
 
+$("#copy").addEventListener("click", async () => {
+  const link = location.origin + "/";
+  try { await navigator.clipboard.writeText(link); $("#copy").textContent = "Copied"; }
+  catch (_) { prompt("Copy this link", link); }
+  setTimeout(() => { $("#copy").textContent = "Copy viewer link"; }, 2000);
+});
 $("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });
 // End show wipes every viewer photo and cannot be undone: press and hold 1.5 s, far from Next lot.
 let holdTimer = null;

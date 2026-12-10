@@ -115,6 +115,8 @@ body:has(.sheet:not([hidden])) { padding-bottom:280px; }
 .order tr.up { background:rgba(217,45,58,.16); } .order tr.skipped { opacity:.45; }
 .order .thumb { width:44px; height:55px; border-radius:6px; overflow:hidden; }
 .names { color:var(--ok); font-weight:600; }
+.share { display:flex; gap:12px; align-items:center; justify-content:space-between; background:var(--s1); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; margin:12px 0; font-size:14px; color:var(--mut); } .share b { color:var(--tx); } .share .btn { color:var(--tx); flex:none; }
+@media (max-width:560px) { .share { flex-direction:column; align-items:stretch; } }
 .recap { background:var(--s1); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0 20px; }
 .recap h2 { margin:0 0 12px; font-size:22px; } .recap h3 { margin:16px 0 2px; font-size:16px; }
 .recap-nums { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
