@@ -251,3 +251,5 @@ body.has-dock { padding-bottom:220px; }
 #forget { min-height:44px; } #no-name { min-height:44px; padding:0 8px; } .btn.small.undo { min-height:44px; }
 .recap-nums div { min-width:0; }
 .stage .st-call { margin:10px 0 0; font-size:17px; line-height:1.3; color:var(--tx); } .stage .st-call .say-k { display:block; margin:0 0 2px; color:var(--ok); }
+.frame-guide { display:flex; gap:12px; align-items:center; margin:0 0 10px; } .frame-guide svg { flex:none; color:var(--mut); } .frame-guide p { margin:0; }
+#byhearts { margin-left:8px; }

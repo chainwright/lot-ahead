@@ -55,7 +55,7 @@ class TestShow(unittest.TestCase):
         c, f, s = make_show(rejected_people={"vbbb.jpg"})
         code, obj = s.set_photo("vbbb", JPEG)
         self.assertEqual(code, 422)
-        self.assertIn("shoulders to hips", obj["message"])
+        self.assertIn("head to mid-thigh", obj["message"])
 
     def test_fourth_heart_refused_with_sentence(self):
         c, f, s = make_show()

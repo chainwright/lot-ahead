@@ -40,6 +40,11 @@ async function load() {
   // a line the seller can say on camera
   $(".console-top").hidden = s.ended;
   $("#share").hidden = s.ended || !!s.current;
+  // before the show: hearts are already in, so she can open with demand (one tap, stable order by hearts)
+  const hearts = (r) => r.hearted + (r.sample_hearted || 0);
+  const byHearts = [...c.rows].sort((a, b) => hearts(b) - hearts(a));
+  $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot);
+  $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
   // the line follows the room: who is in > how many already see it on themselves; and one lot ahead,
   // the viewers with a ready preview are named, so the cue reaches them through the stream's own audio

@@ -28,7 +28,7 @@ POLL_DEADLINE_S = 180.0          # a render pending longer than this is marked t
 
 # What the viewer or the seller reads for each API outcome. No raw messages in the UI.
 ERROR_TEXT = {
-    "PERSON_PHOTO_REJECTED": "This photo didn't work. Try one of just you, shoulders to hips, facing the camera.",
+    "PERSON_PHOTO_REJECTED": "This photo didn't work. Try one of just you, head to mid-thigh, facing the camera.",
     "IMAGE_REJECTED": "This photo didn't work. Try a clearer, well-lit photo.",
     "GARMENT_REJECTED": "No preview for this piece. Its real photo and measurements are still here.",
     "RATE_LIMITED": "Busy for a moment. Your preview is still in line.",

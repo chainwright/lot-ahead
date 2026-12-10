@@ -301,7 +301,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up. Keep this page open next to the stream.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
