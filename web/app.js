@@ -166,8 +166,26 @@ function measLine(m) {
   const short = { "pit to pit": "P2P", "length": "L", "sleeve": "Sl", "shoulder": "Sh", "bust": "B", "waist": "W" };
   return Object.entries(m || {}).map(([k, v]) => `${esc(short[k] || k)} ${esc(v)}`).join(" · ");
 }
+// "Your own piece": a garment the viewer owns that fits well, measured once. Kept on this phone only
+// (never sent to us); each lot's measurements then show the difference, which is how resellers' buyers decide fit.
+function loadMine() { try { return JSON.parse(localStorage.getItem("la_mine") || "{}"); } catch (_) { return {}; } }
+function saveMine(o) { try { localStorage.setItem("la_mine", JSON.stringify(o)); } catch (_) {} }
+const num = (v) => { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? x : null; };
+function vsMine(k, v) {
+  const mine = num(loadMine()[k]), theirs = num(v);
+  if (mine == null || theirs == null) return "";
+  const d = Math.round((theirs - mine) * 10) / 10, unit = (String(v).match(/[a-z]+/i) || [""])[0];
+  return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${d === 0 ? "same as yours" : `${d > 0 ? "+" : "−"}${Math.abs(d)}${unit ? " " + esc(unit) : ""} vs yours`}</span>`;
+}
+function mineForm(lot) {
+  const mine = loadMine(), keys = Object.keys(lot.measurements || {});
+  if (!keys.length) return "";
+  return `<details class="mine"><summary>Compare with a piece you own that fits</summary>
+    <p class="cmp-note">Lay it flat and measure it the same way. Saved on this phone only.</p>
+    <div class="mine-grid">${keys.map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" value="${esc(mine[k] || "")}" placeholder="${esc(num(lot.measurements[k]) ?? "")}"></label>`).join("")}</div></details>`;
+}
 function measTable(lot) {
-  return `<dl class="mt">${Object.entries(lot.measurements || {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}
+  return `<dl class="mt">${Object.entries(lot.measurements || {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${vsMine(k, v)}</dd></div>`).join("")}
     ${lot.size ? `<div><dt>fits like</dt><dd>${esc(lot.size.replace(/^fits like /, ""))}</dd></div>` : ""}</dl>`;
 }
 
@@ -255,10 +273,12 @@ function openCompare(lotId) {
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
     <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>
-    ${measTable(lot)}
+    <div id="cmp-mt">${measTable(lot)}</div>
+    ${mineForm(lot)}
     ${pv}
     <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
+  $("#compare").dataset.lot = lot.id;
   $("#compare").hidden = false;
   $("#compare").scrollTop = 0;
 }
@@ -278,6 +298,15 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
+});
+document.addEventListener("input", (e) => {
+  const f = e.target.closest("[data-mine]");
+  if (!f) return;
+  const o = loadMine(), v = f.value.trim();
+  if (v && num(v) != null) o[f.dataset.mine] = v; else delete o[f.dataset.mine];
+  saveMine(o);
+  const lot = state.lots.find((l) => l.id === f.closest("#compare").dataset.lot);
+  if (lot) $("#cmp-mt").innerHTML = measTable(lot);
 });
 $("#file").addEventListener("change", (e) => onPhoto(e.target.files[0]));
 $("#sample").addEventListener("click", onSample);
