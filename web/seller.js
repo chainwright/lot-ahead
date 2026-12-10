@@ -26,13 +26,20 @@ async function load() {
   const c = r.body, s = c.show;
   $("#demo").hidden = !s.demo;
   $("#stopped").hidden = !s.stopped;
+  $("#title").textContent = s.title || "Running order";
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
   $("#rit").textContent = s.ready_in_time == null ? "—" : `${Math.round(s.ready_in_time * 100)}%`;
+  $("#live").hidden = !s.current || s.ended;
+  const cur = c.rows.find((r) => r.lot === s.current);
+  // a line the seller can say on camera
+  $("#say").textContent = cur ? (cur.ready ? `Lot on now: ${cur.ready} of you already saw it on yourselves.${cur.in.length ? " In: " + cur.in.join(", ") : ""}` : "") : "";
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current ? "up" : ""} ${r.skipped ? "skipped" : ""}">
-    <td>${i + 1}</td><td>${esc(r.title)}${r.lot === s.current ? ' <span class="badge up">Up now</span>' : ""}</td>
-    <td>${r.hearted}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td><td>${r.in.length ? esc(r.in.join(", ")) : "—"}</td>
-    <td>${r.skipped ? "skipped" : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
+    <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : ""}</div></td>
+    <td>${esc(r.title)}${r.lot === s.current ? ' <span class="live sm">On now</span>' : ""}</td>
+    <td>${r.hearted + (r.sample_hearted || 0) || "—"}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td>
+    <td class="names">${r.in.length ? esc(r.in.join(", ")) : "—"}</td>
+    <td>${r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
 }
 
 $("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });

@@ -159,6 +159,14 @@ class TestShow(unittest.TestCase):
         self.assertGreater(mine["lead_s"], 30)
         self.assertEqual(s.console()["show"]["ready_in_time"], 1.0)
 
+    def test_eta_from_seller_pace(self):
+        c, f, s = make_show()
+        s.next_lot(); c.t += 120; s.next_lot(); c.t += 30          # 2 min per lot, 30 s into lot 2
+        lots = {l["id"]: l for l in s.view(None)["lots"]}
+        self.assertIsNone(lots["lot1"]["eta_s"])
+        self.assertEqual(lots["lot3"]["eta_s"], 90)
+        self.assertEqual(lots["lot5"]["eta_s"], 330)
+
 
 class TestHttp(unittest.TestCase):
     @classmethod

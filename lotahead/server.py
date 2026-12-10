@@ -167,8 +167,17 @@ class Show:
                     if x["preview"]:
                         x["preview"] = "/" + self.lots[lid]["photo"]
                         x["demo"] = True
+            # seller's pace from lots already opened -> rough "up in ~N min" for the rest
+            opened_ts = sorted(s.lot_opened.values())
+            gaps = [b - a for a, b in zip(opened_ts, opened_ts[1:])]
+            pace = sum(gaps) / len(gaps) if gaps else None
+            cur_i = s.current_idx
             lots = []
             for i, lid in enumerate(s.order):
+                eta_s = None
+                if pace and cur_i >= 0 and i > cur_i and lid not in s.skipped:
+                    ahead_lots = sum(1 for k in range(cur_i + 1, i + 1) if s.order[k] not in s.skipped)
+                    eta_s = max(0, round(ahead_lots * pace - (self.clock() - s.lot_opened[s.order[cur_i]])))
                 lot = self.lots[lid]
                 j = s.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER if sample else viewer}") if viewer else None
                 ready_s = lead_s = None
@@ -182,7 +191,7 @@ class Show:
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
-                             "mine": mine.get(lid), "ready_in_s": ready_s, "lead_s": lead_s,
+                             "mine": mine.get(lid), "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller,
                              "current": s.current_lot,
@@ -206,7 +215,8 @@ class Show:
 
     def _row(self, lot):
         s = self.sched
-        r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped)
+        r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped,
+                 photo="/" + self.lots[lot]["photo"])
         n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
         r["sample_hearted"] = n_sample
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]

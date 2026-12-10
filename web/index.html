@@ -2,32 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
 <title>Lot Ahead</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<header class="top">
-  <div class="brand">Lot Ahead</div>
-  <h1 id="title">Tonight's show</h1>
-  <p class="lede">See yourself in a piece before it's held up. Heart up to 3, add one photo.</p>
-  <p id="now" class="now"></p>
-  <p id="demo" class="demo" hidden>Demo: previews here are placeholders, not real try-ons.</p>
+<body class="viewer">
+<header class="bar">
+  <div><div class="brand">Lot <b>Ahead</b></div><div id="host" class="host"></div></div>
+  <span id="live" class="live" hidden><i></i>Live now</span>
 </header>
 
-<section id="photo-step" class="photo-step sheet" hidden>
+<main class="wrap">
+  <h1 id="title" class="show">Tonight's show</h1>
+  <p class="hero">See it on you before the seller holds it up.</p>
+  <ol class="steps"><li>Heart up to 3</li><li>Add one photo</li><li>See them side by side</li></ol>
+  <p id="now" class="now"></p>
+
+  <div class="rail-h"><span>Coming up</span><span id="count">0 of 3 hearted</span></div>
+  <nav id="rail" class="rail" aria-label="Running order"></nav>
+
+  <section id="yours" hidden>
+    <div class="sec-row"><h2 class="sec">Your pieces</h2><button id="forget" class="link">Delete my photo</button></div>
+    <div id="pieces"></div>
+  </section>
+
+  <h2 class="sec">Tonight's lots</h2>
+  <div id="lots" class="grid"></div>
+
+  <p class="foot">Previews are made by AI and show the look only. Fit comes from the real measurements.</p>
+  <p id="demo" class="demo" hidden>Demo build: previews here are placeholders, not real try-ons.</p>
+</main>
+
+<section id="photo-step" class="sheet" hidden>
   <h2>One photo of you</h2>
-  <p>Just you, shoulders to hips, facing the camera. Used for this show only and deleted after.</p>
+  <p>Just you, 18 or over, shoulders to hips, facing the camera. Used for this show only and deleted when it ends.</p>
   <label class="handle">Your Whatnot name, so the seller can call you <input id="handle" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname"></label>
-  <label class="btn primary">Add a photo<input id="file" type="file" accept="image/jpeg,image/png" hidden></label>
-  <button id="sample" class="btn">See it on a model instead</button>
+  <div class="row"><label class="pill acc">Add my photo<input id="file" type="file" accept="image/jpeg,image/png" hidden></label>
+  <button id="sample" class="pill ghost">See it on a model</button></div>
 </section>
 
 <p id="notice" class="notice" hidden></p>
-<div class="bar"><span>Your pieces</span><span id="count">0 of 3</span></div>
-<main id="lots" class="lots"></main>
-
-<footer class="foot">Previews are made by AI and show the look only. Fit comes from the real measurements.</footer>
 <section id="dock" class="dock" hidden aria-live="polite"></section>
 <section id="compare" class="compare" hidden role="dialog" aria-label="Compare real photo and preview"></section>
 <script src="/app.js"></script>
