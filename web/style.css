@@ -231,3 +231,4 @@ body.has-dock { padding-bottom:220px; }
 .upnext { width:100%; margin:2px 0 0; font-size:15px; color:var(--mut); } .upnext:empty { display:none; }
 @media (min-width:900px) { .upnext::after { content:" · Space = next lot"; font-size:12px; } }
 .me-row { display:flex; align-items:center; gap:8px; } #me { width:36px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+.pc { scroll-margin-top:76px; } /* auto-scroll on her lot must not hide the card title under the sticky header */
