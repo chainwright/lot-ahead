@@ -33,6 +33,8 @@ ERROR_TEXT = {
     "RATE_LIMITED": "Busy for a moment. Your preview is still in line.",
     "START_FAILED": "Couldn't start this preview. Retrying, no credit used.",
     "INSUFFICIENT_CREDITS": "Previews are paused for this show.",
+    "IMAGE_TOO_LARGE": "This photo is too big. Try one under 4 MB.",
+    "UNSUPPORTED_IMAGE": "This file isn't a photo we can read. Try a JPEG or PNG.",
     "TIMED_OUT": "This preview took too long. Real photo and measurements are still here.",
     "FAILED": "No preview for this one. Real photo and measurements are still here.",
     "HELD": "No preview for this one: the picture didn't pass our check.",
@@ -89,6 +91,7 @@ class Scheduler:
         self.credit_floor = credit_floor
         self.credits_stopped = False
         self.budget = budget                   # credits this show may spend (ledger, not memory of the API)
+        self.stop_reason: str | None = None    # why starts stopped: budget, INSUFFICIENT_CREDITS, INVALID_API_KEY...
 
     # ---- input from viewers and seller -------------------------------------------------
     def heart(self, lot: str, viewer: str, person_img: str, garment_img: str) -> Job:
@@ -145,6 +148,7 @@ class Scheduler:
     def _can_start(self, now: float) -> bool:
         if self.budget is not None and self.reserved() >= self.budget - self.credit_floor:
             self.credits_stopped = True
+            self.stop_reason = self.stop_reason or "BUDGET"
             return False
         while self.start_times and now - self.start_times[0] >= WINDOW_S:
             self.start_times.popleft()
@@ -179,12 +183,18 @@ class Scheduler:
             j.attempts -= 1                       # not this job's fault
             j.log.append((round(now, 2), "rate_limited", code))
             return
-        if r.http == 502 and j.attempts < MAX_START_ATTEMPTS:
+        if r.http in (401, 403):                  # bad key or consent flag: nothing will start, stop and tell the seller
+            self.credits_stopped = True
+            self.stop_reason = code
+            j.log.append((round(now, 2), "api_stop", code))
+            return
+        if r.http in (500, 502, 503) and j.attempts < MAX_START_ATTEMPTS:
             j.not_before = now + RETRY_502_S
             j.log.append((round(now, 2), "retry", code))
             return
         if r.http == 402 or code == "INSUFFICIENT_CREDITS":
             self.credits_stopped = True
+            self.stop_reason = "INSUFFICIENT_CREDITS"
             j.log.append((round(now, 2), "credit_stop", code))
             return
         j.reason = code

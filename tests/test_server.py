@@ -1,0 +1,154 @@
+import http.client
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from lotahead.clothsy import FakeClothsy
+from lotahead.server import Show, make_handler
+
+SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+def make_show(**fake):
+    c = Clock()
+    f = FakeClothsy(clock=c, credits=1000, **fake)
+    s = Show(SPEC, f, clock=c, demo=True)
+    s.prepare()
+    return c, f, s
+
+
+def run(s, c, seconds):
+    for _ in range(int(seconds)):
+        s.tick()
+        c.t += 1
+
+
+class TestShow(unittest.TestCase):
+    def test_heart_needs_photo_then_preview_appears(self):
+        c, f, s = make_show()
+        self.assertEqual(s.heart("vaaa", "lot1")[0], 409)
+        self.assertEqual(s.set_photo("vaaa", JPEG)[0], 200)
+        self.assertEqual(s.heart("vaaa", "lot1")[0], 200)
+        run(s, c, 40)
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]
+        self.assertEqual(mine["mine"]["state"], "check_passed")
+        self.assertTrue(mine["mine"]["preview"])
+        self.assertIsNotNone(mine["ready_in_s"])
+
+    def test_photo_type_and_size_checked_before_upload(self):
+        c, f, s = make_show()
+        self.assertEqual(s.set_photo("vaaa", b"GIF89a....")[1]["code"], "UNSUPPORTED_IMAGE")
+        self.assertEqual(s.set_photo("vaaa", JPEG + b"0" * (4 * 1024 * 1024))[1]["code"], "IMAGE_TOO_LARGE")
+
+    def test_rejected_person_photo_has_plain_message(self):
+        c, f, s = make_show(rejected_people={"vbbb.jpg"})
+        code, obj = s.set_photo("vbbb", JPEG)
+        self.assertEqual(code, 422)
+        self.assertIn("shoulders to hips", obj["message"])
+
+    def test_fourth_heart_refused_with_sentence(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG)
+        for l in ("lot1", "lot2", "lot3"):
+            s.heart("vaaa", l)
+        code, obj = s.heart("vaaa", "lot4")
+        self.assertEqual(code, 409)
+        self.assertIn("3", obj["message"])
+
+    def test_next_skips_skipped_lots_and_stops_at_end(self):
+        c, f, s = make_show()
+        s.sched.skip_lot("lot2")
+        self.assertEqual(s.next_lot()[1]["current"], "lot1")
+        self.assertEqual(s.next_lot()[1]["current"], "lot3")
+        for _ in range(3):
+            s.next_lot()
+        self.assertEqual(s.next_lot()[0], 409)
+
+    def test_end_wipes_photos_and_stops_starts(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG)
+        s.heart("vaaa", "lot1")
+        s.end()
+        self.assertEqual(s.person_ids, {})
+        self.assertTrue(all(j.person_img == "wiped" for j in s.sched.jobs.values()))
+        run(s, c, 30)
+        self.assertEqual(len(f.starts), 0)
+        self.assertEqual(s.heart("vaaa", "lot2")[0], 409)
+
+    def test_bad_key_stops_starts_and_console_says_why(self):
+        c, f, s = make_show(script={"demo_show_1-lot1-vaaa": [401]})
+        s.set_photo("vaaa", JPEG)
+        s.heart("vaaa", "lot1")
+        run(s, c, 5)
+        self.assertEqual(s.console()["show"]["stopped"], "ERROR")
+        self.assertTrue(s.sched.credits_stopped)
+
+    def test_server_errors_are_retried_with_same_key(self):
+        c, f, s = make_show(script={"demo_show_1-lot1-vaaa": [500, 503, 202]})
+        s.set_photo("vaaa", JPEG)
+        s.heart("vaaa", "lot1")
+        run(s, c, 80)
+        self.assertEqual(s.sched.jobs["demo_show_1-lot1-vaaa"].state, "check_passed")
+        self.assertEqual(len(f.starts), 1)
+
+
+class TestHttp(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.c, cls.f, cls.show = make_show()
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(cls.show, "tok_seller"))
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def req(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request(method, path, body=body, headers=headers or {})
+        r = conn.getresponse()
+        data = r.read()
+        return r.status, r.getheader("Set-Cookie"), data
+
+    def test_viewer_flow_over_http(self):
+        st, cookie, _ = self.req("POST", "/api/photo", JPEG, {"Content-Type": "image/jpeg"})
+        self.assertEqual(st, 200)
+        ck = cookie.split(";")[0]
+        st, _, _ = self.req("POST", "/api/heart", json.dumps({"lot": "lot3"}), {"Cookie": ck})
+        self.assertEqual(st, 200)
+        st, _, data = self.req("GET", "/api/show", headers={"Cookie": ck})
+        body = json.loads(data)
+        self.assertEqual(body["viewer"]["hearts"], 1)
+        self.assertTrue(body["show"]["demo"])
+
+    def test_seller_routes_need_token(self):
+        self.assertEqual(self.req("GET", "/api/console")[0], 403)
+        self.assertEqual(self.req("POST", "/api/end", "{}", {"X-Seller-Token": "nope"})[0], 403)
+        self.assertEqual(self.req("GET", "/api/console", headers={"X-Seller-Token": "tok_seller"})[0], 200)
+
+    def test_static_cannot_escape(self):
+        for p in ("/../lotahead/server.py", "/shows/../lotahead/server.py", "/%2e%2e/LICENSE", "/shows/demo.json", "/../shows/demo/lot1.png"):
+            self.assertEqual(self.req("GET", p)[0], 404, p)
+        self.assertEqual(self.req("GET", "/shows/demo/lot1.png")[0], 200)
+
+    def test_bad_lot_id_rejected(self):
+        st, cookie, _ = self.req("POST", "/api/sample")
+        self.assertIn(st, (200, 503))
+        self.assertEqual(self.req("POST", "/api/heart", json.dumps({"lot": "../x"}),
+                                  {"Cookie": (cookie or "la_v=vabc").split(";")[0]})[0], 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
 BASE = "https://api.clothsyai.fabricvton.com/api/v1"
+IDEM_RE = re.compile(r"^[A-Za-z0-9_-]{8,128}$")     # the API's rule for Idempotency-Key
 
 
 @dataclass
@@ -71,11 +73,15 @@ class ClothsyClient:
         return self._req("POST", "/images", files=(filename, blob, ctype))
 
     def start(self, person_id: str, garment_id: str, title: str, idem: str) -> ApiResult:
+        if not IDEM_RE.match(idem):
+            raise ValueError(f"Idempotency-Key must be 8-128 of [A-Za-z0-9_-]: {idem!r}")
         return self._req("POST", "/tryons", {"personImageId": person_id, "garmentImageId": garment_id,
                                              "title": title[:120], "consent": True},
                          {"Idempotency-Key": idem})
 
     def start_sync(self, person_id: str, garment_id: str, title: str, idem: str) -> ApiResult:
+        if not IDEM_RE.match(idem):
+            raise ValueError(f"Idempotency-Key must be 8-128 of [A-Za-z0-9_-]: {idem!r}")
         return self._req("POST", "/tryons/sync", {"personImageId": person_id, "garmentImageId": garment_id,
                                                   "title": title[:120], "consent": True},
                          {"Idempotency-Key": idem})

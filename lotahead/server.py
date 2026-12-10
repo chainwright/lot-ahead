@@ -1,0 +1,341 @@
+"""Lot Ahead web server: viewer page, seller console, JSON API. Standard library only.
+
+    CLOTHSY_API_KEY=... SELLER_TOKEN=... python3 -m lotahead.server shows/demo.json [port]
+
+Without CLOTHSY_API_KEY it runs on the fake API (demo mode, says so on every screen).
+One process = one show. Viewer photos live in memory only and are wiped by "End show"
+(and by process exit). Clothsy keeps uploaded images for 24 h on its side (their docs).
+
+API (viewer, identified by the random `la_v` cookie):
+  GET  /api/show                     lots, current lot, this viewer's hearts and previews
+  POST /api/photo                    body = JPEG/PNG bytes (<= 4 MB)
+  POST /api/sample                   use the sample model instead of an own photo
+  POST /api/heart    {"lot": id}     up to 3
+  POST /api/unheart  {"lot": id}
+  POST /api/in       {"lot": id}     "I'm in" when the lot is up
+API (seller, header X-Seller-Token):
+  GET  /api/console                  running order with per-lot counts, stop reason
+  POST /api/next | /api/skip {"lot"} | /api/reorder {"order": [...]} | /api/end
+  GET  /api/report                   after-show sheet (the measurement table)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .clothsy import ClothsyClient, FakeClothsy
+from .scheduler import ERROR_TEXT, Scheduler
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+ID_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
+MAX_PHOTO = 4 * 1024 * 1024
+MAX_JSON = 16 * 1024
+SAMPLE_PERSON = "sample_model"
+
+
+def sniff(blob: bytes) -> str | None:
+    if blob[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if blob[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    return None
+
+
+class Show:
+    """Holds one show: lots, the scheduler, viewer photo ids. All access under self.lock."""
+
+    def __init__(self, spec: dict, client, clock=time.time, demo: bool = False):
+        self.id = spec["id"]
+        self.title = spec.get("title", "Tonight's show")
+        self.seller = spec.get("seller", "")
+        self.lots = {l["id"]: l for l in spec["lots"]}
+        for lid in [self.id, *self.lots]:
+            if not ID_RE.match(lid):
+                raise ValueError(f"bad id {lid!r}: use letters, digits, underscore")
+        if len(self.id) < 6:
+            raise ValueError("show id must be at least 6 characters (Idempotency-Key needs 8+)")
+        self.client = client
+        self.clock = clock
+        self.demo = demo
+        self.lock = threading.RLock()
+        self.sched = Scheduler(client, clock, self.id, [l["id"] for l in spec["lots"]],
+                               budget=spec.get("budget"))
+        self.garment_ids: dict[str, str] = {}
+        self.person_ids: dict[str, str] = {}        # viewer -> uploaded image id (memory only)
+        self.ended = False
+        self.sample_id = None
+
+    def prepare(self):
+        """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
+        problems = []
+        for lid, lot in self.lots.items():
+            blob = (ROOT / lot["photo"]).read_bytes() if (ROOT / lot["photo"]).is_file() else b""
+            r = self.client.upload(f"{self.id}_{lid}.jpg", blob, sniff(blob) or "image/jpeg")
+            if r.http == 201:
+                self.garment_ids[lid] = r.body["id"]
+            else:
+                problems.append((lid, r.code or r.http))
+        sample = ROOT / "web" / "sample" / "model.jpg"
+        if sample.is_file():
+            blob = sample.read_bytes()
+            r = self.client.upload("sample_model.jpg", blob, sniff(blob) or "image/jpeg")
+            if r.http == 201:
+                self.sample_id = r.body["id"]
+        return problems
+
+    # ---- viewer -------------------------------------------------------------------------
+    def set_photo(self, viewer: str, blob: bytes):
+        if len(blob) > MAX_PHOTO:
+            return 413, {"code": "IMAGE_TOO_LARGE", "message": ERROR_TEXT["IMAGE_TOO_LARGE"]}
+        ctype = sniff(blob)
+        if not ctype:
+            return 400, {"code": "UNSUPPORTED_IMAGE", "message": ERROR_TEXT["UNSUPPORTED_IMAGE"]}
+        r = self.client.upload(f"{viewer}.jpg", blob, ctype)
+        if r.http != 201:
+            code = r.code or "IMAGE_REJECTED"
+            return 422, {"code": code, "message": ERROR_TEXT.get(code, ERROR_TEXT["IMAGE_REJECTED"])}
+        with self.lock:
+            self.person_ids[viewer] = r.body["id"]
+        return 200, {"ok": True}
+
+    def use_sample(self, viewer: str):
+        if not self.sample_id:
+            return 503, {"message": "The sample model isn't set up for this show."}
+        with self.lock:
+            self.person_ids[viewer] = SAMPLE_PERSON
+        return 200, {"ok": True}
+
+    def heart(self, viewer: str, lot: str):
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            person = self.person_ids.get(viewer)
+            if not person:
+                return 409, {"code": "NEED_PHOTO", "message": "Add a photo first, or see it on a model."}
+            if lot not in self.garment_ids:
+                return 409, {"message": ERROR_TEXT["GARMENT_REJECTED"]}
+            pid = self.sample_id if person == SAMPLE_PERSON else person
+            try:
+                self.sched.heart(lot, viewer, pid, self.garment_ids[lot])
+            except ValueError as e:
+                return 409, {"message": "Up to 3 pieces per show." if "3" in str(e) else "This piece isn't in tonight's show."}
+        return 200, {"ok": True}
+
+    def view(self, viewer: str | None):
+        with self.lock:
+            s = self.sched
+            mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
+            if self.demo:
+                for lid, x in mine.items():
+                    if x["preview"]:
+                        x["preview"] = "/" + self.lots[lid]["photo"]
+                        x["demo"] = True
+            lots = []
+            for i, lid in enumerate(s.order):
+                lot = self.lots[lid]
+                j = s.jobs.get(f"{self.id}-{lid}-{viewer}") if viewer else None
+                ready_s = None
+                if j and j.t("check_passed") is not None:
+                    ready_s = round(j.t("check_passed") - j.hearted_at)
+                lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"),
+                             "size": lot.get("size"), "measurements": lot.get("measurements", {}),
+                             "photo": "/" + lot["photo"], "position": i + 1,
+                             "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
+                             "mine": mine.get(lid), "ready_in_s": ready_s})
+            return {"show": {"id": self.id, "title": self.title, "seller": self.seller,
+                             "current": s.current_lot,
+                             "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
+                             "ended": self.ended, "demo": self.demo},
+                    "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
+                               "sample": bool(viewer and self.person_ids.get(viewer) == SAMPLE_PERSON),
+                               "hearts": len(mine)},
+                    "lots": lots}
+
+    # ---- seller -------------------------------------------------------------------------
+    def console(self):
+        with self.lock:
+            s = self.sched
+            return {"show": {"id": self.id, "title": self.title, "current": s.current_lot, "ended": self.ended,
+                             "demo": self.demo, "stopped": s.stop_reason},
+                    "rows": [dict(s.lot_row(l), title=self.lots[l].get("title"), skipped=l in s.skipped)
+                             for l in s.order]}
+
+    def next_lot(self):
+        with self.lock:
+            s = self.sched
+            i = s.current_idx + 1
+            while i < len(s.order) and s.order[i] in s.skipped:
+                i += 1
+            if i >= len(s.order):
+                return 409, {"message": "That was the last lot."}
+            s.open_lot(s.order[i])
+        return 200, {"current": s.order[i]}
+
+    def end(self):
+        """Wipe viewer photos from memory. Logs keep viewer tokens only, no images."""
+        with self.lock:
+            self.ended = True
+            self.person_ids.clear()
+            for j in self.sched.jobs.values():
+                j.person_img = "wiped"
+        return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy deletes uploads after 24 h."}
+
+    def tick(self):
+        with self.lock:
+            if not self.ended:
+                self.sched.tick()
+
+
+def make_handler(show: Show, seller_token: str):
+    class H(BaseHTTPRequestHandler):
+        server_version = "LotAhead"
+
+        def log_message(self, fmt, *a):          # no request logs with cookies or paths of photos
+            pass
+
+        def _send(self, code, obj=None, body=None, ctype="application/json", headers=None):
+            data = body if body is not None else json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _viewer(self, create=False):
+            c = SimpleCookie(self.headers.get("Cookie", ""))
+            v = c["la_v"].value if "la_v" in c else None
+            if v and ID_RE.match(v) and v.startswith("v"):
+                return v, None
+            if not create:
+                return None, None
+            v = "v" + secrets.token_hex(8)
+            return v, {"Set-Cookie": f"la_v={v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400"}
+
+        def _body(self, limit):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > limit:
+                return None
+            return self.rfile.read(n) if n else b""
+
+        def _json(self):
+            raw = self._body(MAX_JSON)
+            try:
+                return json.loads(raw or b"{}")
+            except ValueError:
+                return None
+
+        def _seller_ok(self):
+            return bool(seller_token) and secrets.compare_digest(self.headers.get("X-Seller-Token", ""), seller_token)
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/api/show":
+                v, _ = self._viewer()
+                return self._send(200, show.view(v))
+            if path in ("/api/console", "/api/report"):
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                return self._send(200, show.console() if path == "/api/console" else show.sched.report())
+            return self._static(path)
+
+        def do_POST(self):
+            path = self.path.split("?")[0]
+            if path == "/api/photo":
+                v, hdr = self._viewer(create=True)
+                blob = self._body(MAX_PHOTO)
+                if blob is None:
+                    return self._send(413, {"code": "IMAGE_TOO_LARGE", "message": ERROR_TEXT["IMAGE_TOO_LARGE"]}, headers=hdr)
+                code, obj = show.set_photo(v, blob)
+                return self._send(code, obj, headers=hdr)
+            if path == "/api/sample":
+                v, hdr = self._viewer(create=True)
+                code, obj = show.use_sample(v)
+                return self._send(code, obj, headers=hdr)
+            if path in ("/api/heart", "/api/unheart", "/api/in"):
+                v, _ = self._viewer()
+                d = self._json()
+                if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                if path == "/api/heart":
+                    return self._send(*show.heart(v, d["lot"]))
+                with show.lock:
+                    if path == "/api/unheart":
+                        show.sched.unheart(d["lot"], v)
+                        return self._send(200, {"ok": True})
+                    ok = show.sched.tap_in(d["lot"], v)
+                return self._send(200 if ok else 409, {"ok": ok})
+            if path in ("/api/next", "/api/skip", "/api/reorder", "/api/end"):
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                d = self._json() or {}
+                if path == "/api/next":
+                    return self._send(*show.next_lot())
+                if path == "/api/end":
+                    return self._send(*show.end())
+                with show.lock:
+                    if path == "/api/skip" and d.get("lot") in show.lots:
+                        show.sched.skip_lot(d["lot"])
+                        return self._send(200, {"ok": True})
+                    order = d.get("order")
+                    if path == "/api/reorder" and isinstance(order, list) and sorted(order) == sorted(show.lots):
+                        show.sched.reorder(order)
+                        return self._send(200, {"ok": True})
+                return self._send(400, {"message": "Bad request."})
+            return self._send(404, {"message": "Not found."})
+
+        def _static(self, path):
+            if path in ("/", ""):
+                path = "/index.html"
+            elif path == "/seller":
+                path = "/seller.html"
+            base = (ROOT / "shows") if path.startswith("/shows/") else WEB
+            rel = path[len("/shows/"):] if base != WEB else path.lstrip("/")
+            target = (base / rel).resolve()
+            if not str(target).startswith(str(base.resolve()) + os.sep) or not target.is_file():
+                return self._send(404, {"message": "Not found."})
+            types = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
+                     ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml"}
+            if target.suffix not in types:
+                return self._send(404, {"message": "Not found."})
+            return self._send(200, body=target.read_bytes(), ctype=types[target.suffix])
+    return H
+
+
+def main():
+    spec = json.loads(Path(sys.argv[1]).read_text())
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else 8080
+    key = os.environ.get("CLOTHSY_API_KEY")
+    seller_token = os.environ.get("SELLER_TOKEN") or secrets.token_urlsafe(12)
+    if key:
+        client, demo = ClothsyClient(key), False
+    else:
+        client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100), True
+    show = Show(spec, client, demo=demo)
+    problems = show.prepare()
+    for lid, code in problems:
+        print(f"lot {lid}: no preview possible ({code})")
+
+    def loop():
+        while True:
+            show.tick()
+            time.sleep(1)
+    threading.Thread(target=loop, daemon=True).start()
+    print(f"Lot Ahead on :{port} ({'DEMO, fake API' if demo else 'live Clothsy API'}); seller token: {seller_token}")
+    ThreadingHTTPServer(("0.0.0.0", port), make_handler(show, seller_token)).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
