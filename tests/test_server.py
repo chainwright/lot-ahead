@@ -222,6 +222,18 @@ class TestHttp(unittest.TestCase):
         row = [r for r in json.loads(data)["rows"] if r["lot"] == "lot5"][0]
         self.assertIn("@jo.vintage", row["in"])
 
+    def test_preview_only_for_its_owner(self):
+        st, cookie, _ = self.req("POST", "/api/photo", JPEG, {"Content-Type": "image/jpeg"})
+        ck = cookie.split(";")[0]
+        self.req("POST", "/api/heart", json.dumps({"lot": "lot2"}), {"Cookie": ck})
+        self.assertEqual(self.req("GET", "/api/preview?lot=lot2", headers={"Cookie": ck})[0], 404)   # not ready yet
+        with self.show.lock:
+            j = [x for k, x in self.show.sched.jobs.items() if k.endswith(ck.split("=")[1]) and "lot2" in k][0]
+            j.result_url = "https://fake.local/x.png"; j.mark("check_passed", 0)
+        self.assertEqual(self.req("GET", "/api/preview?lot=lot2", headers={"Cookie": ck})[0], 200)
+        self.assertEqual(self.req("GET", "/api/preview?lot=lot2", headers={"Cookie": "la_v=vsomeoneelse1"})[0], 404)
+        self.assertEqual(self.req("GET", "/api/preview?lot=../x", headers={"Cookie": ck})[0], 404)
+
     def test_bad_lot_id_rejected(self):
         st, cookie, _ = self.req("POST", "/api/sample")
         self.assertIn(st, (200, 503))

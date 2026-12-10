@@ -126,6 +126,34 @@ function statusOf(lot) {
   return { cls: "none", text: m.message };
 }
 
+// Previews come from our own origin, so the page can draw them with the label burned in.
+function pv_url(lot) { return `/api/preview?lot=${encodeURIComponent(lot.id)}`; }
+
+// Save/share: real photo and preview side by side in one image, "AI · look only" painted into the pixels.
+async function saveWithLabel(lot) {
+  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  try {
+    const [a, b] = await Promise.all([load(lot.photo), load(pv_url(lot))]);
+    const H = 1000, W = 800, pad = 16, c = document.createElement("canvas");
+    c.width = W * 2 + pad * 3; c.height = H + 120;
+    const g = c.getContext("2d");
+    g.fillStyle = "#0E0E11"; g.fillRect(0, 0, c.width, c.height);
+    const draw = (img, x) => { const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
+      g.save(); g.beginPath(); g.rect(x, pad, W, H); g.clip(); g.drawImage(img, x + (W - w) / 2, pad + (H - h) / 2, w, h); g.restore(); };
+    draw(a, pad); draw(b, pad * 2 + W);
+    const tag = (txt, x, bg, fg) => { g.font = "700 34px Archivo, sans-serif"; const tw = g.measureText(txt).width;
+      g.fillStyle = bg; g.fillRect(x + 16, pad + 16, tw + 28, 54); g.fillStyle = fg; g.fillText(txt, x + 30, pad + 55); };
+    tag("Real photo", pad, "#FFFFFF", "#111111");
+    tag("AI · look only", pad * 2 + W, "rgba(0,0,0,.78)", "#FF7A59");
+    g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
+    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview shows the look, not the fit. Lot Ahead`, pad, H + 80);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+    const file = new File([blob], `lot-${lot.position}-ai-look-only.jpg`, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: lot.title }); return; }
+    const a2 = document.createElement("a"); a2.href = URL.createObjectURL(blob); a2.download = file.name; a2.click();
+  } catch (_) { say("Couldn't make the image. Try again in a moment.", "warn"); }
+}
+
 function eta(lot) {
   const s = state.show;
   if (lot.skipped) return "Not tonight";
@@ -161,7 +189,7 @@ function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
   const ai = m && m.preview
-    ? `<figure class="ai"><img src="${esc(m.preview)}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : `<figure class="ai wait"><span class="tag ai">AI · look only</span><p>${esc(st ? st.text : "")}</p></figure>`;
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${esc(lot.price)} · ${esc(lot.size || "")} · ${esc(eta(lot))}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
@@ -207,7 +235,7 @@ function renderDock(cur) {
   const m = cur && cur.mine;
   if (!m || state.show.ended) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(m.preview)}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
     : `<div class="dock-wait">${esc(m.state === "queued" || m.state === "started" ? "Still making yours. It will drop in here." : (m.message || "No preview for this one."))}</div>`;
   dock.innerHTML = `<div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position} · ${esc(cur.title)}</div>
     <div class="dock-pics" data-lot="${esc(cur.id)}"><figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real photo</span></figure>${pv}</div>
@@ -223,13 +251,14 @@ function openCompare(lotId) {
   if (!lot) return;
   const m = lot.mine;
   const pv = m && m.preview
-    ? `<figure class="ai"><img src="${esc(m.preview)}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
     <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>
     ${measTable(lot)}
     ${pv}
-    <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>`;
+    <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>
+    ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
   $("#compare").hidden = false;
   $("#compare").scrollTop = 0;
 }
@@ -248,6 +277,7 @@ document.addEventListener("click", (e) => {
   const lot = b.closest("[data-lot]").dataset.lot;
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
+  if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
 });
 $("#file").addEventListener("change", (e) => onPhoto(e.target.files[0]));
 $("#sample").addEventListener("click", onSample);

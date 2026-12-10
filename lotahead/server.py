@@ -27,6 +27,8 @@ import secrets
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,6 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 ID_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
 MAX_PHOTO = 4 * 1024 * 1024
+MAX_PREVIEW = 12 * 1024 * 1024
 HANDLE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,30}$")
 MAX_JSON = 16 * 1024
 SAMPLE_PERSON = "sample_model"
@@ -232,6 +235,32 @@ class Show:
                 self.sched.unheart(lot, viewer)
         return 200, {"ok": True}
 
+    def preview_bytes(self, viewer, lot):
+        """The viewer's own preview, served from our origin (so the page can draw it with the AI label
+        burned in). Only URLs the API returned are fetched; https only; size and type capped."""
+        with self.lock:
+            sample = self.person_ids.get(viewer) == SAMPLE_PERSON
+            if sample and lot not in self.sample_hearts.get(viewer, []):
+                return None
+            j = self.sched.jobs.get(f"{self.id}-{lot}-{SAMPLE_VIEWER if sample else viewer}")
+            if not j or j.state not in ("check_passed", "shown") or not j.result_url:
+                return None
+            url = j.result_url
+        if self.demo:
+            path = ROOT / self.lots[lot]["photo"]
+            return path.read_bytes(), sniff(path.read_bytes()) or "image/jpeg"
+        if urllib.parse.urlsplit(url).scheme != "https":
+            return None
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                ctype = (r.headers.get("Content-Type") or "").split(";")[0]
+                blob = r.read(MAX_PREVIEW + 1)
+        except (OSError, ValueError):
+            return None
+        if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
+            return None
+        return blob, sniff(blob) or ctype
+
     def forget(self, viewer):
         with self.lock:
             self.person_ids.pop(viewer, None)
@@ -332,6 +361,15 @@ def make_handler(show: Show, seller_token: str):
             if path == "/api/show":
                 v, _ = self._viewer()
                 return self._send(200, show.view(v))
+            if path == "/api/preview":
+                v, _ = self._viewer()
+                lot = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("lot", [""])[0]
+                if not v or not ID_RE.match(lot) or lot not in show.lots:
+                    return self._send(404, {"message": "Not found."})
+                got = show.preview_bytes(v, lot)
+                if not got:
+                    return self._send(404, {"message": "Not found."})
+                return self._send(200, body=got[0], ctype=got[1])
             if path in ("/api/console", "/api/report"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
