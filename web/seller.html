@@ -12,7 +12,7 @@
 <body class="seller">
 <header class="bar">
   <div><div class="brand">Lot <b>Ahead</b> · seller</div><div id="title" class="host">Running order</div></div>
-  <span id="live" class="live" hidden><i></i>Live</span>
+  <div class="hd-r"><span id="rit" class="chip" hidden title="Previews ready before the lot went up"></span><span id="live" class="live" hidden><i></i>Live</span></div>
 </header>
 <main class="wrap">
   <p id="stopped" class="notice" data-kind="warn" hidden></p>
@@ -21,12 +21,11 @@
     <div><b>Before you go live, post the line-up link.</b> Viewers heart pieces now, so their previews are ready when each one goes up.</div>
     <button id="copy" class="btn small">Copy viewer link</button>
   </div>
+  <section id="stage" class="stage" hidden aria-live="polite"></section>
   <div class="console-top">
     <button id="next" class="next">Next lot →</button>
-    <div class="rit">Previews ready before the lot went up<b id="rit">—</b></div>
   </div>
   <section id="recap" class="recap" hidden aria-live="polite"></section>
-  <p id="say" class="now"></p>
   <table class="order">
     <thead><tr><th>#</th><th></th><th>Lot</th><th>Hearted</th><th>Ready</th><th>In</th><th></th></tr></thead>
     <tbody id="rows"><tr><td colspan="7" class="loading">Loading tonight's line-up…</td></tr></tbody>

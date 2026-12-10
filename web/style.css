@@ -119,7 +119,6 @@ body:has(.sheet:not([hidden])) { padding-bottom:280px; }
 .console-top { display:flex; justify-content:space-between; align-items:stretch; gap:12px; flex-wrap:wrap; margin:12px 0; }
 .next { min-height:72px; min-width:260px; border:0; border-radius:16px; background:var(--acc); color:var(--acc-ink); font-weight:800; font-size:22px; cursor:pointer; padding:0 24px; }
 .next:disabled { opacity:.4; }
-.rit { background:var(--s1); border:1px solid var(--line); border-radius:16px; padding:10px 16px; font-size:13px; color:var(--mut); } .rit b { display:block; font-size:30px; color:var(--tx); }
 .order { width:100%; border-collapse:collapse; background:var(--s1); border-radius:14px; overflow:hidden; }
 .order th, .order td { text-align:left; padding:10px; border-bottom:1px solid var(--line); font-size:15px; vertical-align:middle; }
 .order th { font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--mut); }
@@ -146,7 +145,7 @@ body:has(.sheet:not([hidden])) { padding-bottom:280px; }
 @media (max-width:560px) {
   .order th:nth-child(1), .order td:nth-child(1) { display:none; }
   .order th:nth-child(2) { width:40px; } .order .thumb { width:36px; height:45px; }
-  .next { width:100%; } .rit { width:100%; }
+  .next { width:100%; }
   .order { table-layout:fixed; } .order th, .order td { padding:8px 5px; font-size:13px; } .order td { overflow-wrap:anywhere; }
   .order th { font-size:10px; letter-spacing:.2px; white-space:nowrap; }
   .order th:nth-child(3) { width:38%; } .order th:nth-child(7) { width:76px; }
@@ -162,9 +161,7 @@ figure.ai.fresh img { animation:land .24s ease-out; } figure.ai.fresh { animatio
 @media (prefers-reduced-motion: reduce) { figure.ai.fresh img, figure.ai.fresh { animation:none; } figure.ai.wait .prog { transition:none; } }
 .hint.once { font-size:13px; color:var(--mut); margin:-4px 0 10px; }
 body.is-live .hero, body.is-live .steps, body.is-ended .hero, body.is-ended .steps, body.is-ended #forget, body.is-ended .rail-h #count { display:none; }
-.seller #say { font-size:18px; color:var(--tx); background:var(--s1); border-left:3px solid var(--acc); border-radius:8px; padding:10px 12px; }
-.seller #say:empty { display:none; } .say-k { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.8px; color:var(--acc); margin-right:6px; }
-.say-in { display:block; margin-top:6px; font-size:20px; font-weight:800; color:var(--ok); overflow-wrap:anywhere; }
+.say-k { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.8px; color:var(--acc); margin-right:6px; }
 body.is-live #now { font-size:15px; font-weight:700; color:var(--tx); background:var(--s1); border:1px solid var(--live); border-radius:10px; padding:10px 12px; }
 .dock-next { display:grid; gap:8px; } .dock-next span { font-size:13px; color:var(--mut); }
 .in.big[disabled] { background:var(--s2); color:var(--mut); border:1px dashed var(--line); }
@@ -177,3 +174,14 @@ figure.ai.trying .tc { position:relative; padding:12px; display:flex; flex-direc
 figure.ai.trying .tk { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); }
 figure.ai.trying b { font-size:15px; color:#fff; line-height:1.25; }
 figure.ai.trying p { text-align:left; color:#d6d6da; font-size:13px; }
+/* ADV-13-6: seller hero is the lot on stage and who is in; preview health is a chip */
+.hd-r { display:flex; align-items:center; gap:8px; }
+.chip { font-size:12px; font-weight:600; color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:4px 10px; white-space:nowrap; }
+.stage { background:var(--s1); border:1px solid rgba(217,45,58,.55); border-radius:16px; padding:14px; margin:12px 0 0; }
+.stage .st-top { display:flex; gap:14px; align-items:flex-start; }
+.stage .thumb { flex:0 0 72px; height:90px; border-radius:8px; overflow:hidden; } .stage .thumb img { width:100%; height:100%; object-fit:cover; }
+.stage small { font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#ff8a8f; }
+.stage h2 { margin:2px 0 4px; font-size:24px; line-height:1.15; }
+.stage .st-in { margin:0; font-size:20px; font-weight:800; color:var(--ok); overflow-wrap:anywhere; } .stage .st-in.none { color:var(--mut); font-weight:600; font-size:16px; }
+.stage .st-say { margin:12px 0 0; font-size:22px; line-height:1.3; color:#fff; } .stage .st-say .say-k { display:block; margin:0 0 2px; }
+.stage .st-n { margin:10px 0 0; font-size:13px; color:var(--mut); }

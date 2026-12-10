@@ -30,14 +30,22 @@ async function load() {
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
   $("#next").textContent = s.current ? "Next lot →" : "Go live · first lot →";
-  $("#rit").textContent = s.ready_in_time == null ? "—" : `${Math.round(s.ready_in_time * 100)}%`;
+  $("#rit").hidden = s.ready_in_time == null;
+  $("#rit").textContent = s.ready_in_time == null ? "" : `${Math.round(s.ready_in_time * 100)}% on time`;
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera
   $(".console-top").hidden = s.ended;
   $("#share").hidden = s.ended || !!s.current;
+  // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
   const sayLine = cur && cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "";
-  $("#say").innerHTML = s.ended || !sayLine ? "" : `<span class="say-k">Say</span> “${esc(sayLine)}”${cur.in.length ? `<span class="say-in">In: ${esc(cur.in.join(", "))}</span>` : ""}`;
+  const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
+  const who = cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`;
+  $("#stage").hidden = s.ended || !cur;
+  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(cur.photo)}" alt="">` : ""}</div>
+    <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
+    ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
+    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
   $(".end-zone").hidden = s.ended;
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
