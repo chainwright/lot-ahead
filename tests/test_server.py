@@ -241,6 +241,19 @@ class TestHttp(unittest.TestCase):
                                   {"Cookie": (cookie or "la_v=vabc").split(";")[0]})[0], 400)
 
 
+class TestUndoIn(unittest.TestCase):
+    def test_undo_in_removes_name_from_seller_list(self):
+        c, f, s = make_show()
+        s.set_photo("vviewer0003", JPEG)
+        s.heart("vviewer0003", "lot1")
+        run(s, c, 5)
+        self.assertEqual(s.tap_in("vviewer0003", "lot1")[0], 200)
+        self.assertEqual(len(s.console()["rows"][0]["in"]), 1)
+        self.assertEqual(s.tap_out("vviewer0003", "lot1")[0], 200)
+        self.assertEqual(s.console()["rows"][0]["in"], [])
+        self.assertEqual(s.tap_out("vviewer0003", "lot1")[0], 409)   # nothing to undo
+
+
 class TestPreviewCache(unittest.TestCase):
     """10.12 live run: every page refresh re-downloaded the preview from the API, so 'Ready' showed an empty frame.
     Now a finished preview is fetched once in the background and served from memory; End show wipes it."""

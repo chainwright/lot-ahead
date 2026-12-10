@@ -96,7 +96,14 @@ async function toggle(lot) {
   render();
 }
 
+const inAt = {};               // lot -> when she tapped "I'm in" (Undo shows for 10 s)
+async function imOut(lot) {
+  await api("/api/out", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
+  delete inAt[lot];
+  load();
+}
 async function imIn(lot) {
+  inAt[lot] = Date.now();
   const r = await api("/api/in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
   if (r.ok && $("#dock").hidden) say("The seller sees you're in. Claim it in the stream.", "ok");
   load();
@@ -270,7 +277,9 @@ function render() {
   $("#live").hidden = !cur || s.ended;
   document.body.classList.toggle("is-live", !!cur && !s.ended);
   document.body.classList.toggle("is-ended", !!s.ended);
-  $("#now").textContent = s.ended ? "Show's over. Your photo and previews are deleted."
+  const nx = cur && !s.ended ? nextMine(cur) : null;
+  const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
+  $("#now").textContent = s.ended ? "Show's over. Your photo and previews are deleted." : live ? live
     : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
@@ -288,16 +297,45 @@ function render() {
 }
 
 // On-stage dock: when her hearted lot is up, the decision lives at the bottom, under the thumb.
+// Her next hearted lot after the one on stage (for the status row and the between-lots bar).
+function nextMine(cur) {
+  const pos = cur ? cur.position : 0;
+  const ahead = state.lots.filter((l) => !l.skipped && l.position > pos);
+  const i = ahead.findIndex((l) => l.mine || picked.has(l.id));
+  return i < 0 ? null : { lot: ahead[i], away: i + 1 };
+}
+// Second screen: she watches the stream in another app. When her lot comes up the phone buzzes once and the tab
+// title says so; between her lots the bar stays, disabled, like Whatnot's "Awaiting Next Item".
+let lastCur = null;
+function cueIfMine(cur) {
+  const id = cur ? cur.id : null;
+  if (id === lastCur) return;
+  lastCur = id;
+  if (cur && cur.mine && !state.show.ended) {
+    try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (_) {}
+    document.title = `● Lot ${cur.position} is up · Lot Ahead`;
+  } else document.title = "Lot Ahead";
+}
 function renderDock(cur) {
   const dock = $("#dock");
   const m = cur && cur.mine;
-  if (!m || state.show.ended) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
+  cueIfMine(cur);
+  if (state.show.ended || !cur) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
+  if (!m) {
+    const nx = nextMine(cur);
+    if (!nx) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
+    dock.innerHTML = `<div class="dock-next"><span>Lot ${cur.position} is on · not one of yours</span><button class="in big" disabled>Your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}</button></div>`;
+    dock.hidden = false; document.body.classList.add("has-dock");
+    return;
+  }
   const pv = m.preview
     ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
     : `<div class="dock-wait">${esc(m.state === "queued" || m.state === "started" ? "Still making yours. It will drop in here." : (m.message || "No preview for this one."))}</div>`;
   dock.innerHTML = `<div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position} · ${esc(cur.title)}</div>
     <div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
-    ${m.in ? '<div class="dock-in">You\'re in. Claim it in the stream.</div>'
+    ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
+             ? `<div class="dock-in">You're in. <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Undo</button></div>`
+             : '<div class="dock-in">You\'re in. Claim it in the stream.</div>')
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
@@ -342,6 +380,7 @@ document.addEventListener("click", (e) => {
   const lot = b.closest("[data-lot]").dataset.lot;
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
+  if (b.dataset.act === "out") imOut(lot);
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
 });
 document.addEventListener("input", (e) => {

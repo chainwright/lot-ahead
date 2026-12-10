@@ -15,6 +15,7 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/in       {"lot": id}     "I'm in" when the lot is up
 API (seller, header X-Seller-Token):
   GET  /api/console                  running order with per-lot counts, stop reason
+  POST /api/out {"lot"}              undo "I'm in"
   POST /api/next | /api/skip {"lot"} | /api/reorder {"order": [...]} | /api/end
   GET  /api/report                   after-show sheet (the measurement table)
 """
@@ -324,6 +325,16 @@ class Show:
             ok = self.sched.tap_in(lot, viewer)
         return (200 if ok else 409), {"ok": ok}
 
+    def tap_out(self, viewer, lot):
+        with self.lock:
+            if self.ended:
+                return 409, {"ok": False}
+            if self.person_ids.get(viewer) == SAMPLE_PERSON:
+                self.sample_in.get(lot, set()).discard(viewer)
+                return 200, {"ok": True}
+            ok = self.sched.tap_out(lot, viewer)
+        return (200 if ok else 409), {"ok": ok}
+
     def report(self):
         with self.lock:
             return self.sched.report(exclude=(SAMPLE_VIEWER,))
@@ -473,7 +484,7 @@ def make_handler(show: Show, seller_token: str):
                 v, hdr = self._viewer(create=True)
                 code, obj = show.use_sample(v)
                 return self._send(code, obj, headers=hdr)
-            if path in ("/api/heart", "/api/unheart", "/api/in"):
+            if path in ("/api/heart", "/api/unheart", "/api/in", "/api/out"):
                 v, _ = self._viewer()
                 d = self._json()
                 if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
@@ -482,6 +493,8 @@ def make_handler(show: Show, seller_token: str):
                     return self._send(*show.heart(v, d["lot"]))
                 if path == "/api/unheart":
                     return self._send(*show.unheart(v, d["lot"]))
+                if path == "/api/out":
+                    return self._send(*show.tap_out(v, d["lot"]))
                 return self._send(*show.tap_in(v, d["lot"]))
             if path in ("/api/next", "/api/skip", "/api/unskip", "/api/reorder", "/api/end"):
                 if not self._seller_ok():

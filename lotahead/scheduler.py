@@ -288,6 +288,15 @@ class Scheduler:
             return True
         return False
 
+    def tap_out(self, lot: str, viewer: str):
+        """Undo of "I'm in" (a mis-tap): the seller's list drops her name."""
+        j = self.jobs.get(f"{self.show}-{lot}-{viewer}")
+        if j and j.is_in:
+            j.is_in = False
+            j.log.append((round(self.clock(), 2), "out", ""))
+            return True
+        return False
+
     def report(self, exclude=()):
         """After-show sheet. Headline: share of hearted previews ready before their lot opened.
         `exclude` leaves out shared renders (the sample model) so the share counts real viewers only."""
