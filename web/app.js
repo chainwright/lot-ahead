@@ -159,7 +159,27 @@ function render() {
   $("#lots").innerHTML = order.map(card).join("");
 }
 
+// Compare sheet: real photo and preview stacked, full width, same size (the preview is the product).
+function openCompare(lotId) {
+  const lot = state.lots.find((l) => l.id === lotId);
+  if (!lot) return;
+  const m = lot.mine;
+  const pv = m && m.preview
+    ? `<figure class="ai"><img src="${esc(m.preview)}" alt="Preview of you in ${esc(lot.title)}"><figcaption>AI · look only${m.demo ? " · demo" : ""}</figcaption></figure>`
+    : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
+  $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
+    <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><figcaption>Real photo</figcaption></figure>
+    ${pv}
+    <div class="measures">${measures(lot.measurements)}</div>
+    <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>`;
+  $("#compare").hidden = false;
+  $("#compare").scrollTop = 0;
+}
+
 document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-act=close]")) { $("#compare").hidden = true; return; }
+  const fig = e.target.closest(".lot figure");
+  if (fig) { openCompare(fig.closest("[data-lot]").dataset.lot); return; }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   const lot = b.closest("[data-lot]").dataset.lot;
