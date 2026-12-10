@@ -159,7 +159,7 @@ class Show:
                 mine = {x["lot"]: x for x in s.viewer_view(SAMPLE_VIEWER) if x["lot"] in picked}
                 for lid, x in mine.items():
                     if viewer in self.sample_in.get(lid, set()):
-                        x["state"] = "in"
+                        x["in"] = True
             else:
                 mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
             if self.demo:
@@ -174,7 +174,8 @@ class Show:
                 ready_s = None
                 if j and j.t("check_passed") is not None:
                     ready_s = round(j.t("check_passed") - j.hearted_at)
-                lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"),
+                ahead = s.queue_ahead(j.idem) if j else None
+                lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead,
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
@@ -214,6 +215,14 @@ class Show:
             else:
                 self.sched.unheart(lot, viewer)
         return 200, {"ok": True}
+
+    def forget(self, viewer):
+        with self.lock:
+            self.person_ids.pop(viewer, None)
+            self.handles.pop(viewer, None)
+            self.sample_hearts.pop(viewer, None)
+            self.sched.forget(viewer)
+        return 200, {"ok": True, "message": "Your photo is deleted here. Clothsy removes its copy within 24 hours."}
 
     def tap_in(self, viewer, lot):
         with self.lock:
@@ -331,6 +340,11 @@ def make_handler(show: Show, seller_token: str):
                 with show.lock:
                     show.handles[v] = "@" + h
                 return self._send(200, {"ok": True}, headers=hdr)
+            if path == "/api/forget":
+                v, _ = self._viewer()
+                if not v:
+                    return self._send(200, {"ok": True})
+                return self._send(*show.forget(v))
             if path == "/api/sample":
                 v, hdr = self._viewer(create=True)
                 code, obj = show.use_sample(v)

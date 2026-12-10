@@ -110,7 +110,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
-  if (m.state === "in") return { cls: "isin", text: "You're in. Claim it in the stream." };
+  if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
   if (m.preview) return { cls: "ready", text: lot.ready_in_s != null ? `Ready in ${lot.ready_in_s} s` : "Ready" };
   if (m.state === "queued" || m.state === "started") return { cls: "pending", text: m.message || "Making your preview…" };
   return { cls: "none", text: m.message };
@@ -137,7 +137,7 @@ function card(lot) {
       <div class="actions">
         ${lot.skipped ? '<span class="muted">Not in tonight\'s show</span>' :
           `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" data-act="heart">${hearted ? "♥ Hearted" : "♡ Heart"}</button>`}
-        ${up && m && m.state !== "in" ? '<button class="in" data-act="in">I\'m in</button>' : ""}
+        ${up && m && !m.in ? '<button class="in" data-act="in">I\'m in</button>' : ""}
       </div>
     </div>
   </article>`;

@@ -128,6 +128,27 @@ class TestShow(unittest.TestCase):
         s.sched.open_lot("lot1")
         self.assertEqual(s.report()["ready_before_open_share"], 1.0)
 
+    def test_forget_drops_unstarted_and_blocks_new_hearts(self):
+        c, f, s = make_show()
+        for v in range(15):
+            s.set_photo(f"vq{v}", JPEG); s.heart(f"vq{v}", "lot6")
+        s.set_photo("vme", JPEG); s.heart("vme", "lot6")
+        mine = [l for l in s.view("vme")["lots"] if l["id"] == "lot6"][0]
+        self.assertGreater(mine["ahead"], 0)                     # honest queue position before any start
+        s.forget("vme")
+        run(s, c, 120)
+        self.assertNotIn("demo_show_1-lot6-vme", [k for _, k in f.starts])
+        self.assertEqual(s.heart("vme", "lot5")[0], 409)
+
+    def test_in_allowed_while_preview_still_making(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")
+        s.next_lot()
+        self.assertEqual(s.tap_in("vaaa", "lot1")[0], 200)
+        run(s, c, 60)                                             # the render still finishes after I'm in
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]["mine"]
+        self.assertTrue(mine["in"] and mine["preview"])
+
 
 class TestHttp(unittest.TestCase):
     @classmethod

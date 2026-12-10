@@ -57,6 +57,7 @@ class Job:
     last_poll: float = -1e9
     result_url: str | None = None
     reason: str | None = None
+    is_in: bool = False             # viewer tapped "I'm in"; a flag, never a state, so a running render still finishes
     log: list = field(default_factory=list)
 
     @property
@@ -225,14 +226,14 @@ class Scheduler:
         for j in self.jobs.values():
             if j.viewer != viewer or j.state == "dropped":
                 continue
-            show = j.state in ("check_passed", "shown", "in") and j.t("check_passed") is not None
+            show = j.state in ("check_passed", "shown") and j.t("check_passed") is not None
             msg = None
             if not show:
                 key = "HELD" if j.state == "held" else (j.reason or "")
                 msg = ERROR_TEXT.get(key)
                 if msg is None and j.state in ("failed", "rejected", "timed_out"):
                     msg = FALLBACK_TEXT            # unknown API code: still a sentence, never raw
-            out.append({"lot": j.lot, "state": j.state, "preview": j.result_url if show else None,
+            out.append({"lot": j.lot, "state": j.state, "in": j.is_in, "preview": j.result_url if show else None,
                         "message": msg})
         return out
 
@@ -241,15 +242,32 @@ class Scheduler:
         opened = self.lot_opened.get(lot)
         ready_before = [j for j in js if j.t("check_passed") is not None and
                         (opened is None or j.t("check_passed") <= opened)]
-        return {"lot": lot, "hearted": len(js), "ready": sum(1 for j in js if j.state in ("check_passed", "shown", "in")),
+        return {"lot": lot, "hearted": len(js), "ready": sum(1 for j in js if j.state in ("check_passed", "shown")),
                 "ready_before_open": len(ready_before) if opened is not None else None,
                 "held": sum(1 for j in js if j.state == "held"),
-                "in": [j.viewer for j in js if j.state == "in"]}
+                "in": [j.viewer for j in js if j.is_in]}
+
+    def queue_ahead(self, idem: str):
+        """How many queued jobs start before this one (for an honest 'N ahead of you')."""
+        j = self.jobs.get(idem)
+        if not j or j.state != "queued":
+            return None
+        mine = self._priority(j)
+        return sum(1 for x in self.jobs.values() if x.state == "queued" and self._priority(x) < mine)
+
+    def forget(self, viewer: str):
+        """Viewer deletes her photo now: unstarted jobs are dropped, nothing new starts for her."""
+        for j in self.jobs.values():
+            if j.viewer == viewer and j.state == "queued":
+                j.mark("dropped", self.clock(), "viewer deleted photo")
+            if j.viewer == viewer:
+                j.person_img = "wiped"
 
     def tap_in(self, lot: str, viewer: str):
         j = self.jobs.get(f"{self.show}-{lot}-{viewer}")
-        if j and j.state in ("check_passed", "shown", "held", "failed", "rejected", "timed_out"):
-            j.mark("in", self.clock())
+        if j and j.state in ("queued", "started", "check_passed", "shown", "held", "failed", "rejected", "timed_out"):
+            j.is_in = True
+            j.log.append((round(self.clock(), 2), "in", ""))
             return True
         return False
 
