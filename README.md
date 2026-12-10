@@ -9,8 +9,8 @@ next to the seller's real photo and tape measurements.
 
 ## Run it
 
-    python3 -m unittest                 # 29 tests, fake API and fake time
-    python3 -m bench.bench              # 200 hostile shows, 12 classes (see BENCH.md)
+    python3 -m unittest                 # 32 tests, fake API and fake time
+    python3 -m bench.bench              # 260 hostile shows, 13 classes (see BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
 Open `http://localhost:8080/` (viewer) and `http://localhost:8080/seller#t=pick-one` (seller).

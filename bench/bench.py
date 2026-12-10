@@ -25,7 +25,7 @@ class Clock:
 
 
 CLASSES = ["rate_limit_burst", "start_failed", "garment_rejected", "render_failed", "double_tap",
-           "unheart", "skip_lot", "reorder", "late_hearts", "small_budget", "stuck_render", "mixed"]
+           "unheart", "skip_lot", "reorder", "late_hearts", "small_budget", "stuck_render", "in_early", "mixed"]
 
 
 def scenario(seed: int):
@@ -89,6 +89,10 @@ def scenario(seed: int):
             dropped_at.update({k: clock.t for k, j in s.jobs.items() if j.lot == l and j.state == "dropped"})
             continue
         s.open_lot(l)
+        if cls in ("in_early", "mixed"):               # viewers tap I'm in before their preview is done
+            for j in list(s.jobs.values()):
+                if j.lot == l and rnd.random() < 0.6:
+                    s.tap_in(l, j.viewer)
         for lv in late[i::len(order)] if late else []:
             try:
                 s.heart(lv[0], lv[1], f"{lv[1]}.jpg", f"{lv[0]}.jpg")
@@ -124,12 +128,15 @@ def check(s, fake, dropped_at):
             v = [x for x in s.viewer_view(j.viewer) if x["lot"] == j.lot][0]
             if not v["message"]:
                 bad.append(f"no viewer message for {j.state} ({j.reason})"); break
+        terminal = ("check_passed", "held", "failed", "rejected", "timed_out", "dropped")
+        if j.state not in terminal and not (j.state == "queued" and s.credits_stopped):
+            bad.append(f"never finished ({j.state}) {j.idem}"); break
         if j.state == "check_passed" and not j.result_url:
             bad.append("ready without image"); break
     return bad
 
 
-def main(n=200):
+def main(n=260):
     table = {c: [0, 0] for c in CLASSES}
     fails = []
     for seed in range(n):
@@ -148,4 +155,4 @@ def main(n=200):
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 200))
+    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 260))
