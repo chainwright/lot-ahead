@@ -9,7 +9,7 @@ next to the seller's real photo and tape measurements.
 
 ## Run it
 
-    python3 -m unittest                 # 32 tests, fake API and fake time
+    python3 -m unittest                 # 36 tests, fake API and fake time
     python3 -m bench.bench              # 260 hostile shows, 13 classes (see BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
@@ -28,4 +28,13 @@ Python 3.9+, standard library only.
   "End show" wipes viewer photos from the server's memory; Clothsy deletes its uploads after 24 h.
 - `web/`: the viewer page and the seller console.
 
-Status: core, bench, server and a working web layer on the fake API. Final visual design and the live API run come next.
+What a viewer gets: her preview next to the seller's real photo at the same size, the tape measurements, and,
+if she measured a piece she owns that fits, the difference on every lot ("+0.5 in vs yours"; kept on her phone only).
+A saved or shared preview carries "AI · look only" in the pixels. She can delete her photo at any time.
+
+What the seller gets: a line-up link to post before going live, a running order that shows who hearted what and who
+said "I'm in", and after "End show" a recap: share of previews ready before each lot went up, the strongest piece,
+pieces that were hearted but never shown (bring them back next time), and credits used.
+
+Status: core, bench, server and the web layer run on the fake API; the demo show uses five Wikimedia Commons photos
+(`shows/demo/CREDITS.md`). The live Clothsy run comes next.
