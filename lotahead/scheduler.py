@@ -100,18 +100,25 @@ class Scheduler:
         if lot not in self.order or lot in self.skipped:
             raise ValueError(f"lot {lot} not in tonight's running order")
         j = Job(self.show, lot, viewer, person_img, garment_img, self.clock())
-        if j.idem in self.jobs:
-            return self.jobs[j.idem]               # double tap: same job
+        old = self.jobs.get(j.idem)
+        if old and old.state != "dropped":
+            return old                             # double tap: same job
+        if old and old.tryon_id:                   # it ran once (and failed): the same key would only replay that
+            raise ValueError("no preview possible for this piece tonight")
         hearts = sum(1 for x in self.jobs.values() if x.viewer == viewer and x.state != "dropped")
         if hearts >= max_hearts:
             raise ValueError("up to 3 pieces per viewer")
+        if old:                                    # hearted again after an unheart: back in line, same key
+            old.person_img, old.hearted_at = person_img, self.clock()
+            old.mark("queued", old.hearted_at, "hearted again")
+            return old
         j.mark("queued", j.hearted_at)
         self.jobs[j.idem] = j
         return j
 
     def unheart(self, lot: str, viewer: str):
         j = self.jobs.get(f"{self.show}-{lot}-{viewer}")
-        if j and j.state == "queued":
+        if j and j.state in ("queued", "failed", "rejected", "timed_out"):   # a failed one frees her heart too
             j.mark("dropped", self.clock(), "unhearted")
 
     def skip_lot(self, lot: str):

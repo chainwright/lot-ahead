@@ -9,7 +9,7 @@ next to the seller's real photo and tape measurements.
 
 ## Run it
 
-    python3 -m unittest                 # 41 tests, fake API and fake time
+    python3 -m unittest                 # 43 tests, fake API and fake time
     python3 -m bench.bench              # 260 hostile shows, 13 classes (see BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
@@ -25,7 +25,7 @@ Python 3.9+, standard library only.
   stops starts before the show's budget is spent, every state change is logged with a time.
 - `lotahead/server.py`: JSON API for the viewer page and the seller console. Photo type and size are checked
   before upload. "See it on a model" renders each lot once and shares it with every viewer who picks it.
-  "End show" wipes viewer photos from the server's memory; Clothsy deletes its uploads after 24 h.
+  "End show" wipes viewer photos from the server's memory. On Clothsy's side an image id stops working after 24 h and the file is deleted within 35 days; the API has no delete call.
 - `web/`: the viewer page and the seller console.
 
 What a viewer gets: her preview next to the seller's real photo at the same size, the tape measurements, and,

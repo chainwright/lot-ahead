@@ -29,9 +29,12 @@ async function load() {
   $("#title").textContent = s.title || "Running order";
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
-  $("#next").textContent = s.current ? "Next lot →" : "Go live · first lot →";
+  $("#next").textContent = s.current ? "Next lot →" : "Start · put lot 1 on →";
+  const after = c.rows.filter((r) => !r.skipped), ci = after.findIndex((r) => r.lot === s.current);
+  const upNext = s.current ? after[ci + 1] : after[0];
+  $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}` : s.current ? "This is the last lot." : "";
   $("#rit").hidden = s.ready_in_time == null;
-  $("#rit").textContent = s.ready_in_time == null ? "" : `${Math.round(s.ready_in_time * 100)}% on time`;
+  $("#rit").textContent = s.ready_in_time == null ? "" : `Ready on time ${Math.round(s.ready_in_time * 100)}%`;
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera
@@ -46,7 +49,7 @@ async function load() {
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
-  $(".end-zone").hidden = s.ended;
+  $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : ""}</div></td>
@@ -78,7 +81,7 @@ async function renderRecap(rows) {
     ${best && (best.in.length || best.hearted) ? `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>` : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
     ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}
-    <p class="mut">${rep.starts || 0} try-on credits used${rep.shared_starts ? `, ${rep.shared_starts} of them for the shared model previews` : ""}. Viewer photos are deleted.</p>`;
+    <p class="mut">${rep.starts || 0} try-on credits used${rep.shared_starts ? `, ${rep.shared_starts} of them for the shared model previews` : ""}. Viewer photos are deleted here; the try-on service deletes its copies within 35 days.</p>`;
   $("#recap").hidden = false;
   recapDone = true;
 }
@@ -90,6 +93,11 @@ $("#copy").addEventListener("click", async () => {
   setTimeout(() => { $("#copy").textContent = "Copy viewer link"; }, 2000);
 });
 $("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });
+// hands full on camera: on a laptop, Space (or a foot pedal mapped to Space) is "Next lot"
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || e.repeat || e.target.closest("input, textarea, button")) return;
+  e.preventDefault(); if (!$("#next").disabled && !$(".console-top").hidden) $("#next").click();
+});
 // End show wipes every viewer photo and cannot be undone: press and hold 1.5 s, far from Next lot.
 let holdTimer = null;
 const endBtn = $("#end");

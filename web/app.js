@@ -76,6 +76,7 @@ async function onPhoto(file) {
     const blob = await shrink(file);
     const r = await api("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
     if (!r.ok) { say(r.body.message || "This photo didn't work.", "warn"); return; }
+    try { $("#me").src = URL.createObjectURL(blob); } catch (_) {}   // this tab only: she sees which photo is in use
     say("");
     await sendHearts();
   } catch (_) {
@@ -92,7 +93,7 @@ async function onSample() {
 async function toggle(lot) {
   const mine = state.lots.find((l) => l.id === lot).mine;
   if (state.viewer.has_photo) {
-    if (mine && mine.state !== "queued") { say("This preview is already being made, so it stays.", "info"); return; }
+    if (mine && !["queued", "failed", "rejected", "timed_out"].includes(mine.state)) { say("This preview is already being made, so it stays.", "info"); return; }
     if (mine) {
       await api("/api/unheart", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
     } else {
@@ -140,7 +141,7 @@ const seen = new Set();       // previews already shown once: only a new arrival
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
-  if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
+  if (m.in) return { cls: "isin", text: "You're in. Bid in the stream to claim it." };
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") {
     const r = lot.ready_eta_s, up = lot.eta_s;
@@ -245,7 +246,7 @@ function tile(lot) {
   const m = lot.mine, s = state.show;
   const hearted = !!m || picked.has(lot.id);
   const cls = s.ended ? "" : lot.id === s.current ? "on" : lot.id === s.next ? "nx" : "";
-  return `<article class="tile ${cls} ${lot.skipped || lot.opened && lot.id !== s.current ? "past" : ""}" data-lot="${esc(lot.id)}">
+  return `<article class="tile ${cls} ${lot.skipped || lot.opened && (s.ended || lot.id !== s.current) ? "past" : ""}" data-lot="${esc(lot.id)}">
     <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
       ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Hearted" : "Heart"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
     <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl">${measLine(lot.measurements)}</div>
@@ -268,7 +269,7 @@ function piece(lot) {
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
-      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}</p></div></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
@@ -289,7 +290,7 @@ function rail() {
 function render() {
   if (!state) return;
   const s = state.show, v = state.viewer;
-  $("#host").textContent = s.seller ? `with ${s.seller}` : "";
+  $("#host").textContent = s.seller ? `with ${s.seller}${s.where && !s.ended ? ` · live ${s.where}` : ""}` : "";
   $("#title").textContent = s.title;
   $("#demo").hidden = !s.demo;
   const cur = state.lots.find((l) => l.id === s.current);
@@ -298,7 +299,7 @@ function render() {
   document.body.classList.toggle("is-ended", !!s.ended);
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
-  $("#now").textContent = s.ended ? "Show's over. Your photo and previews are deleted." : live ? live
+  $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
     : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
@@ -310,8 +311,16 @@ function render() {
   if (s.ended) { picked.clear(); $("#photo-step").hidden = true; }
   $("#count").hidden = !!s.ended;
   $("#yours").hidden = mine.length === 0;
+  $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
-  $("#pieces").innerHTML = mine.sort((a, b) => a.position - b.position).map(piece).join("");
+  const cards = mine.sort((a, b) => a.position - b.position).map(piece);
+  $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under her first piece, not above it
+  $("#pieces-rest").innerHTML = cards.slice(1).join("");
+  const night = s.ended ? state.lots.filter((l) => l.mine) : [];
+  $("#night").hidden = !night.length;
+  $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
+    l.mine.in ? "You're in. Bid in the stream to claim it." : l.opened ? "Went up. You didn't tap in." : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
+    <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   renderDock(cur);
 }
@@ -334,6 +343,8 @@ function cueIfMine(cur) {
   if (cur && cur.mine && !state.show.ended) {
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (_) {}
     document.title = `● Lot ${cur.position} is up · Lot Ahead`;
+    // her card (full-size preview + real photo + measurements) comes to the top; the dock stays a slim strip
+    requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
   } else document.title = "Lot Ahead";
 }
 function renderDock(cur) {
@@ -349,19 +360,22 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
-    : `<div class="dock-wait">${esc(m.state === "queued" || m.state === "started" ? "Still making yours. It will drop in here." : (m.message || "No preview for this one."))}</div>`;
-  dock.innerHTML = `<div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position} · ${esc(cur.title)}</div>
-    <div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
+    ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI</span></figure>`
+    : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
+  const diffs = Object.entries(cur.measurements || {}).map(([k, v]) => vsMine(k, v)).filter(Boolean).slice(0, 3).join("");
+  dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
+    <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
+    <div class="dock-vs">${diffs || `<span class="mut">${measLine(cur.measurements)}</span>`}</div></div></div>
     ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
-             ? `<div class="dock-in">You're in. <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Undo</button></div>`
-             : '<div class="dock-in">You\'re in. Claim it in the stream.</div>')
+             ? `<div class="dock-in">You're in, the seller sees you. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></div>`
+             : '<div class="dock-in">You\'re in. Now bid in the stream.</div>')
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
+  document.body.classList.toggle("dock-hero", !!m.preview);
 }
 
-// Compare sheet: real photo and preview stacked, full width, same size (the preview is the product).
+// Compare sheet: the preview full width, the real photo as a tap-to-swap inset (the preview is the product).
 function openCompare(lotId) {
   const lot = state.lots.find((l) => l.id === lotId);
   if (!lot) return;
@@ -418,6 +432,8 @@ $("#forget").addEventListener("click", async () => {
   if (!confirm("Delete your photo now? Previews not made yet are cancelled.")) return;
   const r = await api("/api/forget", { method: "POST" });
   dropPreviews();
+  try { if ($("#me").src) URL.revokeObjectURL($("#me").src); } catch (_) {}
+  $("#me").removeAttribute("src"); $("#me").hidden = true;
   say(r.body.message || "Deleted.", "ok");
   load();
 });

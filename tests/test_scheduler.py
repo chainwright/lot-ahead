@@ -201,3 +201,28 @@ class TestReadyIn(unittest.TestCase):
         j = s.heart("L1", "v", "p.jpg", "g.jpg")
         s.tick()
         self.assertIsNone(s.ready_in(j.idem))
+
+
+class TestHeartAgain(unittest.TestCase):
+    def test_heart_unheart_heart_queues_again(self):
+        c, f, s, lots = make(credits=1000)
+        s.heart("L2", "v", "p.jpg", "g.jpg")
+        s.unheart("L2", "v")
+        j = s.heart("L2", "v", "p.jpg", "g.jpg")
+        self.assertEqual(j.state, "queued")
+        run(s, c, 40)
+        self.assertEqual(j.state, "check_passed")
+
+    def test_failed_heart_can_be_freed_and_not_rerun(self):
+        c, f, s, lots = make(credits=1000)
+        f.fail_lots = {"L2"}
+        for l in ("L1", "L2", "L3"):
+            s.heart(l, "v", "p.jpg", "g.jpg")
+        run(s, c, 40)
+        j2 = s.jobs["S1-L2-v"]
+        self.assertEqual(j2.state, "failed")
+        s.unheart("L2", "v")                       # frees one of her 3
+        s.heart("L4", "v", "p.jpg", "g.jpg")
+        with self.assertRaises(ValueError):
+            s.heart("L2", "v", "p.jpg", "g.jpg")    # would only replay the failed key
+        self.assertEqual(j2.state, "dropped")

@@ -4,7 +4,8 @@
 
 Without CLOTHSY_API_KEY it runs on the fake API (demo mode, says so on every screen).
 One process = one show. Viewer photos live in memory only and are wiped by "End show"
-(and by process exit). Clothsy keeps uploaded images for 24 h on its side (their docs).
+(and by process exit). On Clothsy's side an uploaded image id stops working after 24 h and the file is
+deleted within 35 days; the API has no delete call (docs/api/images, checked 2026-12-10).
 
 API (viewer, identified by the random `la_v` cookie):
   GET  /api/show                     lots, current lot, this viewer's hearts and previews
@@ -63,6 +64,7 @@ class Show:
         self.id = spec["id"]
         self.title = spec.get("title", "Tonight's show")
         self.seller = spec.get("seller", "")
+        self.where = spec.get("where")          # e.g. "on Whatnot · 8:00 PM": where and when the stream is
         self.lots = {l["id"]: l for l in spec["lots"]}
         for lid in [self.id, *self.lots]:
             if not ID_RE.match(lid):
@@ -157,7 +159,10 @@ class Show:
             try:
                 self.sched.heart(lot, viewer, pid, self.garment_ids[lot])
             except ValueError as e:
-                return 409, {"message": "Up to 3 pieces per show." if "3" in str(e) else "This piece isn't in tonight's show."}
+                msg = ("Up to 3 pieces per show." if "3" in str(e) else
+                       "This piece didn't work with the try-on tonight. Its real photo and measurements are still here."
+                       if "no preview" in str(e) else "This piece isn't in tonight's show.")
+                return 409, {"message": msg}
         return 200, {"ok": True}
 
     def view(self, viewer: str | None):
@@ -204,7 +209,7 @@ class Show:
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
                              "mine": mine.get(lid), "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
-            return {"show": {"id": self.id, "title": self.title, "seller": self.seller,
+            return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
                              "ended": self.ended, "demo": self.demo},
@@ -314,7 +319,7 @@ class Show:
                 del self.preview_cache[k]
             self.sample_hearts.pop(viewer, None)
             self.sched.forget(viewer)
-        return 200, {"ok": True, "message": "Your photo is deleted here. Clothsy removes its copy within 24 hours."}
+        return 200, {"ok": True, "message": "Your photo is deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days."}
 
     def tap_in(self, viewer, lot):
         with self.lock:
@@ -361,7 +366,7 @@ class Show:
             # nicknames stay: they are what the seller already sees in the stream chat, and the recap needs them
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
-        return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy deletes uploads after 24 h."}
+        return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy ids stop working after 24 h; files are deleted within 35 days."}
 
     def tick(self):
         with self.lock:
