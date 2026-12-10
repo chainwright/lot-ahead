@@ -32,7 +32,8 @@ async function load() {
   $("#next").textContent = s.current ? "Next lot →" : "Start · put lot 1 on →";
   const after = c.rows.filter((r) => !r.skipped), ci = after.findIndex((r) => r.lot === s.current);
   const upNext = s.current ? after[ci + 1] : after[0];
-  $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}` : s.current ? "This is the last lot." : "";
+  const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;
+  $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
   $("#rit").hidden = s.ready_in_time == null;
   $("#rit").textContent = s.ready_in_time == null ? "" : `Ready on time ${Math.round(s.ready_in_time * 100)}%`;
   $("#live").hidden = !s.current || s.ended;
@@ -60,7 +61,7 @@ async function load() {
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(cur.photo)}" alt="">` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
-    ${callOut ? `<p class="st-call"><span class="say-k">Call out · next lot</span>“${esc(callOut)}”</p>` : ""}
+    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot is theirs</span><b>${esc(nextRow.ready_names.slice(0, 3).join("  "))}</b><small>${esc(nextRow.title)} · preview ready</small></div>` : ""}
     <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;

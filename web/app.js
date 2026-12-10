@@ -38,6 +38,11 @@ async function load() {
   if (r.ok) { state = r.body; if (state.show && state.show.ended) dropPreviews(); render(); }
 }
 
+function thumbOf(blob) {
+  return createImageBitmap(blob).then((bm) => { const c = document.createElement("canvas"), s = 64 / Math.max(bm.width, bm.height);
+    c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.7); });
+}
+try { const u = sessionStorage.getItem("la_me"); if (u) $("#me").src = u; } catch (_) {}
 // The name is a separate, optional ask (ADV-13-7): not on the photo sheet, only after her first preview is ready.
 let nameSkipped = false;
 try { nameSkipped = localStorage.getItem("la_noname") === "1"; } catch (_) {}
@@ -76,7 +81,7 @@ async function onPhoto(file) {
     const blob = await shrink(file);
     const r = await api("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
     if (!r.ok) { say(r.body.message || "This photo didn't work.", "warn"); return; }
-    try { $("#me").src = URL.createObjectURL(blob); } catch (_) {}   // this tab only: she sees which photo is in use
+    try { thumbOf(blob).then((u) => { $("#me").src = u; try { sessionStorage.setItem("la_me", u); } catch (_) {} }); } catch (_) {}   // a 64 px thumbnail, kept in this tab only
     say("");
     await sendHearts();
   } catch (_) {
@@ -146,7 +151,7 @@ function statusOf(lot) {
   if (m.state === "queued") {
     const r = lot.ready_eta_s, up = lot.eta_s;
     const when = r == null ? "" : ` · ready in ~${mmss(r)}`;
-    const vs = r == null || up == null ? "" : r <= up ? ", before it goes up" : ", likely just after it goes up";
+    const vs = r == null || up == null ? "" : r <= up ? " · ✓ before it goes up" : " · after it goes up, still yours to see";
     return { cls: "pending", text: (lot.ahead ? `In line · ${lot.ahead} ahead` : "In line · next to start") + when + vs, pct: 0 };
   }
   if (m.state === "started") {
@@ -262,6 +267,19 @@ function arrived(lot) {
   if (!pv_url(lot)) return "";          // not loaded yet: fade when the image is actually there
   seen.add(k); return "fresh";
 }
+// two equal pages (try-on, real photo): swipe, or tap the tab; the real photo is never the small one
+function pager() { return `<div class="pager" role="tablist"><button data-page="0" class="on">Try-on</button><button data-page="1">Real photo</button></div>`; }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".pager button"); if (!b) return;
+  const snap = b.parentElement.previousElementSibling; const f = snap && snap.children[+b.dataset.page];
+  if (f) snap.scrollTo({ left: f.offsetLeft - snap.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+}, true);
+document.addEventListener("scroll", (e) => {
+  const snap = e.target; if (!snap.classList || !snap.classList.contains("snap")) return;
+  const i = snap.scrollLeft > snap.clientWidth / 3 ? 1 : 0, p = snap.nextElementSibling;
+  if (p && p.classList.contains("pager")) p.querySelectorAll("button").forEach((x, k) => x.classList.toggle("on", k === i));
+}, true);
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
@@ -272,9 +290,9 @@ function piece(lot) {
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot))}</span>` : meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
     ${on && m && m.preview && !s.ended
-      ? `<div class="snap" aria-label="Swipe for the real photo">${ai.replace("</figure>", `<span class="chip-on">${esc(leadText(lot))}</span></figure>`)}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`
+      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
       : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
     <div class="pb">${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${measTable(lot)}</div>
   </article>`;
@@ -385,7 +403,7 @@ function openCompare(lotId) {
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>`;
   const hero = m && m.preview
-    ? `<div class="snap" aria-label="Swipe for the real photo">${pv}${real}</div>`
+    ? `<div class="snap" aria-label="Swipe for the real photo">${pv}${real}</div>${pager()}`
     : `${real}${pv}`;
   $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
     ${hero}
@@ -433,7 +451,7 @@ $("#forget").addEventListener("click", async () => {
   const r = await api("/api/forget", { method: "POST" });
   dropPreviews();
   try { if ($("#me").src) URL.revokeObjectURL($("#me").src); } catch (_) {}
-  $("#me").removeAttribute("src"); $("#me").hidden = true;
+  $("#me").removeAttribute("src"); $("#me").hidden = true; try { sessionStorage.removeItem("la_me"); } catch (_) {}
   say(r.body.message || "Deleted.", "ok");
   load();
 });

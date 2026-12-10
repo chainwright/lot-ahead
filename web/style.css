@@ -23,7 +23,7 @@ figure { margin:0; position:relative; overflow:hidden; }
 .show { font-size:13px; font-weight:600; color:var(--mut); margin:0; text-transform:uppercase; letter-spacing:.6px; }
 .hero { font-size:26px; line-height:1.1; font-weight:800; letter-spacing:-.4px; margin:6px 0 10px; }
 .steps { list-style:none; display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0 0 10px; counter-reset:s; }
-.steps li { counter-increment:s; font-size:13px; color:var(--tx); background:var(--s1); border:1px solid var(--line); border-radius:99px; padding:5px 10px; }
+.steps li { counter-increment:s; font-size:13px; color:var(--mut); padding:2px 0; margin-right:8px; }
 .steps li::before { content:counter(s); display:inline-grid; place-items:center; width:18px; height:18px; margin-right:6px; border-radius:50%; background:var(--acc); color:var(--acc-ink); font-size:11px; font-weight:800; }
 .now { font-size:14px; color:var(--mut); margin:4px 0 0; }
 
@@ -253,3 +253,11 @@ body.has-dock { padding-bottom:220px; }
 .stage .st-call { margin:10px 0 0; font-size:17px; line-height:1.3; color:var(--tx); } .stage .st-call .say-k { display:block; margin:0 0 2px; color:var(--ok); }
 .frame-guide { display:flex; gap:12px; align-items:center; margin:0 0 10px; } .frame-guide svg { flex:none; color:var(--mut); } .frame-guide p { margin:0; }
 #byhearts { margin-left:8px; }
+/* r5 (13): early chip in the header, not on the garment; equal-page tabs; call-out as a name */
+.early { color:var(--ok); font-weight:600; }
+.pager { display:flex; gap:6px; padding:8px 12px 0; } .pager button { min-height:36px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--mut); font:600 13px/1 inherit; cursor:pointer; }
+.pager button.on { background:var(--tx); color:var(--bg); border-color:var(--tx); }
+.compare .pager { padding:0 0 8px; }
+.snap figure.real .tag { left:auto; right:8px; }
+.stage .st-call b { display:block; font-size:26px; color:var(--ok); line-height:1.15; overflow-wrap:anywhere; } .stage .st-call small { color:var(--mut); font-size:14px; }
+.upnext { overflow-wrap:anywhere; }
