@@ -166,6 +166,18 @@ class TestScheduler(unittest.TestCase):
         s.tap_in("L1", "v1")
         self.assertIsNone(s.viewer_view("v1")[0]["preview"])
 
+    def test_unskip_requeues_only_skip_dropped(self):
+        c, f, s, lots = make()
+        s.heart("L5", "v1", "p.jpg", "L5.jpg")
+        s.heart("L5", "v2", "p.jpg", "L5.jpg")
+        s.unheart("L5", "v2")
+        s.skip_lot("L5")
+        s.unskip("L5")
+        self.assertEqual(s.jobs["S1-L5-v1"].state, "queued")
+        self.assertEqual(s.jobs["S1-L5-v2"].state, "dropped")      # her own unheart stays
+        run(s, c, 60)
+        self.assertEqual(s.jobs["S1-L5-v1"].state, "check_passed")
+
 
 if __name__ == "__main__":
     unittest.main()

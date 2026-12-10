@@ -149,6 +149,16 @@ class TestShow(unittest.TestCase):
         mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]["mine"]
         self.assertTrue(mine["in"] and mine["preview"])
 
+    def test_lead_time_and_ready_in_time(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")
+        run(s, c, 60)                                            # ready ~20 s in, then 40 s of waiting
+        s.next_lot()
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]
+        self.assertTrue(mine["lead_final"])
+        self.assertGreater(mine["lead_s"], 30)
+        self.assertEqual(s.console()["show"]["ready_in_time"], 1.0)
+
 
 class TestHttp(unittest.TestCase):
     @classmethod

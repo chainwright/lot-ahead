@@ -98,7 +98,7 @@ async function toggle(lot) {
 
 async function imIn(lot) {
   const r = await api("/api/in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
-  if (r.ok) say("The seller sees you're in. Claim it in the stream.", "ok");
+  if (r.ok && $("#dock").hidden) say("The seller sees you're in. Claim it in the stream.", "ok");
   load();
 }
 
@@ -107,12 +107,22 @@ function measures(m) {
 }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
+// Lead time, not render time: the product is that the preview was ready before the piece went up.
+function ago(s) { return s >= 90 ? `${Math.round(s / 60)} min` : `${Math.max(1, s)} s`; }
+function leadText(lot) {
+  const l = lot.lead_s;
+  if (l == null) return "Ready";
+  if (lot.lead_final) return l >= 0 ? `Ready ${ago(l)} before it went up` : "Ready after it went up";
+  return "Ready · waiting for its turn";
+}
+
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
   if (m.in) return { cls: "isin", text: "You're in. Claim it in the stream." };
-  if (m.preview) return { cls: "ready", text: lot.ready_in_s != null ? `Ready in ${lot.ready_in_s} s` : "Ready" };
-  if (m.state === "queued" || m.state === "started") return { cls: "pending", text: m.message || "Making your preview…" };
+  if (m.preview) return { cls: "ready", text: leadText(lot) };
+  if (m.state === "queued") return { cls: "pending", text: lot.ahead ? `In line · ${lot.ahead} ahead of you` : "In line · next to start" };
+  if (m.state === "started") return { cls: "pending", text: "Making yours · usually 20–30 s" };
   return { cls: "none", text: m.message };
 }
 
@@ -137,7 +147,7 @@ function card(lot) {
       <div class="actions">
         ${lot.skipped ? '<span class="muted">Not in tonight\'s show</span>' :
           `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" data-act="heart">${hearted ? "♥ Hearted" : "♡ Heart"}</button>`}
-        ${up && m && !m.in ? '<button class="in" data-act="in">I\'m in</button>' : ""}
+${""}
       </div>
     </div>
   </article>`;
@@ -157,6 +167,23 @@ function render() {
   // up-now lot first, then next, then the rest in running order
   const order = [...state.lots].sort((a, b) => (b.id === s.current) - (a.id === s.current) || (b.id === s.next) - (a.id === s.next) || a.position - b.position);
   $("#lots").innerHTML = order.map(card).join("");
+  renderDock(cur);
+}
+
+// On-stage dock: when her hearted lot is up, the decision lives at the bottom, under the thumb.
+function renderDock(cur) {
+  const dock = $("#dock");
+  const m = cur && cur.mine;
+  if (!m || state.show.ended) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
+  const pv = m.preview
+    ? `<figure class="ai"><img src="${esc(m.preview)}" alt="Preview of you in ${esc(cur.title)}"><figcaption>AI · look only</figcaption></figure>`
+    : `<div class="dock-wait">${esc(m.state === "queued" || m.state === "started" ? "Still making yours. It will drop in here." : (m.message || "No preview for this one."))}</div>`;
+  dock.innerHTML = `<div class="dock-head"><span class="badge up">On now</span> Lot ${cur.position} · ${esc(cur.title)}</div>
+    <div class="dock-pics" data-lot="${esc(cur.id)}"><figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><figcaption>Real photo</figcaption></figure>${pv}</div>
+    ${m.in ? '<div class="dock-in">You\'re in. Claim it in the stream.</div>'
+           : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · " + esc(cur.price) : ""}</button>`}`;
+  dock.hidden = false;
+  document.body.classList.add("has-dock");
 }
 
 // Compare sheet: real photo and preview stacked, full width, same size (the preview is the product).
@@ -178,7 +205,7 @@ function openCompare(lotId) {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-act=close]")) { $("#compare").hidden = true; return; }
-  const fig = e.target.closest(".lot figure");
+  const fig = e.target.closest(".lot figure, .dock-pics figure");
   if (fig) { openCompare(fig.closest("[data-lot]").dataset.lot); return; }
   const b = e.target.closest("button[data-act]");
   if (!b) return;

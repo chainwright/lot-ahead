@@ -171,15 +171,19 @@ class Show:
             for i, lid in enumerate(s.order):
                 lot = self.lots[lid]
                 j = s.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER if sample else viewer}") if viewer else None
-                ready_s = None
+                ready_s = lead_s = None
                 if j and j.t("check_passed") is not None:
                     ready_s = round(j.t("check_passed") - j.hearted_at)
+                    opened = s.lot_opened.get(lid)
+                    # lead time: how long before the lot went up the preview was ready (negative = after)
+                    lead_s = round((opened if opened is not None else self.clock()) - j.t("check_passed"))
                 ahead = s.queue_ahead(j.idem) if j else None
                 lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead,
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
-                             "mine": mine.get(lid), "ready_in_s": ready_s})
+                             "mine": mine.get(lid), "ready_in_s": ready_s, "lead_s": lead_s,
+                             "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
@@ -194,8 +198,10 @@ class Show:
     def console(self):
         with self.lock:
             s = self.sched
+            rep = s.report(exclude=(SAMPLE_VIEWER,))
             return {"show": {"id": self.id, "title": self.title, "current": s.current_lot, "ended": self.ended,
-                             "demo": self.demo, "stopped": s.stop_reason},
+                             "demo": self.demo, "stopped": s.stop_reason,
+                             "ready_in_time": rep["ready_before_open_share"]},
                     "rows": [self._row(l) for l in s.order]}
 
     def _row(self, lot):
@@ -359,7 +365,7 @@ def make_handler(show: Show, seller_token: str):
                 if path == "/api/unheart":
                     return self._send(*show.unheart(v, d["lot"]))
                 return self._send(*show.tap_in(v, d["lot"]))
-            if path in ("/api/next", "/api/skip", "/api/reorder", "/api/end"):
+            if path in ("/api/next", "/api/skip", "/api/unskip", "/api/reorder", "/api/end"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
                 d = self._json() or {}
@@ -368,6 +374,9 @@ def make_handler(show: Show, seller_token: str):
                 if path == "/api/end":
                     return self._send(*show.end())
                 with show.lock:
+                    if path == "/api/unskip" and d.get("lot") in show.lots:
+                        show.sched.unskip(d["lot"])
+                        return self._send(200, {"ok": True})
                     if path == "/api/skip" and d.get("lot") in show.lots:
                         show.sched.skip_lot(d["lot"])
                         return self._send(200, {"ok": True})

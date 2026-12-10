@@ -28,6 +28,7 @@ async function load() {
   $("#stopped").hidden = !s.stopped;
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
+  $("#rit").textContent = s.ready_in_time == null ? "—" : `${Math.round(s.ready_in_time * 100)}%`;
   $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td>${esc(r.title)}${r.lot === s.current ? ' <span class="badge up">Up now</span>' : ""}</td>
     <td>${r.hearted}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td><td>${r.in.length ? esc(r.in.join(", ")) : "—"}</td>
@@ -35,13 +36,32 @@ async function load() {
 }
 
 $("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });
-$("#end").addEventListener("click", async () => {
-  if (!confirm("End the show? Viewer photos are deleted now.")) return;
-  await api("/api/end", {}); load();
-});
+// End show wipes every viewer photo and cannot be undone: press and hold 1.5 s, far from Next lot.
+let holdTimer = null;
+const endBtn = $("#end");
+function holdStart(e) {
+  e.preventDefault();
+  endBtn.classList.add("holding");
+  holdTimer = setTimeout(async () => { endBtn.classList.remove("holding"); await api("/api/end", {}); load(); }, 1500);
+}
+function holdStop() { clearTimeout(holdTimer); endBtn.classList.remove("holding"); }
+endBtn.addEventListener("pointerdown", holdStart);
+["pointerup", "pointerleave", "pointercancel"].forEach((t) => endBtn.addEventListener(t, holdStop));
+endBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") holdStart(e); });
+endBtn.addEventListener("keyup", holdStop);
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-skip]");
-  if (b) { await api("/api/skip", { lot: b.dataset.skip }); load(); }
+  if (b) {
+    const lot = b.dataset.skip;
+    await api("/api/skip", { lot });
+    const u = $("#undo");
+    u.innerHTML = `Skipped. <button class="btn small" data-unskip="${esc(lot)}">Undo</button>`;
+    u.hidden = false;
+    clearTimeout(u._t); u._t = setTimeout(() => { u.hidden = true; }, 5000);
+    load();
+  }
+  const un = e.target.closest("[data-unskip]");
+  if (un) { await api("/api/unskip", { lot: un.dataset.unskip }); $("#undo").hidden = true; load(); }
 });
 load();
 setInterval(load, 2000);

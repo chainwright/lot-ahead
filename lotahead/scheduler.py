@@ -119,6 +119,15 @@ class Scheduler:
             if j.lot == lot and j.state == "queued":
                 j.mark("dropped", self.clock(), "lot skipped")
 
+    def unskip(self, lot: str):
+        """Undo a skip: the lot is back in tonight's order, and hearts it dropped are queued again."""
+        if lot not in self.skipped:
+            return
+        self.skipped.discard(lot)
+        for j in self.jobs.values():
+            if j.lot == lot and j.state == "dropped" and j.log and j.log[-1][2] == "lot skipped":
+                j.mark("queued", self.clock(), "skip undone")
+
     def reorder(self, running_order: list[str]):
         cur = self.current_lot
         self.order = list(running_order)
