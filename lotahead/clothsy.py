@@ -1,0 +1,160 @@
+"""Clothsy try-on API client (real) and a deterministic fake for tests and the bench.
+
+Facts used here come from the sponsor docs read 2026-12-09 (see API_FACTS in the project notes):
+  POST /images (multipart field `file`) -> 201 {id, expiresAt}; 30 uploads/min; free
+  POST /tryons (JSON, Idempotency-Key header) -> 202 {id, status: "pending", pollUrl}
+  POST /tryons/sync -> waits ~45-55 s, else 202
+  GET  /tryons/{id} -> {status: pending|success|failed, resultUrl}
+  GET  /account -> {credits, scope}
+  Errors: 422 PERSON_PHOTO_REJECTED / IMAGE_REJECTED / GARMENT_REJECTED,
+          429 RATE_LIMITED (Retry-After), 502 START_FAILED (no credit charged)
+  12 try-on starts per minute per account (async and sync share it).
+The key lives only on the server (env CLOTHSY_API_KEY).
+"""
+from __future__ import annotations
+
+import json
+import os
+import uuid
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+
+BASE = "https://api.clothsyai.fabricvton.com/api/v1"
+
+
+@dataclass
+class ApiResult:
+    http: int
+    body: dict
+    retry_after: float | None = None
+
+    @property
+    def code(self) -> str:
+        return str(self.body.get("code", "")) if isinstance(self.body, dict) else ""
+
+
+class ClothsyClient:
+    """Thin HTTP client. No retries here: the scheduler owns retry policy."""
+
+    def __init__(self, key: str | None = None, base: str = BASE, timeout: float = 75):
+        self.key = key or os.environ.get("CLOTHSY_API_KEY", "")
+        self.base = base
+        self.timeout = timeout
+
+    def _req(self, method, path, body=None, headers=None, files=None) -> ApiResult:
+        h = {"Authorization": f"Bearer {self.key}"}
+        h.update(headers or {})
+        data = None
+        if files:
+            boundary = uuid.uuid4().hex
+            name, blob, ctype = files
+            data = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                    f"Content-Type: {ctype}\r\n\r\n").encode() + blob + f"\r\n--{boundary}--\r\n".encode()
+            h["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        elif body is not None:
+            data = json.dumps(body).encode()
+            h["Content-Type"] = "application/json"
+        r = urllib.request.Request(self.base + path, data=data, headers=h, method=method)
+        try:
+            with urllib.request.urlopen(r, timeout=self.timeout) as resp:
+                return ApiResult(resp.status, json.loads(resp.read() or b"{}"))
+        except urllib.error.HTTPError as e:
+            ra = e.headers.get("Retry-After") if e.headers else None
+            try:
+                js = json.loads(e.read() or b"{}")
+            except ValueError:
+                js = {}
+            return ApiResult(e.code, js, float(ra) if ra else None)
+
+    def upload(self, filename: str, blob: bytes, ctype: str = "image/jpeg") -> ApiResult:
+        return self._req("POST", "/images", files=(filename, blob, ctype))
+
+    def start(self, person_id: str, garment_id: str, title: str, idem: str) -> ApiResult:
+        return self._req("POST", "/tryons", {"personImageId": person_id, "garmentImageId": garment_id,
+                                             "title": title[:120], "consent": True},
+                         {"Idempotency-Key": idem})
+
+    def start_sync(self, person_id: str, garment_id: str, title: str, idem: str) -> ApiResult:
+        return self._req("POST", "/tryons/sync", {"personImageId": person_id, "garmentImageId": garment_id,
+                                                  "title": title[:120], "consent": True},
+                         {"Idempotency-Key": idem})
+
+    def get(self, tryon_id: str) -> ApiResult:
+        return self._req("GET", f"/tryons/{tryon_id}")
+
+    def account(self) -> ApiResult:
+        return self._req("GET", "/account")
+
+
+@dataclass
+class FakeClothsy:
+    """Deterministic stand-in. `clock` is a callable returning seconds.
+
+    script: optional dict idem -> list of http codes to return on successive start() calls
+            (e.g. [429, 202] = rate-limited once, then accepted).
+    render_s: seconds from start to success.
+    """
+    clock: callable
+    render_s: float = 19.0
+    credits: int = 100
+    script: dict = field(default_factory=dict)
+    rejected_garments: set = field(default_factory=set)
+    rejected_people: set = field(default_factory=set)
+    fail_render: set = field(default_factory=set)       # idem keys whose render ends "failed"
+    starts: list = field(default_factory=list)           # (t, idem) of accepted starts
+    _jobs: dict = field(default_factory=dict)
+    _by_idem: dict = field(default_factory=dict)
+    _calls: dict = field(default_factory=dict)
+
+    def upload(self, filename, blob=b"", ctype="image/jpeg"):
+        if filename in self.rejected_people:
+            return ApiResult(422, {"code": "PERSON_PHOTO_REJECTED"})
+        if filename in self.rejected_garments:
+            return ApiResult(422, {"code": "GARMENT_REJECTED"})
+        return ApiResult(201, {"id": f"img_{filename}"})
+
+    def _start(self, person_id, garment_id, title, idem):
+        if idem in self._by_idem:                      # idempotent replay: same job, no new charge
+            jid = self._by_idem[idem]
+            return ApiResult(202, {"id": jid, "status": "pending"})
+        seq = self.script.get(idem)
+        n = self._calls.get(idem, 0)
+        self._calls[idem] = n + 1
+        if seq and n < len(seq) and seq[n] != 202:
+            code = seq[n]
+            if code == 429:
+                return ApiResult(429, {"code": "RATE_LIMITED"}, retry_after=5.0)
+            if code == 502:
+                return ApiResult(502, {"code": "START_FAILED"})
+            return ApiResult(code, {"code": "ERROR"})
+        if self.credits <= 0:
+            return ApiResult(402, {"code": "INSUFFICIENT_CREDITS"})
+        jid = f"t_{len(self._jobs) + 1}"
+        self._jobs[jid] = {"t0": self.clock(), "idem": idem, "charged": False}
+        self._by_idem[idem] = jid
+        self.starts.append((self.clock(), idem))
+        return ApiResult(202, {"id": jid, "status": "pending"})
+
+    def start(self, person_id, garment_id, title, idem):
+        return self._start(person_id, garment_id, title, idem)
+
+    def start_sync(self, person_id, garment_id, title, idem):
+        return self._start(person_id, garment_id, title, idem)
+
+    def get(self, tryon_id):
+        j = self._jobs.get(tryon_id)
+        if not j:
+            return ApiResult(404, {"code": "NOT_FOUND"})
+        if self.clock() - j["t0"] < self.render_s:
+            return ApiResult(200, {"id": tryon_id, "status": "pending"})
+        if j["idem"] in self.fail_render:
+            return ApiResult(200, {"id": tryon_id, "status": "failed", "message": "render failed"})
+        if not j["charged"]:
+            j["charged"] = True
+            self.credits -= 1                           # 1 credit per finished try-on
+        return ApiResult(200, {"id": tryon_id, "status": "success",
+                               "resultUrl": f"https://fake.local/{tryon_id}.png"})
+
+    def account(self):
+        return ApiResult(200, {"credits": self.credits, "scope": "fake"})

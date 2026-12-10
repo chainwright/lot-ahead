@@ -1,0 +1,155 @@
+import unittest
+
+from lotahead.clothsy import FakeClothsy
+from lotahead.scheduler import Scheduler, STARTS_PER_WINDOW
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def run(s, clock, seconds, step=1.0):
+    end = clock.t + seconds
+    while clock.t < end:
+        s.tick()
+        clock.t += step
+
+
+def make(n_lots=10, **fake):
+    c = Clock()
+    f = FakeClothsy(clock=c, **fake)
+    lots = [f"L{i}" for i in range(1, n_lots + 1)]
+    return c, f, Scheduler(f, c, "S1", lots), lots
+
+
+class TestScheduler(unittest.TestCase):
+    def test_rate_window_never_exceeded(self):
+        c, f, s, lots = make(credits=1000)
+        for v in range(50):
+            for l in lots[:3]:
+                s.heart(l, f"v{v}", "p.jpg", f"{l}.jpg")
+        run(s, c, 20 * 60)
+        ts = [t for t, _ in f.starts]
+        for i in range(len(ts)):
+            in_window = [x for x in ts if ts[i] <= x < ts[i] + 60]
+            self.assertLessEqual(len(in_window), STARTS_PER_WINDOW)
+        self.assertEqual(len(ts), 150)
+
+    def test_150_renders_finish_within_15_minutes(self):
+        c, f, s, lots = make(credits=1000)
+        for v in range(50):
+            for l in lots[:3]:
+                s.heart(l, f"v{v}", "p.jpg", f"{l}.jpg")
+        run(s, c, 15 * 60)
+        ready = sum(1 for j in s.jobs.values() if j.state == "check_passed")
+        self.assertEqual(ready, 150)
+
+    def test_next_lot_first_during_show(self):
+        c, f, s, lots = make()
+        for v in range(30):
+            s.heart("L9", f"a{v}", "p.jpg", "L9.jpg")
+        s.open_lot("L3")
+        s.heart("L4", "late", "p.jpg", "L4.jpg")
+        s.tick()
+        first = f.starts[0][1]
+        self.assertEqual(first, "S1-L4-late")
+
+    def test_skip_drops_unstarted(self):
+        c, f, s, lots = make()
+        for v in range(20):
+            s.heart("L5", f"v{v}", "p.jpg", "L5.jpg")
+        s.tick()                       # 12 start
+        s.skip_lot("L5")
+        states = [j.state for j in s.jobs.values()]
+        self.assertEqual(states.count("started"), 12)
+        self.assertEqual(states.count("dropped"), 8)
+
+    def test_retry_429_and_502_same_key_one_charge(self):
+        c, f, s, lots = make(script={"S1-L1-v1": [429, 502, 202]})
+        s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        run(s, c, 120)
+        j = s.jobs["S1-L1-v1"]
+        self.assertEqual(j.state, "check_passed")
+        self.assertEqual(f.credits, 99)
+        self.assertEqual(len(f.starts), 1)
+
+    def test_duplicate_heart_is_one_job(self):
+        c, f, s, lots = make()
+        a = s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        b = s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        self.assertIs(a, b)
+        self.assertEqual(len(s.jobs), 1)
+
+    def test_three_hearts_max(self):
+        c, f, s, lots = make()
+        for l in lots[:3]:
+            s.heart(l, "v1", "p.jpg", f"{l}.jpg")
+        with self.assertRaises(ValueError):
+            s.heart("L4", "v1", "p.jpg", "L4.jpg")
+
+    def test_garment_rejected_is_rejected_not_retried(self):
+        c, f, s, lots = make(script={"S1-L2-v1": [422]})
+        s.heart("L2", "v1", "p.jpg", "L2.jpg")
+        run(s, c, 60)
+        j = s.jobs["S1-L2-v1"]
+        self.assertEqual(j.state, "rejected")
+        self.assertEqual(j.attempts, 1)
+
+    def test_check_holds_preview(self):
+        c, f, s, lots = make()
+        s.check = lambda job: (job.lot != "L1", "face changed")
+        s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        run(s, c, 60)
+        v = s.viewer_view("v1")[0]
+        self.assertEqual(v["state"], "held")
+        self.assertIsNone(v["preview"])
+        self.assertIn("didn't pass", v["message"])
+
+    def test_credit_stop(self):
+        c, f, s, lots = make(credits=2)
+        for v in range(4):
+            s.heart("L1", f"v{v}", "p.jpg", "L1.jpg")
+        run(s, c, 30)          # 4 accepted at once (credits charged at success)
+        run(s, c, 60)
+        s.heart("L2", "v9", "p.jpg", "L2.jpg")
+        run(s, c, 30)
+        self.assertTrue(s.credits_stopped)
+
+    def test_ready_before_open_share(self):
+        c, f, s, lots = make()
+        for v in range(4):
+            for l in lots[:3]:
+                s.heart(l, f"v{v}", "p.jpg", f"{l}.jpg")
+        run(s, c, 10 * 60)
+        for l in lots[:3]:
+            s.open_lot(l)
+            run(s, c, 30)
+        rep = s.report()
+        self.assertEqual(rep["ready_before_open_share"], 1.0)
+        self.assertLessEqual(rep["heart_to_ready_max_s"], 60 + 25)
+
+    def test_render_failed_shows_message(self):
+        c, f, s, lots = make(fail_render={"S1-L1-v1"})
+        s.heart("L1", "v1", "p.jpg", "L1.jpg")
+        run(s, c, 60)
+        v = s.viewer_view("v1")[0]
+        self.assertEqual(v["state"], "failed")
+        self.assertIn("Real photo", v["message"])
+
+    def test_budget_ledger_never_overspends(self):
+        c, f, s, lots = make(credits=1000)
+        s.budget = 100
+        for v in range(50):
+            for l in lots[:3]:
+                s.heart(l, f"v{v}", "p.jpg", f"{l}.jpg")
+        run(s, c, 20 * 60)
+        self.assertEqual(len(f.starts), 100)
+        self.assertTrue(s.credits_stopped)
+
+
+if __name__ == "__main__":
+    unittest.main()
