@@ -131,13 +131,13 @@ class TestShow(unittest.TestCase):
     def test_forget_drops_unstarted_and_blocks_new_hearts(self):
         c, f, s = make_show()
         for v in range(15):
-            s.set_photo(f"vq{v}", JPEG); s.heart(f"vq{v}", "lot6")
-        s.set_photo("vme", JPEG); s.heart("vme", "lot6")
-        mine = [l for l in s.view("vme")["lots"] if l["id"] == "lot6"][0]
+            s.set_photo(f"vq{v}", JPEG); s.heart(f"vq{v}", "lot5")
+        s.set_photo("vme", JPEG); s.heart("vme", "lot5")
+        mine = [l for l in s.view("vme")["lots"] if l["id"] == "lot5"][0]
         self.assertGreater(mine["ahead"], 0)                     # honest queue position before any start
         s.forget("vme")
         run(s, c, 120)
-        self.assertNotIn("demo_show_1-lot6-vme", [k for _, k in f.starts])
+        self.assertNotIn("demo_show_1-lot5-vme", [k for _, k in f.starts])
         self.assertEqual(s.heart("vme", "lot5")[0], 409)
 
     def test_in_allowed_while_preview_still_making(self):
@@ -204,9 +204,9 @@ class TestHttp(unittest.TestCase):
         self.assertEqual(self.req("GET", "/api/console", headers={"X-Seller-Token": "tok_seller"})[0], 200)
 
     def test_static_cannot_escape(self):
-        for p in ("/../lotahead/server.py", "/shows/../lotahead/server.py", "/%2e%2e/LICENSE", "/shows/demo.json", "/../shows/demo/lot1.png"):
+        for p in ("/../lotahead/server.py", "/shows/../lotahead/server.py", "/%2e%2e/LICENSE", "/shows/demo.json", "/../shows/demo/lot1.jpg"):
             self.assertEqual(self.req("GET", p)[0], 404, p)
-        self.assertEqual(self.req("GET", "/shows/demo/lot1.png")[0], 200)
+        self.assertEqual(self.req("GET", "/shows/demo/lot1.jpg")[0], 200)
 
     def test_handle_shows_in_seller_console(self):
         st, cookie, _ = self.req("POST", "/api/photo", JPEG, {"Content-Type": "image/jpeg"})
