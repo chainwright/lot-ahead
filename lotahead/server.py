@@ -72,7 +72,9 @@ class Show:
         self.clock = clock
         self.demo = demo
         self.lock = threading.RLock()
-        self.sched = Scheduler(client, clock, self.id, [l["id"] for l in spec["lots"]],
+        # The scheduler's network calls (start, poll) let go of the show lock while they wait on the API.
+        # 10.12 live run: with the lock held, every page request waited 2-4.5 s while renders were running.
+        self.sched = Scheduler(_Unlocked(client, self.lock), clock, self.id, [l["id"] for l in spec["lots"]],
                                budget=spec.get("budget"))
         self.garment_ids: dict[str, str] = {}
         self.person_ids: dict[str, str] = {}        # viewer -> uploaded image id (memory only)
@@ -344,7 +346,7 @@ class Show:
             self.person_ids.clear()
             self.preview_cache.clear()
             self.sample_hearts.clear()
-            self.handles.clear()
+            # nicknames stay: they are what the seller already sees in the stream chat, and the recap needs them
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
         return 200, {"ok": True, "note": "Viewer photos wiped here. Clothsy deletes uploads after 24 h."}
@@ -354,6 +356,29 @@ class Show:
             if not self.ended:
                 self.sched.tick()
         self.warm_previews()
+
+
+class _Unlocked:
+    """Wraps the API client for the scheduler: start/get release the show's RLock (if this thread holds it once)
+    for the duration of the HTTP call, then take it back. The scheduler re-checks a job's state after each call."""
+    def __init__(self, client, lock):
+        self._c, self._lock = client, lock
+
+    def __getattr__(self, name):
+        f = getattr(self._c, name)
+        if name not in ("start", "get"):
+            return f
+
+        def call(*a, **k):
+            try:
+                self._lock.release()
+            except RuntimeError:                 # not held by this thread: call as is
+                return f(*a, **k)
+            try:
+                return f(*a, **k)
+            finally:
+                self._lock.acquire()
+        return call
 
 
 def make_handler(show: Show, seller_token: str):

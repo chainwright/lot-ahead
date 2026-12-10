@@ -169,7 +169,7 @@ class Scheduler:
         self._poll(now)
         if self.credits_stopped:
             return
-        queue = sorted((j for j in self.jobs.values() if j.state == "queued" and j.not_before <= now),
+        queue = sorted((j for j in list(self.jobs.values()) if j.state == "queued" and j.not_before <= now),
                        key=self._priority)
         for j in queue:
             if not self._can_start(now):
@@ -181,8 +181,13 @@ class Scheduler:
 
     def _start(self, j: Job, now: float):
         j.attempts += 1
-        r = self.client.start(j.person_img, j.garment_img, f"{self.show} {j.lot}", j.idem)
-        self.start_times.append(now)             # every attempt counts against the window
+        self.start_times.append(now)             # every attempt counts against the window (taken before the call,
+        r = self.client.start(j.person_img, j.garment_img, f"{self.show} {j.lot}", j.idem)  # which may wait)
+        if j.state != "queued":                  # dropped (unheart / delete photo / lot passed) while the call ran
+            if r.http == 202:
+                j.tryon_id = r.body.get("id")
+            j.log.append((round(now, 2), "start_after_drop", str(r.http)))
+            return
         if r.http == 202:
             j.tryon_id = r.body.get("id")
             j.mark("started", now)
@@ -211,11 +216,13 @@ class Scheduler:
         j.mark("rejected" if r.http == 422 else "failed", now, code)
 
     def _poll(self, now: float):
-        for j in self.jobs.values():
+        for j in list(self.jobs.values()):
             if j.state != "started" or now - j.last_poll < POLL_EVERY_S:
                 continue
             j.last_poll = now
             r = self.client.get(j.tryon_id)
+            if j.state != "started":             # changed while the call ran (unheart, delete photo)
+                continue
             st = r.body.get("status") if r.http == 200 else None
             if st == "success":
                 j.result_url = r.body.get("resultUrl")

@@ -175,6 +175,7 @@ async function saveWithLabel(lot) {
 function eta(lot) {
   const s = state.show;
   if (lot.skipped) return "Not tonight";
+  if (s.ended) return lot.opened ? "Shown" : "Not shown";
   if (lot.id === s.current) return "On now";
   if (lot.id === s.next) return s.current ? "Up next" : "First up";
   if (lot.opened) return "Shown";
@@ -211,10 +212,10 @@ function measTable(lot) {
 function tile(lot) {
   const m = lot.mine, s = state.show;
   const hearted = !!m || picked.has(lot.id);
-  const cls = lot.id === s.current ? "on" : lot.id === s.next ? "nx" : "";
+  const cls = s.ended ? "" : lot.id === s.current ? "on" : lot.id === s.next ? "nx" : "";
   return `<article class="tile ${cls} ${lot.skipped || lot.opened && lot.id !== s.current ? "past" : ""}" data-lot="${esc(lot.id)}">
     <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
-      ${lot.skipped ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Hearted" : "Heart"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
+      ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Hearted" : "Heart"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
     <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl">${measLine(lot.measurements)}</div>
       <div class="tp"><b>${esc(lot.price)}</b><small>${esc(eta(lot))}</small></div></div>
   </article>`;
@@ -229,7 +230,7 @@ function piece(lot) {
     : `<figure class="ai wait"><span class="tag ai">AI · look only</span><p>${esc(st ? st.text : "")}</p></figure>`;
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${esc(lot.price)} · ${esc(lot.size || "")} · ${esc(eta(lot))}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
-    <div class="halves"><figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>${ai}</div>
+    <div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
     <div class="pb">${measTable(lot)}
       <div class="side">${m && m.preview ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}<p class="hint">Shows the look, not the fit. Measure a piece you own and compare. Colour: trust the real photo.</p></div></div>
   </article>`;
@@ -238,8 +239,8 @@ function piece(lot) {
 function rail() {
   const s = state.show;
   return state.lots.filter((l) => !l.skipped).map((l) => {
-    const cls = l.id === s.current ? "on" : l.id === s.next ? "nx" : l.opened ? "past" : "";
-    return `<a class="rt ${cls}" href="#lot-${esc(l.id)}" data-jump="${esc(l.id)}" style="background-image:url('${esc(l.photo)}')"><span>${l.position}</span>${l.mine || picked.has(l.id) ? "<i></i>" : ""}</a>`;
+    const cls = s.ended ? "past" : l.id === s.current ? "on" : l.id === s.next ? "nx" : l.opened ? "past" : "";
+    return `<a class="rt ${cls}" href="#lot-${esc(l.id)}" data-jump="${esc(l.id)}" style="background-image:url('${esc(l.photo)}')"><span>${l.position}</span>${!s.ended && (l.mine || picked.has(l.id)) ? "<i></i>" : ""}</a>`;
   }).join("");
 }
 
@@ -258,7 +259,9 @@ function render() {
   $("#photo-step").hidden = !need;
   const n = v.has_photo ? v.hearts : picked.size;
   $("#count").textContent = `${n} of ${MAX} hearted`;
-  const mine = state.lots.filter((l) => l.mine);
+  const mine = s.ended ? [] : state.lots.filter((l) => l.mine);
+  if (s.ended) { picked.clear(); $("#photo-step").hidden = true; }
+  $("#count").hidden = !!s.ended;
   $("#yours").hidden = mine.length === 0;
   $("#pieces").innerHTML = mine.sort((a, b) => a.position - b.position).map(piece).join("");
   $("#lots").innerHTML = state.lots.map(tile).join("");
@@ -274,7 +277,7 @@ function renderDock(cur) {
     ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
     : `<div class="dock-wait">${esc(m.state === "queued" || m.state === "started" ? "Still making yours. It will drop in here." : (m.message || "No preview for this one."))}</div>`;
   dock.innerHTML = `<div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position} · ${esc(cur.title)}</div>
-    <div class="dock-pics" data-lot="${esc(cur.id)}"><figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real photo</span></figure>${pv}</div>
+    <div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>
     ${m.in ? '<div class="dock-in">You\'re in. Claim it in the stream.</div>'
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
@@ -289,11 +292,14 @@ function openCompare(lotId) {
   const pv = m && m.preview
     ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
+  const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>`;
+  const hero = m && m.preview
+    ? `<div class="hero" title="Tap to swap the two photos">${pv}${real}</div>`
+    : `${real}${pv}`;
   $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
-    <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>
+    ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
     ${mineForm(lot)}
-    ${pv}
     <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
   $("#compare").dataset.lot = lot.id;
@@ -303,6 +309,8 @@ function openCompare(lotId) {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-act=close]")) { $("#compare").hidden = true; return; }
+  const hero = e.target.closest(".hero");
+  if (hero) { hero.classList.toggle("swapped"); return; }
   const j = e.target.closest("[data-jump]");
   if (j) { e.preventDefault(); const t = document.querySelector(`.tile[data-lot="${j.dataset.jump}"]`); if (t) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); return; }
   if (e.target.closest("button[data-act]")) { /* buttons first */ }

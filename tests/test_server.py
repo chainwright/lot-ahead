@@ -281,5 +281,26 @@ class TestPreviewCache(unittest.TestCase):
             srv.urllib.request.urlopen = real
 
 
+class TestSlowApiDoesNotBlockPages(unittest.TestCase):
+    """10.12 live run: with the API answering in seconds, every page request waited 2-4.5 s behind the show lock."""
+    def test_page_answers_while_a_poll_is_waiting(self):
+        import time as _t
+        c = Clock()
+        f = FakeClothsy(clock=c, credits=1000)
+        s = Show(SPEC, f, clock=c, demo=False)
+        s.prepare()
+        s.set_photo("vviewer0002", JPEG)
+        s.heart("vviewer0002", "lot1")
+        run(s, c, 1)                               # started
+        real_get = f.get
+        f.get = lambda *a, **k: (_t.sleep(1.0), real_get(*a, **k))[1]
+        c.t += 10
+        th = threading.Thread(target=s.tick); th.start()
+        _t.sleep(0.2)                              # tick is now inside the slow poll
+        t0 = _t.time(); s.console(); took = _t.time() - t0
+        th.join()
+        self.assertLess(took, 0.3)
+
+
 if __name__ == "__main__":
     unittest.main()
