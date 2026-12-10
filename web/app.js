@@ -146,13 +146,13 @@ const seen = new Set();       // previews already shown once: only a new arrival
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
-  if (m.in) return { cls: "isin", text: "You're in. Bid in the stream to claim it." };
+  if (m.in) return { cls: "isin", text: "You're in. Now bid in Whatnot." };
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") {
     const r = lot.ready_eta_s, up = lot.eta_s;
     const when = r == null ? "" : ` · ready in ~${mmss(r)}`;
     const vs = r == null || up == null ? "" : r <= up ? " · ✓ before it goes up" : " · after it goes up, still yours to see";
-    return { cls: "pending", text: (lot.ahead ? `In line · ${lot.ahead} ahead` : "In line · next to start") + when + vs, pct: 0 };
+    return { cls: "pending", text: (lot.ahead ? `In line · ${lot.ahead} ahead` : "Starting in a moment") + when + vs, pct: 0 };
   }
   if (m.state === "started") {
     const left = Math.max(5, RENDER_S - (m.started_ago || 0));
@@ -290,7 +290,7 @@ function piece(lot) {
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot))}</span>` : meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
       : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
@@ -333,7 +333,8 @@ function render() {
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
   const cards = mine.sort((a, b) => a.position - b.position).map(piece);
-  $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under her first piece, not above it
+  $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
+  $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under all her pieces (ADV-03-7)
   $("#pieces-rest").innerHTML = cards.slice(1).join("");
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
@@ -385,9 +386,9 @@ function renderDock(cur) {
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
     <div class="dock-vs"><span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span></div></div></div>
     ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
-             ? `<div class="dock-in">You're in, the seller sees you. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></div>`
-             : '<div class="dock-in">You\'re in. Now bid in the stream.</div>')
-           : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · " + esc(cur.price) : ""}</button>`}`;
+             ? `<div class="dock-in"><b class="bid-now">You're in. Now bid in Whatnot ↑</b><span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
+             : '<div class="dock-in"><b class="bid-now">You\'re in. Now bid in Whatnot ↑</b></div>')
+           : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · I'll bid " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
   document.body.classList.toggle("dock-hero", !!m.preview);
@@ -409,7 +410,6 @@ function openCompare(lotId) {
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
     ${mineForm(lot)}
-    <p class="cmp-note">Colour and fit: trust the real photo and the measurements.</p>
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
   $("#compare").dataset.lot = lot.id;
   $("#compare").hidden = false;
@@ -447,7 +447,8 @@ document.addEventListener("input", (e) => {
 $("#file").addEventListener("change", (e) => onPhoto(e.target.files[0]));
 $("#sample").addEventListener("click", onSample);
 $("#forget").addEventListener("click", async () => {
-  if (!confirm("Delete your photo now? Previews not made yet are cancelled.")) return;
+  const smp = state && state.viewer && state.viewer.sample;
+  if (!confirm(smp ? "Stop using the sample model? Your hearts are cleared, so you can add your own photo." : "Delete your photo now? Previews not made yet are cancelled.")) return;
   const r = await api("/api/forget", { method: "POST" });
   dropPreviews();
   try { if ($("#me").src) URL.revokeObjectURL($("#me").src); } catch (_) {}

@@ -12,14 +12,15 @@
 <body class="seller">
 <header class="bar">
   <div><div class="brand">Lot <b>Ahead</b> · seller</div><div id="title" class="host">Running order</div></div>
-  <div class="hd-r"><span id="rit" class="chip" hidden title="Previews ready before the lot went up"></span><span id="live" class="live" hidden><i></i>Live</span></div>
+  <div class="hd-r"><span id="rit" class="chip" hidden title="Previews ready before the lot went up"></span><span id="live" class="live" hidden><i></i>Live</span><button id="tele" class="btn small" aria-pressed="false" title="Big type to read from 1–2 m; Next fills the bottom of the screen">Big screen</button></div>
 </header>
 <main class="wrap">
   <p id="stopped" class="notice" data-kind="warn" hidden></p>
   <p id="demo" class="demo" hidden>Demo mode: fake try-on API.</p>
   <div id="share" class="share" hidden>
-    <div><b>Before you go live, post the line-up link.</b> Viewers heart pieces now, so their previews are ready when each one goes up.</div>
+    <div><b>Before you go live, post the line-up link.</b> Viewers heart pieces now and see each one on their own photo before you hold it up.</div>
     <button id="copy" class="btn small">Copy viewer link</button>
+    <p class="mut share-where">Paste it in your show title and pinned chat.</p>
     <button id="byhearts" class="btn small" hidden>Open with the most-hearted</button>
   </div>
   <section id="stage" class="stage" hidden aria-live="polite"></section>
@@ -29,7 +30,7 @@
   </div>
   <section id="recap" class="recap" hidden aria-live="polite"></section>
   <table class="order">
-    <thead><tr><th>#</th><th></th><th>Lot</th><th>Hearted</th><th>Ready</th><th>In</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th></th><th>Lot</th><th title="Hearted">♥</th><th>Ready</th><th>In</th><th></th></tr></thead>
     <tbody id="rows"><tr><td colspan="7" class="loading">Loading tonight's line-up…</td></tr></tbody>
   </table>
   <p id="undo" class="notice" hidden></p>

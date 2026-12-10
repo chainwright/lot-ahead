@@ -53,7 +53,7 @@ async function load() {
   const callOut = nextRow && nextRow.ready_names && nextRow.ready_names.length
     ? `${nextRow.ready_names.slice(0, 3).join(", ")}: your preview of the ${nextRow.title.toLowerCase()} is ready, it's next.` : "";
   const sayLine = !cur ? "" : (cur.in.length
-    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Bid now and it's yours.`
+    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Get your bid in, it's live.`
     : cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`;
@@ -65,11 +65,12 @@ async function load() {
     <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
-  $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
+  const noneYet = !s.current && !s.ended && !c.rows.some((r) => hearts(r));
+  $("#rows").innerHTML = (noneYet ? `<tr class="hint"><td colspan="7">Hearts and ready previews show here as viewers join.</td></tr>` : "") + c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : ""}</div></td>
     <td>${esc(r.title)}${r.lot === s.current && !s.ended ? ' <span class="live sm">On now</span>' : ""}${r.in.length ? `<div class="in-sm">In: ${esc(r.in.join(", "))}</div>` : ""}</td>
-    <td>${r.hearted + (r.sample_hearted || 0) || "—"}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td>
-    <td class="names">${r.in.length ? r.in.map((n) => `<span title="${esc(n)}">${esc(n)}</span>`).join("") : "—"}</td>
+    <td>${r.hearted + (r.sample_hearted || 0) || (noneYet ? "" : "—")}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : (noneYet ? "" : "—")}${r.held ? ` · ${r.held} held` : ""}</td>
+    <td class="names">${r.in.length ? r.in.map((n) => `<span title="${esc(n)}">${esc(n)}</span>`).join("") : (noneYet ? "" : "—")}</td>
     <td>${s.ended ? "" : r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
 }
 
@@ -142,3 +143,15 @@ document.addEventListener("click", async (e) => {
 });
 load();
 setInterval(load, 2000);
+
+// Big screen (ADV-02-3): a phone on a stand or a laptop 1-2 m away. The say line and names in large type,
+// Next fills the bottom quarter; the running order moves out of the way. Space / foot pedal still works.
+const teleBtn = $("#tele");
+function setTele(on) {
+  document.body.classList.toggle("tele", on);
+  teleBtn.setAttribute("aria-pressed", String(on));
+  teleBtn.textContent = on ? "Normal view" : "Big screen";
+  try { localStorage.setItem("la_tele", on ? "1" : ""); } catch (_) {}
+}
+teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
+try { if (localStorage.getItem("la_tele")) setTele(true); } catch (_) {}
