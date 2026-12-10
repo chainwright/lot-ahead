@@ -33,13 +33,43 @@ async function load() {
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera
-  $("#say").textContent = cur ? (cur.ready ? `Lot on now: ${cur.ready} of you already saw it on yourselves.${cur.in.length ? " In: " + cur.in.join(", ") : ""}` : "") : "";
-  $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current ? "up" : ""} ${r.skipped ? "skipped" : ""}">
+  $(".console-top").hidden = s.ended;
+  $("#say").textContent = s.ended ? "" : cur ? (cur.ready ? `Lot on now: ${cur.ready} of you already saw it on yourselves.${cur.in.length ? " In: " + cur.in.join(", ") : ""}` : "") : "";
+  $(".end-zone").hidden = s.ended;
+  if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
+  $("#rows").innerHTML = c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : ""}</div></td>
-    <td>${esc(r.title)}${r.lot === s.current ? ' <span class="live sm">On now</span>' : ""}</td>
+    <td>${esc(r.title)}${r.lot === s.current && !s.ended ? ' <span class="live sm">On now</span>' : ""}</td>
     <td>${r.hearted + (r.sample_hearted || 0) || "—"}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : "—"}${r.held ? ` · ${r.held} held` : ""}</td>
     <td class="names">${r.in.length ? esc(r.in.join(", ")) : "—"}</td>
-    <td>${r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
+    <td>${s.ended ? "" : r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
+}
+
+// After End show: what the seller takes away (what sold itself, what to bring back next time).
+let recapDone = false;
+async function renderRecap(rows) {
+  if (recapDone) return;
+  const rep = (await api("/api/report")).body || {};
+  const opened = rows.filter((r) => r.ready_before_open != null);
+  const hearts = rows.reduce((a, r) => a + r.hearted + (r.sample_hearted || 0), 0);
+  const ins = rows.reduce((a, r) => a + r.in.length, 0);
+  const pct = rep.ready_before_open_share == null ? "—" : `${Math.round(rep.ready_before_open_share * 100)}%`;
+  const best = [...opened].sort((a, b) => b.in.length - a.in.length || b.hearted - a.hearted)[0];
+  const relist = rows.filter((r) => r.ready_before_open == null && (r.hearted + (r.sample_hearted || 0)) > 0);
+  const cold = opened.filter((r) => r.hearted > 0 && !r.in.length);
+  const list = (rs, f) => `<ul>${rs.map((r) => `<li>${esc(r.title)} <span>${f(r)}</span></li>`).join("")}</ul>`;
+  $("#recap").innerHTML = `<h2>Show recap</h2>
+    <div class="recap-nums">
+      <div><b>${pct}</b>previews ready before the lot went up</div>
+      <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
+      <div><b>${ins}</b>"I'm in" taps</div>
+    </div>
+    ${best && (best.in.length || best.hearted) ? `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>` : ""}
+    ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
+    ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}
+    <p class="mut">${rep.starts || 0} try-on credits used. Viewer photos are deleted.</p>`;
+  $("#recap").hidden = false;
+  recapDone = true;
 }
 
 $("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });
