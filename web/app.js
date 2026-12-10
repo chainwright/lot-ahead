@@ -187,11 +187,11 @@ async function saveWithLabel(lot) {
     g.fillStyle = "#0E0E11"; g.fillRect(0, 0, c.width, c.height);
     const draw = (img, x) => { const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
       g.save(); g.beginPath(); g.rect(x, pad, W, H); g.clip(); g.drawImage(img, x + (W - w) / 2, pad + (H - h) / 2, w, h); g.restore(); };
-    draw(a, pad); draw(b, pad * 2 + W);
+    draw(b, pad); draw(a, pad * 2 + W);            // same order as on the page: preview left, real photo right
     const tag = (txt, x, bg, fg) => { g.font = "700 34px Archivo, sans-serif"; const tw = g.measureText(txt).width;
       g.fillStyle = bg; g.fillRect(x + 16, pad + 16, tw + 28, 54); g.fillStyle = fg; g.fillText(txt, x + 30, pad + 55); };
-    tag("Real photo", pad, "#FFFFFF", "#111111");
-    tag("AI · look only", pad * 2 + W, "rgba(0,0,0,.78)", "#FF7A59");
+    tag("AI · look only", pad, "rgba(0,0,0,.78)", "#FF7A59");
+    tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
     g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
     g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview shows the look, not the fit. Lot Ahead`, pad, H + 80);
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
