@@ -268,7 +268,7 @@ function piece(lot) {
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
-      : `<figure class="ai wait"><p>${esc(st ? st.text : "")}</p></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}</p></div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>

@@ -197,3 +197,4 @@ figure.ai.trying p { text-align:left; color:#d6d6da; font-size:13px; }
 .sheet .row .pill { white-space:nowrap; } .sheet .row .pill.acc { flex:1.4 1 auto; } .sheet .row .pill.ghost { flex:1 1 auto; padding:0 12px; }
 .ask .ask-row .pill { flex:0 0 auto; padding:0 22px; }
 .sheet .row { flex-wrap:wrap; }
+figure.ai.trying.failed .tk { color:var(--mut); }

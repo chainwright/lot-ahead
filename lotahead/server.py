@@ -546,6 +546,8 @@ def main():
         client, demo = ClothsyClient(key), False
     else:
         client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100), True
+        # demo only: make these lots' renders fail, to show the failure state (LA_DEMO_FAIL_LOTS=lot3,lot5)
+        client.fail_lots = {x for x in os.environ.get("LA_DEMO_FAIL_LOTS", "").split(",") if x}
     show = Show(spec, client, demo=demo)
     problems = show.prepare()
     for lid, code in problems:

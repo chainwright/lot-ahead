@@ -108,6 +108,7 @@ class FakeClothsy:
     rejected_garments: set = field(default_factory=set)
     rejected_people: set = field(default_factory=set)
     fail_render: set = field(default_factory=set)       # idem keys whose render ends "failed"
+    fail_lots: set = field(default_factory=set)         # lot ids whose renders end "failed" for every viewer
     starts: list = field(default_factory=list)           # (t, idem) of accepted starts
     _jobs: dict = field(default_factory=dict)
     _by_idem: dict = field(default_factory=dict)
@@ -161,7 +162,7 @@ class FakeClothsy:
             return ApiResult(404, {"code": "NOT_FOUND"})
         if self.clock() - j["t0"] < self.render_s:
             return ApiResult(200, {"id": tryon_id, "status": "pending"})
-        if j["idem"] in self.fail_render:
+        if j["idem"] in self.fail_render or any(f"-{l}-" in j["idem"] for l in self.fail_lots):
             return ApiResult(200, {"id": tryon_id, "status": "failed", "message": "render failed"})
         if not j["charged"]:
             j["charged"] = True
