@@ -516,6 +516,7 @@ class TestR15Pick(unittest.TestCase):
         self.assertEqual(self.s.pick("vaaa", "lot1")[0], 200)
         self.assertEqual(self.s.pick("vaaa", "lot2")[0], 200)          # a second pick moves it
         self.assertFalse(self.mine("lot1")["pick"])
+        self.assertFalse(self.mine("lot1")["want"])                     # moving the star takes its want along
         self.assertTrue(self.mine("lot2")["pick"] and self.mine("lot2")["want"])
         row = [r for r in self.s.console()["rows"] if r["lot"] == "lot2"][0]
         self.assertEqual((row["picked"], row["pick_names"]), (1, ["@dana"]))
@@ -534,6 +535,8 @@ class TestR15Pick(unittest.TestCase):
         self.s.pick("vaaa", "lot1")
         self.assertEqual(self.s.pick("vaaa", None)[0], 200)
         self.assertNotIn("vaaa", self.s.picks)
+        self.assertFalse(self.mine("lot1")["want"])
+        self.assertIsNotNone(self.mine("lot1")["preview"])               # the heart and preview stay
         self.s.next_lot(); self.s.next_lot()                         # lot1 went up and is gone
         self.assertEqual(self.s.pick("vaaa", "lot1")[0], 409)
 

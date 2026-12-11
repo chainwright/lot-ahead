@@ -386,13 +386,14 @@ function react(lot) {
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
-    return `<form class="react ask-inline"><span class="ok-l">✓ On your list. Want the seller to say your name on stream when it's next?</span>
+    return `<form class="react ask-inline"><span class="ok-l">★ Your first choice. Want the seller to say your name on stream when it's next?</span>
       <div class="ask-row"><input name="h" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname" aria-label="Your Whatnot name"><button class="pill acc" type="submit">Save</button></div>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button><button class="link" type="button" data-act="notme" data-lot="${id}">Not on me</button></div></form>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
-    ? `<div class="react done"><span>✓ On your list · ${state.viewer.handle ? `the seller says ${esc(state.viewer.handle)} on stream when it's next` : "the seller sees someone is in"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
-    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">I want this one</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
+    // r15 (02/03/13 r15): one word for "this is the one I'd bid on": the star, here and in the row above
+    ? `<div class="react done"><span>★ Your first choice · ${state.viewer.handle ? `the seller says ${esc(state.viewer.handle)} on stream when it's next` : "the seller sees someone picked it"}. Stay in Whatnot.</span><button class="link" data-act="pick" aria-pressed="true" data-lot="${id}">Undo</button></div>`
+    : `<div class="react"><button class="pill acc" data-act="pick" aria-pressed="false" data-lot="${id}">★ First choice</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
 }
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }

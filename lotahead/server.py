@@ -514,7 +514,9 @@ class Show:
             if self.ended:
                 return 409, {"message": "This show has ended."}
             if lot is None:
-                self.picks.pop(viewer, None)
+                old = self.picks.pop(viewer, None)
+                if old and self.reactions.get(old, {}).get(viewer) == "want":
+                    del self.reactions[old][viewer]          # un-starring takes back the want it gave (heart stays)
                 return 200, {"ok": True}
         page = self.view(viewer)
         mine = next((l for l in page["lots"] if l["id"] == lot), None)
@@ -523,6 +525,11 @@ class Show:
         if mine.get("opened") and page["show"].get("current") != lot:
             return 409, {"message": "This one has already gone up."}
         with self.lock:
+            # r15 (02/03/13 r15: too many commitment words): the star IS the want. One star, so moving it takes
+            # the want off the piece it was on; the heart and the preview stay.
+            old = self.picks.get(viewer)
+            if old and old != lot and self.reactions.get(old, {}).get(viewer) == "want":
+                del self.reactions[old][viewer]
             self.picks[viewer] = lot
             self.reactions.setdefault(lot, {})[viewer] = "want"
         return 200, {"ok": True}
