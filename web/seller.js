@@ -78,6 +78,7 @@ async function load() {
   if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top">${mu ? `<div class="thumb ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI</span></div>` : ""}<div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}${mu ? `<span class="tag real">Real</span>` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
+    ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}

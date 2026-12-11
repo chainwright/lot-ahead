@@ -602,3 +602,6 @@ body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
 .add-msg { margin:0; font-size:14px; color:var(--ok); min-height:1em; } .add-msg.bad { color:var(--warn); }
 .add small { font-size:13px; }
 .add-row label { display:grid; gap:4px; min-width:0; } .add-row label span { font-size:12px; color:var(--mut); }
+/* r15 (13 ADV-13-2) drift guard: one amber line when a lot has been up 90 s */
+.st-drift { margin:6px 0; padding:8px 10px; border-radius:10px; border:1px solid var(--warn); color:var(--warn); font-weight:600; font-size:15px; }
+body.tele .st-drift { font-size:22px; }

@@ -631,3 +631,11 @@ class TestR15AddLot(unittest.TestCase):
         self.assertFalse(photo.is_file())
         self.assertNotIn(body["lot"], self.s.lots)
         self.assertNotIn(body["lot"], self.s.sched.order)
+
+
+class TestR15Drift(unittest.TestCase):
+    def test_up_for_counts_from_lot_open(self):
+        c, f, s = make_show()
+        self.assertIsNone(s.console()["show"]["up_for_s"])
+        s.next_lot(); c.t += 95
+        self.assertEqual(s.console()["show"]["up_for_s"], 95)

@@ -337,7 +337,9 @@ class Show:
             return {"show": {"id": self.id, "title": self.title, "current": s.current_lot, "ended": self.ended,
                              "demo": self.demo, "stopped": s.stop_reason,
                              "ready_in_time": rep["ready_before_open_share"],
-                             "ready_in_time_n": [rep["ready_before_open_n"], rep["hearted_opened_n"]]},
+                             "ready_in_time_n": [rep["ready_before_open_n"], rep["hearted_opened_n"]],
+                             # r15 (13 r15 ADV-13-2): she presses Next here and in Whatnot; how long this lot has been up
+                             "up_for_s": round(self.clock() - s.lot_opened[s.current_lot]) if s.current_lot in s.lot_opened else None},
                     "rows": [self._row(l) for l in s.order]}
 
     def _row(self, lot):
