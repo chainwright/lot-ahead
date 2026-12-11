@@ -531,3 +531,8 @@ body.tele .end-zone .hold, #end { min-height:44px; }
 /* r14 (03 ADV-03-6): the seller's stage card shows the try-on next to the real thumb */
 .stage .st-top .thumb { position:relative; }
 .stage .st-top .thumb .tag { position:absolute; left:4px; bottom:4px; top:auto; font-size:10px; padding:1px 5px; }
+/* r14.1 (02 r14 ADV-02-1): on Big screen the slate shows the try-on; the stage card keeps one thumb so the
+   title and the name never run off the edge at 390 px */
+body.tele .stage .st-top .thumb.ai { display:none; }
+body.tele .stage .st-top .thumb .tag { display:none; }
+.stage .st-top > div:last-child { min-width:0; overflow-wrap:anywhere; }
