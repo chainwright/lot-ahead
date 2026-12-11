@@ -544,3 +544,19 @@ details.ov[open] summary { min-height:32px; }
   body.has-dock .dock-strip .dock-txt b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   .dock-txt { min-width:0; }
 }
+/* r15 (03 r14 §15) On deck: her next piece leads her screen between lots; the strip turns coral at "You're next" */
+.deck { display:flex; align-items:center; gap:6px; padding:8px 12px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); background:var(--s2); border-bottom:1px solid var(--line); }
+.deck i { width:6px; height:6px; border-radius:50%; background:var(--mut); opacity:.6; }
+.deck i:first-of-type { margin-left:auto; }
+.deck.hot { background:var(--acc); color:var(--acc-ink); font-size:14px; letter-spacing:0; text-transform:none; font-weight:600; border-bottom-color:var(--acc); }
+.deck.hot b { text-transform:uppercase; letter-spacing:.04em; font-weight:800; }
+.pc.ondeck { border-color:var(--acc); }
+.pc.pulse .mirror { animation:deckpulse .4s ease 1; }
+@keyframes deckpulse { 50% { transform:scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .pc.pulse .mirror { animation:none; } }
+.deck-mini { display:flex; align-items:center; gap:10px; min-height:56px; padding:6px 10px 6px 6px; border-radius:12px; background:var(--s2); color:var(--tx); text-decoration:none; }
+.deck-mini img { width:44px; height:55px; object-fit:cover; border-radius:6px; flex:none; }
+.deck-mini span { display:flex; flex-direction:column; min-width:0; }
+.deck-mini b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.deck-mini small { font-size:13px; color:var(--acc); font-weight:600; }
+.deck.hot { display:block; line-height:1.35; }

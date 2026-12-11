@@ -418,7 +418,11 @@ function piece(lot) {
   // r12 (03 ADV-03-3, 13 ADV-13-4): a preview on its way uses the ready card's 60/40 frame and folded
   // measurements, so the render lands in place instead of the card changing shape
   const coming = !!(m && !m.preview && (m.state === "queued" || m.state === "started"));
-  return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
+  const dk = deck(), isDeck = !!(dk && dk.lot.id === lot.id);
+  const strip = isDeck ? (dk.away === 1
+    ? `<div class="deck hot" role="status"><b>You're next</b> · listen for ${state.viewer.handle ? esc(state.viewer.handle) : "your piece"} in Whatnot</div>`
+    : `<div class="deck">On deck · ${dk.away} lots away${"<i></i>".repeat(Math.min(dk.away, 5))}</div>`) : "";
+  return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}" data-lot="${esc(lot.id)}">${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`
@@ -482,7 +486,9 @@ function render() {
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview) || mine.some((l) => l.mine.want);
   $("#name-ok").hidden = s.ended || !v.handle || !mine.length;
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
-  const cards = mine.sort((a, b) => a.position - b.position).map(piece);
+  const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
+  const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
+  const cards = mine.sort((a, b) => rank(a) - rank(b) || a.position - b.position).map(piece);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
   // r13: the name ask can be typed into inside a card; don't redraw the cards under her thumb while she types
   const typing = document.activeElement && document.activeElement.matches("#pieces input, #pieces-rest input");
@@ -507,6 +513,14 @@ function nextMine(cur) {
   const i = ahead.findIndex((l) => l.mine || picked.has(l.id));
   return i < 0 ? null : { lot: ahead[i], away: i + 1 };
 }
+// r15 (03 r14 §15 "On deck"): during someone else's lot her next hearted piece is the hero of her screen. The page is
+// named for being one lot ahead; between lots it used to show a piece already gone and a grey disabled bar.
+function deck() {
+  const s = state.show, cur = state.lots.find((l) => l.id === s.current);
+  if (!cur || s.ended || cur.mine) return null;
+  const nx = nextMine(cur);
+  return nx && nx.lot.mine ? nx : null;
+}
 // Second screen: she watches the stream in another app. When her lot comes up the phone buzzes once and the tab
 // title says so; between her lots the bar stays, disabled, like Whatnot's "Awaiting Next Item".
 let lastCur = null;
@@ -516,13 +530,15 @@ function cueIfMine(cur) {
   lastCur = id;
   const nx = cur && !cur.mine && !state.show.ended ? nextMine(cur) : null;
   // same rule as the seller's "Call out · next lot": her preview of the next lot is ready and she gave a name
-  if (nx && nx.away === 1 && nx.lot.mine && nx.lot.mine.preview && state.viewer.handle) callout(nx.lot);
+  // the seller's console calls her when her preview is ready and she gave a name; her card says "You're next" either way
+  if (nx && nx.away === 1 && nx.lot.mine && nx.lot.mine.preview) requestAnimationFrame(() => callout(nx.lot));
+  else if (nx && nx.lot.mine) requestAnimationFrame(() => { const c = document.querySelector(".pc.ondeck"); if (c) toTop(c); });
   if (cur && cur.mine && !state.show.ended) {
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (_) {}
     requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) { c.classList.remove("arrive"); void c.offsetWidth; c.classList.add("arrive"); } });
     document.title = `● Lot ${cur.position} is up · Lot Ahead`;
     // her card (full-size preview + real photo + measurements) comes to the top; the dock stays a slim strip
-    requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+    requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) toTop(c, true); });
   } else document.title = "Lot Ahead";
 }
 function renderDock(cur) {
@@ -533,7 +549,8 @@ function renderDock(cur) {
   if (!m) {
     const nx = nextMine(cur);
     if (!nx) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
-    dock.innerHTML = `<div class="dock-next"><span>Lot ${cur.position} is on · not one of yours</span><button class="in big" disabled>Your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}</button></div>`;
+    const nl = nx.lot, th = nl.mine && nl.mine.preview && pv_url(nl) ? small(pv_url(nl), 120) : small(nl.photo, 120);
+    dock.innerHTML = `<div class="dock-next"><span>Lot ${cur.position} is on · not one of yours</span><a class="deck-mini" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}"><img src="${esc(th)}" alt=""><span><b>Lot ${nl.position} · ${esc(nl.title)}</b><small>${nx.away === 1 ? "Yours is next" : `Yours in ${nx.away} lots`}</small></span></a></div>`;
     dock.hidden = false; document.body.classList.add("has-dock");
     requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
     return;
@@ -606,21 +623,21 @@ document.addEventListener("submit", async (e) => {
 
 // r13 (03 ADV-03-3): the moment the seller says her name. When the lot before hers goes up, the seller's console
 // tells them to call her; the page says so at the same time, once, with one short buzz.
+// Bring a card to the top under the sticky header. The header is one or two lines tall depending on the shop name,
+// so a fixed scroll-margin (76 px) left the On-deck strip half under it at 390 px (r15 capture).
+function toTop(card, smooth) {
+  const b = $(".bar"), top = b && getComputedStyle(b).display !== "none" ? b.getBoundingClientRect().bottom : 0;
+  window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - top - 8), behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+}
 function callout(lot) {
-  let el = $("#callout");
-  if (!el) { el = document.createElement("div"); el.id = "callout"; el.className = "callout"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-  const h = state.viewer.handle;
-  el.innerHTML = `<b>You're next</b><span>${h ? `The seller is about to call ${esc(h)} · listen in Whatnot` : "Your piece is next · listen in Whatnot"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
-  el.style.top = Math.round(($(".bar") ? $(".bar").getBoundingClientRect().bottom : 0) + 8) + "px";   // under the header, never over it (03 r13)
-  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
-  // r14.1 (03 r14 ADV-03-2): the moment is about her next piece, so her card for it comes into view
+  // r15 (03 r14 ADV-03-2): the moment lives in her card's own strip (coral "You're next"), not in a banner over the
+  // image, so the "AI · look only" label is never covered and nothing slides over the header
   const card = document.querySelector(`.pc[data-lot="${lot.id}"]`);
-  // 11.12: the banner is still sliding in here (transform), so getBoundingClientRect() gave a bottom above the screen
-  // and the card title went under the header. Layout top + height ignores the transform: where the banner will rest.
-  const restBottom = parseFloat(el.style.top) + el.offsetHeight;
-  if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - restBottom - 8), behavior: "auto" });   // card starts under the banner, label visible
+  if (card) {
+    toTop(card);
+    card.classList.remove("pulse"); void card.offsetWidth; card.classList.add("pulse");
+  }
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
-  clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
 }
 
 document.addEventListener("click", (e) => {
@@ -631,6 +648,8 @@ document.addEventListener("click", (e) => {
     on ? swapped.add(id) : swapped.delete(id); mr.classList.toggle("swapped", on); mr.classList.toggle("peeking", on); return; }
   const hero = e.target.closest(".hero");
   if (hero) { hero.classList.toggle("swapped"); return; }
+  const jc = e.target.closest("[data-jump-card]");
+  if (jc) { e.preventDefault(); const c = document.querySelector(`.pc[data-lot="${jc.dataset.jumpCard}"]`); if (c) toTop(c, true); return; }
   const j = e.target.closest("[data-jump]");
   if (j) { e.preventDefault(); const t = document.querySelector(`.tile[data-lot="${j.dataset.jump}"]`); if (t) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); return; }
   if (e.target.closest("button[data-act]")) { /* buttons first */ }
