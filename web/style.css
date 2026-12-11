@@ -516,3 +516,10 @@ body.tele .stage .st-tiles { display:none; }
 .callout b { text-transform:uppercase; letter-spacing:.04em; font-size:18px; }
 .compare .cmp-head { padding-right:56px; }
 .mirror > figure.ai.wait .tc { padding-right:calc(27% + 20px); }   /* text clears the Real inset (r13 failed card) */
+/* r14: her photo kept on this phone, by choice */
+.reuse { display:flex; gap:12px; align-items:center; background:var(--s2); border-radius:12px; padding:10px; margin:0 0 12px; }
+.reuse img { width:64px; height:84px; object-fit:cover; border-radius:8px; flex:none; }
+.reuse b { display:block; } .reuse small { display:block; color:var(--mut); font-size:12px; margin-bottom:6px; }
+.reuse .row { display:flex; gap:8px; align-items:center; } .reuse .link { min-height:44px; }
+.keep { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--mut); margin:0 0 12px; min-height:44px; }
+.keep input { width:20px; height:20px; margin-top:1px; flex:none; accent-color:var(--acc); }

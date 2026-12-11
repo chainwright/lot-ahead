@@ -102,15 +102,16 @@ async function pickPhoto(file) {
   $("#photo-check").hidden = false;
   $("#photo-check").scrollIntoView({ block: "nearest" });
 }
-async function onPhoto(file) {
+async function onPhoto(file, reused = false) {
   if (!file || busy) return;
   $("#photo-check").hidden = true;
   busy = true;
   say("Checking your photo…");
   try {
-    const blob = await shrink(file);
+    const blob = reused ? file : await shrink(file);
     const r = await api("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
     if (!r.ok) { say(r.body.message || "This photo didn't work.", "warn"); return; }
+    if (!reused && $("#keep").checked) { kept.put(blob); keptPhoto = blob; }
     try { thumbOf(blob).then((u) => { $("#me").src = u; try { sessionStorage.setItem("la_me", u); } catch (_) {} }); } catch (_) {}
     try { thumbOf(blob, 480).then((u) => { meBig = u; try { sessionStorage.setItem("la_me_big", u); } catch (_) {} render(); }); } catch (_) {}   // a 64 px thumbnail, kept in this tab only
     say("");
@@ -119,6 +120,23 @@ async function onPhoto(file) {
     say("This file isn't a photo we can read. Try a JPEG or PNG.", "warn");
   } finally { busy = false; }
 }
+
+// r14 (02 ADV-02-1): she watches 2-3 shows a week; re-uploading every show is the friction. With her opt-in the
+// shrunk photo stays in this browser (IndexedDB, per site = per seller's page), never on our server. Next show she
+// gets "Your photo from last time" on the photo sheet. It is still sent to the try-on service only when she taps.
+const KEEP = { db: null };
+function keepDb() {
+  if (KEEP.db) return KEEP.db;
+  KEEP.db = new Promise((ok, no) => { const r = indexedDB.open("lotahead", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("photo"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return KEEP.db;
+}
+async function keepOp(mode, fn) { const db = await keepDb(); return new Promise((ok, no) => { const t = db.transaction("photo", mode), q = fn(t.objectStore("photo")); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); }
+const kept = { get: () => keepOp("readonly", (st) => st.get("me")).catch(() => null), put: (b) => keepOp("readwrite", (st) => st.put({ blob: b, at: Date.now() }, "me")).catch(() => {}), del: () => keepOp("readwrite", (st) => st.delete("me")).catch(() => {}) };
+let keptPhoto = null;
+kept.get().then((k) => { if (k && k.blob) { keptPhoto = k.blob; $("#reuse-img").src = URL.createObjectURL(k.blob); $("#reuse").hidden = false; } });
+$("#reuse-go").addEventListener("click", () => { if (keptPhoto) onPhoto(keptPhoto, true); });
+$("#reuse-del").addEventListener("click", async () => { await kept.del(); keptPhoto = null; $("#reuse").hidden = true; say("Forgotten on this phone.", "ok"); });
 
 async function onSample() {
   const r = await api("/api/sample", { method: "POST" });
@@ -644,6 +662,7 @@ $("#forget").addEventListener("click", async () => {
   const smp = state && state.viewer && state.viewer.sample;
   if (!confirm(smp ? "Stop using the sample model? Your hearts are cleared, so you can add your own photo." : "Delete your photo now? Previews not made yet are cancelled.")) return;
   const r = await api("/api/forget", { method: "POST" });
+  if (keptPhoto && confirm("Also forget the copy kept on this phone for next time?")) { await kept.del(); keptPhoto = null; $("#reuse").hidden = true; }
   dropPreviews();
   try { if ($("#me").src) URL.revokeObjectURL($("#me").src); } catch (_) {}
   $("#me").removeAttribute("src"); $("#me").hidden = true; meBig = ""; try { sessionStorage.removeItem("la_me"); sessionStorage.removeItem("la_me_big"); } catch (_) {}
