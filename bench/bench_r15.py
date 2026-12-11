@@ -126,7 +126,7 @@ def looks(seed, rnd, s, c, bad, f):
                 bad.append("L4 forget left a look")
         for w in vs:
             live = [k for k, x in s.looks.items() if k[0] == w and x["state"] != "failed"]
-            if len(live) > Show.MAX_LOOKS:
+            if len(live) > 2:          # the promise on screen ("2 per show"), not the constant under test
                 bad.append(f"L1 {len(live)} live looks")
     if s.report()["look_starts"] != accepted:
         bad.append(f"L2 counted {s.report()['look_starts']} looks, accepted {accepted}")
