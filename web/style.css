@@ -535,6 +535,8 @@ body.tele .end-zone .hold, #end { min-height:44px; }
    title and the name never run off the edge at 390 px */
 body.tele .stage .st-top .thumb.ai { display:none; }
 body.tele .stage .st-top .thumb .tag { display:none; }
+/* r18 (03 r17 ADV-03-7): on a wide Big screen (laptop, tablet) there is room for both again: the try-on next to Real */
+@media (min-width:700px) { body.tele .stage .st-top .thumb.ai { display:block; } body.tele .stage .st-top .thumb .tag { display:inline-block; } }
 .stage .st-top > div:last-child { min-width:0; overflow-wrap:anywhere; }
 /* r15: OBS hint folded; phone sellers see only Copy viewer link */
 details.ov summary { cursor:pointer; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; }
@@ -591,7 +593,8 @@ details.ov[open] summary { min-height:32px; }
 @media (prefers-reduced-motion: reduce) { .look-wait i { animation:none; } }
 /* r15 (02/03 r15 P1): the On-deck card, buttons included, fits between the header and the bottom bar */
 body.has-dock .pc.ondeck .mirror { aspect-ratio:auto; height:calc(100dvh - 330px - var(--dock-h, 120px)); min-height:240px; background:#000; }
-body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
+/* r18 (03 ADV-03-3): no letterbox on "You're next": the try-on fills the frame edge to edge, face and torso kept */
+body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:cover; object-position:50% 15%; }
 /* r15 Add a piece (seller, before Start) */
 .add { display:grid; gap:10px; margin:14px 0; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--s1); }
 .add > b { font-size:17px; }
@@ -613,10 +616,20 @@ body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next ope
 /* r17 pager before the show: one try-on a screen, the next one peeking */
 .pager-row { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -12px; padding:0 12px; }
 .pager-row::-webkit-scrollbar { display:none; }
-.pager-row > .pc { flex:0 0 86%; scroll-snap-align:center; margin-bottom:0; }
+/* r18 (03 ADV-03-6): every card, the last one too, snaps to the same left edge (the last card used to sit flush right) */
+.pager-row { scroll-padding-left:12px; }
+.pager-row > .pc { flex:0 0 86%; scroll-snap-align:start; margin-bottom:0; }
+.pager-row::after { content:""; flex:0 0 calc(14% - 24px); }
 .pager-row .mirror { touch-action:pan-x pan-y; }
 .pdots { display:flex; justify-content:center; gap:6px; margin:10px 0 14px; }
 .pdots i { width:7px; height:7px; border-radius:50%; background:var(--line); } .pdots i.on { background:var(--acc); }
 .react.one .pill { width:100%; }
-.fit.ask { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--mut); }
+/* r18 (02 ADV-02-4, 03 ADV-03-2): question on its own line, S M L XL in one row of four, XL never wraps alone */
+.fit.ask { display:grid; grid-template-columns:repeat(4, 1fr); align-items:center; gap:8px; color:var(--mut); }
+.fit.ask > span { grid-column:1 / -1; }
 .fit.ask .chip { min-width:44px; min-height:44px; padding:0 10px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--tx); font:600 14px/1 inherit; cursor:pointer; }
+/* r18: retention detail under the third promise */
+.checks details.why { display:inline; color:var(--mut); font-size:13px; }
+.checks details.why summary { display:inline-flex; align-items:center; min-height:44px; margin-left:4px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; list-style:none; }
+.checks details.why summary::-webkit-details-marker { display:none; }
+.checks details.why[open] { display:block; }

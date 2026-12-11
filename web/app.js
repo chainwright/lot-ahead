@@ -323,7 +323,7 @@ function fitLine(lot) {
   const tape = "";
   const ls = sizeOf(lot.size), me = usualSize();
   if (ls < 0) return tape;
-  if (!me) return `<p class="fit ask">Your usual size? ${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</p>`;
+  if (!me) return `<p class="fit ask"><span>Your usual size?</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</p>`;
   const d = ls - SIZES.indexOf(me);
   const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
@@ -438,7 +438,7 @@ function piece(lot) {
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
         ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && (m.preview || coming) && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -467,7 +467,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : state.lots.some((l) => l.mine) || picked.size ? "" : "Heart up to 3 pieces now. Then watch in Whatnot: the seller says your @name on stream one lot before your piece.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : state.lots.some((l) => l.mine) || picked.size ? "" : "Then watch in Whatnot: the seller says your @name one lot before your piece.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -487,7 +487,7 @@ function render() {
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
-    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. Heart a piece and you get this on your own photo.`;
+    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. AI shows the look · the inches show the fit · Real is the actual piece.`;   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   $("#usual-ask").hidden = true;   // r17: asked inside the first card's fit line

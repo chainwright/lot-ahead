@@ -133,16 +133,19 @@ async function renderRecap(rows) {
   const best = [...opened].sort((a, b) => b.in.length - a.in.length || b.hearted - a.hearted)[0];
   const relist = rows.filter((r) => r.ready_before_open == null && (r.hearted + (r.sample_hearted || 0)) > 0);
   const cold = opened.filter((r) => r.hearted > 0 && !r.in.length);
+  // r18 (02 r17 ADV-02-10): the pieces nobody hearted, named as a group (she bundles them next week)
+  const quiet = rows.filter((r) => !(r.hearted + (r.sample_hearted || 0)));
   const list = (rs, f) => `<ul>${rs.map((r) => `<li>${esc(r.title)} <span>${f(r)}</span></li>`).join("")}</ul>`;
   $("#recap").innerHTML = `<h2>Show recap</h2>
     <div class="recap-nums">
       <div><b>${pct}</b>previews ready before the lot went up${rep.hearted_opened_n >= 3 ? ` (${rep.ready_before_open_n} of ${rep.hearted_opened_n})` : ""}</div>
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
-      <div><b>${ins}</b>in on pieces that went up${ins ? `<small>${preIn === ins ? (ins === 1 ? "wanted it before the show" : "all wanted it before the show") : `${preIn} wanted before · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
+      <div><b>${ins}</b>in tonight${ins ? `<small>${preIn === ins ? (ins === 1 ? "wanted it before the show" : "all wanted it before the show") : `${preIn} wanted before · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
     </div>
     ${ins ? inRate(rows, ins) : ""}
     ${best && (best.in.length || best.hearted) ? strongest(opened, best) : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
+    ${quiet.length ? `<h3>Nobody hearted</h3><p class="mut">Bundle these or reshoot them for next week.</p>${list(quiet, () => "0 hearts")}` : ""}
     ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}
     <p class="mut">${rep.starts || 0} try-on credits used${rep.shared_starts ? `, ${rep.shared_starts} of them for the shared model previews` : ""}. Viewer photos are deleted here; the try-on service deletes its copies within 35 days.</p>`;
   $("#recap").hidden = false;
