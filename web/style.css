@@ -400,3 +400,8 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
 #bodyview .bv-real img { width:100%; aspect-ratio:4/5; object-fit:cover; } #bodyview .bv-real b { display:block; text-align:center; color:#111; font-size:16px; padding:2px 0; }
 #bodyview .bv-t { position:absolute; left:16px; right:16px; bottom:16px; margin:0; color:#fff; font-size:20px; font-weight:700; display:flex; justify-content:space-between; align-items:baseline; }
 #bodyview .bv-t small { font-size:13px; color:#aaa; font-weight:500; }
+
+/* r9 (02 P2): name saved: a quiet line under her pieces instead of a toast over the card */
+.name-ok { margin:0 0 12px; font-size:13px; color:var(--ok); }
+/* r9 (13): the strip says the full "AI · look only"; in the 66 px thumb it wraps to two lines inside the frame */
+.dock-strip .dock-pics figure.ai .tag.ai { max-width:calc(100% - 8px); white-space:normal; line-height:1.15; text-align:left; }

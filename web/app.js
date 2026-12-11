@@ -59,7 +59,7 @@ async function saveHandle() {
 $("#ask-name").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!$("#handle").value.trim()) { $("#handle").focus(); return; }
-  if (await saveHandle()) { say("Saved. The seller reads your name out one lot ahead.", "info"); await load(); }
+  if (await saveHandle()) { say(""); await load(); }   // r9 (02 P2): confirmation is a line under her pieces, not a toast over the card
 });
 $("#no-name").addEventListener("click", () => {
   nameSkipped = true;
@@ -382,6 +382,8 @@ function render() {
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
+  $("#name-ok").hidden = s.ended || !v.handle || !mine.length;
+  $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and calls you by name when your piece is next.` : "";
   const cards = mine.sort((a, b) => a.position - b.position).map(piece);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
   $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under all her pieces (ADV-03-7)
@@ -430,7 +432,7 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
   dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(small(cur.photo, 300))}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
