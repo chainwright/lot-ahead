@@ -515,3 +515,4 @@ body.tele .stage .st-tiles { display:none; }
 .callout, .callout b, .callout span { text-transform:none; letter-spacing:0; }
 .callout b { text-transform:uppercase; letter-spacing:.04em; font-size:18px; }
 .compare .cmp-head { padding-right:56px; }
+.mirror > figure.ai.wait .tc { padding-right:calc(27% + 20px); }   /* text clears the Real inset (r13 failed card) */
