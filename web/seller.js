@@ -63,7 +63,7 @@ async function load() {
   // r15 (02 r14 §15): a viewer who picked this piece as her one bid before the show is the strongest line to say
   const pickers = cur ? (cur.pick_names || []) : [];
   const sayLine = !cur ? "" : (pickers.length
-    ? `${pickers.slice(0, 2).join(" and ")} picked this one before the show. Bids are open.`
+    ? `${pickers.slice(0, 2).join(" and ")} picked this one first before the show. Bids are open.`
     : cur.in.length
     ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you tried this on and wanted it. Bids are open.`
@@ -71,7 +71,7 @@ async function load() {
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
-    + (pickers.filter((n) => !cur.in.includes(n)).length ? `<p class="st-hold">★ Picked it as their bid: ${esc(pickers.filter((n) => !cur.in.includes(n)).join(", "))}</p>` : "")
+    + (pickers.filter((n) => !cur.in.includes(n)).length ? `<p class="st-hold">★ First choice for: ${esc(pickers.filter((n) => !cur.in.includes(n)).join(", "))}</p>` : "")
     + (holders.filter((n) => !pickers.includes(n)).length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.filter((n) => !pickers.includes(n)).join(", "))}</p>` : "");
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;

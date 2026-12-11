@@ -589,3 +589,6 @@ details.ov[open] summary { min-height:32px; }
 .look-wait.bad { color:var(--warn); }
 @keyframes blink { to { opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { .look-wait i { animation:none; } }
+/* r15 (02/03 r15 P1): the On-deck card, buttons included, fits between the header and the bottom bar */
+body.has-dock .pc.ondeck .mirror { aspect-ratio:auto; height:calc(100dvh - 330px - var(--dock-h, 120px)); min-height:240px; background:#000; }
+body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
