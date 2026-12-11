@@ -610,3 +610,13 @@ body.tele .st-drift { font-size:22px; }
 body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next opens a 4-s on-a-body slate; the button sat under Next at 390 */
 .add-photo .add-thumb { width:64px; height:80px; object-fit:cover; border-radius:8px; margin:8px 12px 8px 0; }
 #add-photo-t { display:flex; align-items:center; }
+/* r17 pager before the show: one try-on a screen, the next one peeking */
+.pager-row { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -12px; padding:0 12px; }
+.pager-row::-webkit-scrollbar { display:none; }
+.pager-row > .pc { flex:0 0 86%; scroll-snap-align:center; margin-bottom:0; }
+.pager-row .mirror { touch-action:pan-x pan-y; }
+.pdots { display:flex; justify-content:center; gap:6px; margin:10px 0 14px; }
+.pdots i { width:7px; height:7px; border-radius:50%; background:var(--line); } .pdots i.on { background:var(--acc); }
+.react.one .pill { width:100%; }
+.fit.ask { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--mut); }
+.fit.ask .chip { min-width:44px; min-height:44px; padding:0 10px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--tx); font:600 14px/1 inherit; cursor:pointer; }

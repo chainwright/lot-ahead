@@ -318,11 +318,12 @@ function fitLine(lot) {
   if (w) return `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>`;
   // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
   // the tape measure as the exact path.
-  const tape = `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">${usualSize() ? "Exact: measure a piece you own →" : "Or measure a piece you own →"}</button>`;
+  // r17 (03 r15 ADV-03-5, 13 r16 §16): one line under the image. The tape measure lives in the detail view only, and
+  // her usual size is asked in this line (chips) instead of a separate row above the cards.
+  const tape = "";
   const ls = sizeOf(lot.size), me = usualSize();
   if (ls < 0) return tape;
-  // r13 (03 ADV-03-2, 02 ADV-02-8): the size question is asked once above her pieces, never inside a card
-  if (!me) return tape;
+  if (!me) return `<p class="fit ask">Your usual size? ${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</p>`;
   const d = ls - SIZES.indexOf(me);
   const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
@@ -388,12 +389,12 @@ function react(lot) {
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     return `<form class="react ask-inline"><span class="ok-l">★ Your first choice. Want the seller to say your name on stream when it's next?</span>
       <div class="ask-row"><input name="h" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname" aria-label="Your Whatnot name"><button class="pill acc" type="submit">Save</button></div>
-      <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button><button class="link" type="button" data-act="notme" data-lot="${id}">Not on me</button></div></form>`;
+      <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
     // r15 (02/03/13 r15): one word for "this is the one I'd bid on": the star, here and in the row above
     ? `<div class="react done"><span>★ Your first choice · ${state.viewer.handle ? `the seller says ${esc(state.viewer.handle)} on stream when it's next` : "the seller sees someone picked it"}. Stay in Whatnot.</span><button class="link" data-act="pick" aria-pressed="true" data-lot="${id}">Undo</button></div>`
-    : `<div class="react"><button class="pill acc" data-act="pick" aria-pressed="false" data-lot="${id}">★ First choice</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
+    : `<div class="react one"><button class="pill acc" data-act="pick" aria-pressed="false" data-lot="${id}">★ First choice</button></div>`;   // r17: one word per card; the heart takes it back
 }
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
@@ -449,6 +450,10 @@ function rail() {
   }).join("");
 }
 
+function pdots(row) {
+  const w = row.firstElementChild ? row.firstElementChild.offsetWidth + 12 : 1, i = Math.round(row.scrollLeft / w);
+  row.nextElementSibling && [...row.nextElementSibling.children].forEach((d, k) => d.classList.toggle("on", k === i));
+}
 function render() {
   if (!state) return;
   const s = state.show, v = state.viewer;
@@ -462,7 +467,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Heart up to 3 pieces now. Then watch in Whatnot: the seller says your @name on stream one lot before your piece.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : state.lots.some((l) => l.mine) || picked.size ? "" : "Heart up to 3 pieces now. Then watch in Whatnot: the seller says your @name on stream one lot before your piece.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -485,14 +490,14 @@ function render() {
     $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. Heart a piece and you get this on your own photo.`;
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
-  $("#usual-ask").hidden = !sizedLot;
+  $("#usual-ask").hidden = true;   // r17: asked inside the first card's fit line
   if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual jacket size? Each card then says how it fits.</span>${SIZES.map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
   // r15 (02 r14 ADV-02-2 "Which one?"): her budget is usually one piece. With two or more try-ons ready, the
   // three renders side by side answer the question only they can: which one looks right on her. The tape stays
   // for fit; the pick tells the seller whose name to call first.
   const cand = s.ended || s.current ? [] : mine.filter((l) => l.mine.preview && !l.skipped && !(l.opened && l.id !== s.current)).sort((a, b) => a.position - b.position);
   const pk = cand.find((l) => l.mine.pick);
-  $("#pick").hidden = cand.length < 2;
+  $("#pick").hidden = true;   // r17 (02/13 r16): the row repeated the cards; the cards themselves are the pager now
   if (cand.length >= 2) $("#pick").innerHTML = `<h3>${pk ? "Your first choice" : "Which one would you bid on?"}</h3>
     <div class="pick-row">${cand.map((l) => `<button class="pick-t${l.mine.pick ? " on" : pk ? " dim" : ""}" data-act="pick" data-lot="${esc(l.id)}" aria-pressed="${l.mine.pick ? "true" : "false"}">
       <span class="pick-img"><img src="${esc(pv_url(l) ? small(pv_url(l), 320) : "")}" alt="You in ${esc(l.title)}"><span class="tag ai">AI</span><img class="pick-real" src="${esc(small(l.photo, 120))}" alt=""></span>
@@ -501,7 +506,7 @@ function render() {
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = true;   // r16 (02 r16): the star asks for the name in place; a second ask under the cards was a duplicate
-  $("#name-ok").hidden = s.ended || !v.handle || !mine.length;
+  $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.pick);   // r17: the starred card already says it
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
   const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
@@ -510,8 +515,19 @@ function render() {
   // r13: the name ask can be typed into inside a card; don't redraw the cards under her thumb while she types
   const typing = document.activeElement && document.activeElement.matches("#pieces input, #pieces-rest input");
   if (!typing) {
-    $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under all her pieces (ADV-03-7)
-    $("#pieces-rest").innerHTML = cards.slice(1).join("");
+    // r17 (02 r16 §12, 13 r16 §16): before the show her try-ons are one pager, one card a screen, the next one peeking
+    const pre = !cur && !s.ended && cards.length > 1;
+    const old = $("#pieces .pager-row"), x = old ? old.scrollLeft : 0;
+    const top = pre ? `<div class="pager-row">${cards.join("")}</div><div class="pdots" aria-hidden="true">${cards.map((_, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div>` : cards.slice(0, 1).join("");
+    const rest = pre ? "" : cards.slice(1).join("");
+    // r17: the cards were rebuilt every 3 s even when nothing changed, so a tap landing on a redraw was lost
+    // (the capture's star tap missed this way). Only touch the DOM when the markup changed.
+    if ($("#pieces").dataset.html !== top) {
+      $("#pieces").innerHTML = top; $("#pieces").dataset.html = top;
+      const row = $("#pieces .pager-row");
+      if (row) { row.scrollLeft = x; pdots(row); row.addEventListener("scroll", () => pdots(row), { passive: true }); }
+    }
+    if ($("#pieces-rest").dataset.html !== rest) { $("#pieces-rest").innerHTML = rest; $("#pieces-rest").dataset.html = rest; }
   }
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
@@ -656,7 +672,7 @@ document.addEventListener("pointerdown", (e) => {
   const id = mr.closest("[data-lot]").dataset.lot;
   holdT = setTimeout(() => { held = true; peekLot = id; mr.classList.add("peeking"); }, 220);
 });
-const letGo = () => { clearTimeout(holdT); peekLot = null; document.querySelectorAll(".mirror.peeking:not(.swapped)").forEach((x) => x.classList.remove("peeking")); };
+const letGo = () => { clearTimeout(holdT); peekLot = null; if (held) setTimeout(() => { held = false; }, 60); document.querySelectorAll(".mirror.peeking:not(.swapped)").forEach((x) => x.classList.remove("peeking")); };
 ["pointerup", "pointercancel", "pointerleave"].forEach((t) => document.addEventListener(t, letGo, true));
 document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror")) e.preventDefault(); });
 document.addEventListener("submit", async (e) => {
@@ -690,7 +706,10 @@ function callout(lot) {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-act=close]")) { $("#compare").hidden = true; return; }
-  if (held) { held = false; e.preventDefault(); return; }
+  // r17: a hold that ended without a click (the peek layer changes the element under the finger) left `held` on, and
+  // it swallowed her NEXT tap anywhere: the star after a peek did nothing. Only a click on the image itself is eaten.
+  if (held && e.target.closest(".mirror")) { held = false; e.preventDefault(); return; }
+  held = false;
   const ins = e.target.closest(".mirror.can-peek .inset");
   if (ins) { const mr = ins.parentElement, id = mr.closest("[data-lot]").dataset.lot, on = !swapped.has(id);
     on ? swapped.add(id) : swapped.delete(id); mr.classList.toggle("swapped", on); mr.classList.toggle("peeking", on); return; }
