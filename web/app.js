@@ -615,7 +615,7 @@ function callout(lot) {
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   // r14.1 (03 r14 ADV-03-2): the moment is about her next piece, so her card for it comes into view
   const card = document.querySelector(`.pc[data-lot="${lot.id}"]`);
-  if (card) card.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - el.getBoundingClientRect().bottom - 8), behavior: "auto" });   // card starts under the banner, label visible
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
   clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
 }
