@@ -407,3 +407,9 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
 .dock-strip .dock-pics figure.ai .tag.ai { max-width:calc(100% - 8px); white-space:normal; line-height:1.15; text-align:left; }
 /* r9 (03 P2, ADV-03-10): on a laptop the SAY line is read from 1–2 m, so it gets Big-screen size without Big screen */
 @media (min-width:1200px) { body.seller:not(.tele) .stage .st-say { font-size:32px; line-height:1.25; } }
+/* r9 (03): in split view the strip owns the whole screen; no 60 px slice of the card above it */
+@media (max-height:480px) { body.has-dock .dock { top:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:flex-end; } }
+@media (max-height:480px) {
+  body.has-dock .dock-strip .dock-head { display:block; font-size:13px; }
+  .dock-strip .dock-pics figure.real img { object-fit:cover; object-position:50% 30%; }
+}
