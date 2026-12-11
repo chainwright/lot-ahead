@@ -74,9 +74,16 @@ async function load() {
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
-    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.saw_preview && cur.in_with_preview ? ` · ${cur.in_with_preview} of ${cur.saw_preview} who saw it on themselves are in` : ""}${cur.want ? ` · ${wants(cur.want)}` : ""}${rit}</p>`;
+    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>want it</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
+    <p class="st-n">${cur.saw_preview && cur.in_with_preview ? `${cur.in_with_preview} of ${cur.saw_preview} who saw it on themselves are in · ` : ""}${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted${rit}</p>`;
   lastRows = c.rows; renderCheck(c.rows, s);
-  if (s.current !== lastLot) { if (lastLot !== undefined) scrollTo(0, 0); lastLot = s.current; }   // the stage card is never left under the header
+  if (s.current !== lastLot) {
+    if (lastLot !== undefined) scrollTo(0, 0);
+    // r13 (02 ADV-02-1): on Big screen, every new lot opens with 4 s of the piece on a body, then the say line
+    // comes back by itself, so the try-on is part of the show for the whole stream, hands-free
+    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, 4000);
+    lastLot = s.current;
+  }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   const noneYet = !s.current && !s.ended && !c.rows.some((r) => hearts(r));
@@ -92,11 +99,12 @@ async function load() {
 // r12 (02 ADV-02-2): the try-on's effect as a number the seller can act on: of the people who saw a piece
 // on themselves, how many went in, next to those who hearted it with no preview of their own.
 function inRate(rows, ins) {
+  rows = rows.filter((r) => r.ready_before_open != null);   // r13: only pieces that went up count
   const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
   const sawIn = sum("in_with_preview"), saw = sum("saw_preview"), modelIn = sum("in_model"), model = sum("sample_hearted");
   const noIn = Math.max(0, ins - sawIn - modelIn), no = sum("no_preview");
-  const part = (a, b, what) => b ? `<li><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : "";
-  return `<h3>Did seeing it on themselves help?</h3><ul class="inrate">${part(sawIn, saw, "who saw it on themselves went in")}${part(modelIn, model, "who saw it on the model went in")}${part(noIn, no, "who hearted it without a preview went in")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
+  const part = (a, b, what, none) => b ? `<li><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : `<li class="zero"><b>0</b> ${none}</li>`;
+  return `<h3>Did seeing it on themselves help?</h3><p class="mut">Pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "who saw it on themselves went in", "saw it on themselves")}${part(modelIn, model, "who saw it on the model went in", "used the model instead of a photo")}${part(noIn, no, "who hearted it without a preview went in", "hearted it without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
 }
 // r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"
 function strongest(opened, best) {
@@ -110,7 +118,9 @@ async function renderRecap(rows) {
   const rep = (await api("/api/report")).body || {};
   const opened = rows.filter((r) => r.ready_before_open != null);
   const hearts = rows.reduce((a, r) => a + r.hearted + (r.sample_hearted || 0), 0);
-  const ins = rows.reduce((a, r) => a + r.in.length, 0);
+  const upRows = rows.filter((r) => r.ready_before_open != null);
+  const ins = upRows.reduce((a, r) => a + r.in.length, 0);
+  const preIn = upRows.reduce((a, r) => a + (r.in_wanted || 0), 0);
   const pct = rep.ready_before_open_share == null ? "—" : `${Math.round(rep.ready_before_open_share * 100)}%`;
   const best = [...opened].sort((a, b) => b.in.length - a.in.length || b.hearted - a.hearted)[0];
   const relist = rows.filter((r) => r.ready_before_open == null && (r.hearted + (r.sample_hearted || 0)) > 0);
@@ -120,7 +130,7 @@ async function renderRecap(rows) {
     <div class="recap-nums">
       <div><b>${pct}</b>previews ready before the lot went up</div>
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
-      <div><b>${ins}</b>"I'm in" ${ins === 1 ? "tap" : "taps"}</div>
+      <div><b>${ins}</b>in on pieces that went up${ins ? `<small>${preIn === ins ? (ins === 1 ? "wanted it before the show" : "all wanted it before the show") : `${preIn} wanted before · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
     </div>
     ${ins ? inRate(rows, ins) : ""}
     ${best && (best.in.length || best.hearted) ? strongest(opened, best) : ""}
@@ -226,15 +236,19 @@ window.onSmall = () => { if (typeof load === 'function') load(); };
 // including those who never uploaded a photo, sees the piece on a body in the stream. Tap anywhere to close.
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("#body");
-  if (b) {
-    const row = (lastRows || []).find((r) => r.lot === b.dataset.lot), u = await modelUrl(b.dataset.lot);
-    if (!u || !row) return;
-    const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
-    o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
-      <figure class="bv-real"><img src="${esc(small(row.photo, 400))}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
-      <p class="bv-t">${esc(row.title)}<small>Tap to close</small></p>`;
-    document.body.appendChild(o);
-    return;
-  }
-  const o = e.target.closest("#bodyview"); if (o) o.remove();
+  if (b) { const row = (lastRows || []).find((r) => r.lot === b.dataset.lot); if (row) showBody(row, 6000); return; }
+  const o = e.target.closest("#bodyview"); if (o) { clearTimeout(o._t); o.remove(); }
 });
+// Her hands hold the garment: the card closes by itself (a draining bar shows how long is left); a tap still closes it.
+async function showBody(row, ms) {
+  const u = await modelUrl(row.lot);
+  if (!u) return;
+  const real = await smallReady(row.photo, 480);       // drawn once: wait for the clean copy, never the raw photo
+  const old = $("#bodyview"); if (old) { clearTimeout(old._t); old.remove(); }
+  const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
+  o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
+    <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
+    <p class="bv-t">${esc(row.title)}<small>Closes by itself · tap to close now</small></p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`;
+  document.body.appendChild(o);
+  o._t = setTimeout(() => o.remove(), ms);
+}

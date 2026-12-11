@@ -19,6 +19,8 @@
   <h1 id="title" class="show">Tonight's show</h1>
   <p class="hero">See it on you before the seller holds it up.</p>
   <ol class="steps"><li>Heart up to 3</li><li>Add one photo</li><li>See each one on you</li></ol>
+  <figure id="showcase" class="showcase" hidden><div class="sc-pics"><figure class="ai"><img id="sc-ai" alt=""><span class="tag ai">AI · look only</span></figure><figure class="real"><img id="sc-real" alt=""><span class="tag real">Real</span></figure></div>
+    <figcaption id="sc-cap">This is what you get for each piece you heart, on your own photo.</figcaption></figure>
   <p id="now" class="now"></p>
   <button id="go-lots" class="pill acc go-lots" hidden>Heart pieces · see them on you ↓</button>
 
@@ -28,12 +30,13 @@
   <section id="yours" hidden>
     <div class="sec-row"><h2 class="sec">Your pieces</h2><button id="forget" class="link"><img id="me" alt="" hidden><span id="forget-t">Delete my photo</span></button></div>
     <p class="hint once">AI shows the look. Fit: the measurements. Colour and details: the real photo.</p>
+    <div id="usual-ask" class="usual" hidden></div>
     <div id="pieces"></div>
     <div id="pieces-rest"></div>
     <form id="ask-name" class="ask" hidden>
-      <label for="handle">Want the seller to call you by name?</label>
+      <label for="handle">Want the seller to say your name on stream?</label>
       <div class="ask-row"><input id="handle" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname"><button class="pill acc" type="submit">Save</button><button class="link" type="button" id="no-name">No thanks</button></div>
-      <small>Your Whatnot name. The seller sees it when you tap "I'm in", and can call you by name when your piece is next.</small>
+      <small>Your Whatnot name. The seller sees it and says it on stream one lot before your piece.</small>
     </form>
     <p id="name-ok" class="name-ok" hidden></p>
   </section>
@@ -53,6 +56,7 @@
     <li>Only for tonight's show, deleted here when it ends</li>
     <li>Sent to Clothsy AI to make the previews; its copy stops working after 24 h and is deleted within 35 days</li>
     <li>Delete it here any time</li>
+    <li>The seller never sees your photo, only your @name if you add one</li>
   </ul>
   <div class="row"><label class="pill acc">Use my photo (I'm 18+)<input id="file" type="file" accept="image/jpeg,image/png" hidden></label>
   <button id="sample" class="pill ghost">See it on a model</button></div>

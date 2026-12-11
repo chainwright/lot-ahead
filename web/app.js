@@ -303,9 +303,8 @@ function fitLine(lot) {
   const tape = `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">${usualSize() ? "Exact: measure a piece you own →" : "Or measure a piece you own →"}</button>`;
   const ls = sizeOf(lot.size), me = usualSize();
   if (ls < 0) return tape;
-  // r10 (02 ADV-02-3, 03 ADV-03-5): ask once, on the first piece that has a size; the others wait for the answer
-  if (!me && lot.id !== firstSizedId()) return tape;
-  if (!me) return `<div class="usual"><span>Your usual jacket size?</span>${SIZES.slice(0, 6).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>${tape}`;
+  // r13 (03 ADV-03-2, 02 ADV-02-8): the size question is asked once above her pieces, never inside a card
+  if (!me) return tape;
   const d = ls - SIZES.indexOf(me);
   const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
@@ -348,7 +347,7 @@ function arrived(lot) {
   seen.add(k); return "fresh";
 }
 // two equal pages (try-on, real photo): swipe, or tap the tab; the real photo is never the small one
-function pager() { return `<div class="pager" role="tablist"><button data-page="0" class="on">Try-on</button><button data-page="1">Real photo</button></div>`; }
+function pager() { return `<div class="pager" role="tablist"><button data-page="0" class="on">Try-on</button><button data-page="1">Real</button></div>`; }
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".pager button"); if (!b) return;
   const snap = b.parentElement.previousElementSibling; const f = snap && snap.children[+b.dataset.page];
@@ -368,11 +367,16 @@ function react(lot) {
   // r12 (03 r11): when she was in, the status line above already says so; one line, not two
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
+  if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
+    return `<form class="react ask-inline"><span class="ok-l">✓ On your list. Want the seller to say your name on stream when it's next?</span>
+      <div class="ask-row"><input name="h" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname" aria-label="Your Whatnot name"><button class="pill acc" type="submit">Save</button></div>
+      <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button><button class="link" type="button" data-act="notme" data-lot="${id}">Not on me</button></div></form>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
-    ? `<div class="react done"><span>✓ On your list · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
+    ? `<div class="react done"><span>✓ On your list · ${state.viewer.handle ? `the seller says ${esc(state.viewer.handle)} on stream when it's next` : "the seller sees someone is in"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
     : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">I want this one</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
 }
+function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 async function reactTo(lot, want) {
   const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
   if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
@@ -388,20 +392,23 @@ function piece(lot) {
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me" style="background-image:url('${meBig}')"><img class="gchip" src="${esc(small(lot.photo, 120))}" alt=""><div class="tc"><span class="tk">Putting it on you</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`)
-      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
-  const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
+      : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
+  // r13: a ready card says when it goes up in the header; no separate status line under the image
+  const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
+  const meta = [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
   // r12 (03 ADV-03-3, 13 ADV-13-4): a preview on its way uses the ready card's 60/40 frame and folded
   // measurements, so the render lands in place instead of the card changing shape
   const coming = !!(m && !m.preview && (m.state === "queued" || m.state === "started"));
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
-      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
-      : m && (m.preview || coming)
-        // r8 (02, 03, 13): try-on and the real piece side by side, same height (60/40), not a small inset
-        ? `<div class="duo">${ai}<figure class="real"><img src="${esc(small(lot.photo, 480))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`
-        : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && (m.preview || coming) && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`
+      : m
+        // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
+        // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
+        : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && (m.preview || coming) && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -426,7 +433,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now: previews are made before each piece goes up. During the show, stay in Whatnot. Add your Whatnot name and the seller will call you right before your piece.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Heart up to 3 pieces now. Then watch in Whatnot: the seller says your @name on stream one lot before your piece.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -441,15 +448,29 @@ function render() {
   const cold = !cur && !s.ended && n === 0 && !mine.length;
   document.body.classList.toggle("is-cold", cold);
   $("#go-lots").hidden = !cold;
+  const sc = cold && s.showcase ? state.lots.find((l) => l.id === s.showcase) : null;
+  $("#showcase").hidden = !sc;
+  if (sc) {
+    if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
+    $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
+    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. Heart a piece and you get this on your own photo.`;
+  }
+  const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
+  $("#usual-ask").hidden = !sizedLot;
+  if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual jacket size? Each card then says how it fits.</span>${SIZES.map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
-  $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
+  $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview) || mine.some((l) => l.mine.want);
   $("#name-ok").hidden = s.ended || !v.handle || !mine.length;
-  $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and calls you by name when your piece is next.` : "";
+  $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const cards = mine.sort((a, b) => a.position - b.position).map(piece);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
-  $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under all her pieces (ADV-03-7)
-  $("#pieces-rest").innerHTML = cards.slice(1).join("");
+  // r13: the name ask can be typed into inside a card; don't redraw the cards under her thumb while she types
+  const typing = document.activeElement && document.activeElement.matches("#pieces input, #pieces-rest input");
+  if (!typing) {
+    $("#pieces").innerHTML = cards.slice(0, 1).join("");          // the name ask sits under all her pieces (ADV-03-7)
+    $("#pieces-rest").innerHTML = cards.slice(1).join("");
+  }
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
@@ -474,8 +495,12 @@ function cueIfMine(cur) {
   const id = cur ? cur.id : null;
   if (id === lastCur) return;
   lastCur = id;
+  const nx = cur && !cur.mine && !state.show.ended ? nextMine(cur) : null;
+  // same rule as the seller's "Call out · next lot": her preview of the next lot is ready and she gave a name
+  if (nx && nx.away === 1 && nx.lot.mine && nx.lot.mine.preview && state.viewer.handle) callout(nx.lot);
   if (cur && cur.mine && !state.show.ended) {
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (_) {}
+    requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) { c.classList.remove("arrive"); void c.offsetWidth; c.classList.add("arrive"); } });
     document.title = `● Lot ${cur.position} is up · Lot Ahead`;
     // her card (full-size preview + real photo + measurements) comes to the top; the dock stays a slim strip
     requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
@@ -495,17 +520,19 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI · look only</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai" title="AI · look only">AI</span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
+  const su = state.show.stream_url;
+  const back = (txt) => su ? `<a class="bid-now out" href="${esc(su)}" target="_blank" rel="noopener">${txt} →</a>` : `<b class="bid-now">${txt}</b>`;
   dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(small(cur.photo, 300))}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in"><b class="bid-now">✓ You're on the list. Bid in Whatnot to win it ↑</b><span class="dock-in-sub">${state.viewer.handle ? `The seller has ${esc(state.viewer.handle)} on screen.` : "The seller sees someone held it."} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in">${back(su ? "✓ On the list · bid in Whatnot" : "✓ On the list. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
-             ? `<div class="dock-in"><b class="bid-now">You're in. Now bid in Whatnot ↑</b><span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
-             : '<div class="dock-in"><b class="bid-now">You\'re in. Now bid in Whatnot ↑</b></div>')
+             ? `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
+             : `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}</div>`)
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · from " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
@@ -521,11 +548,11 @@ function openCompare(lotId) {
   const pv = m && m.preview
     ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
-  const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure>`;
+  const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>`;
   const hero = m && m.preview
     ? `<div class="snap" aria-label="Swipe for the real photo">${pv}${real}</div>${pager()}`
     : `${real}${pv}`;
-  $("#compare").innerHTML = `<div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
+  $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
     ${mineForm(lot)}
@@ -535,8 +562,47 @@ function openCompare(lotId) {
   $("#compare").scrollTop = 0;
 }
 
+// r13 (13 ADV-13-8): press and hold a ready card to see the real piece at the same size; let go to come back.
+// A tap on the small "Real" inset swaps the two until the next tap. A hold never opens the detail view.
+let holdT = null, held = false, peekLot = null;
+const swapped = new Set();      // lots whose card shows the real piece (tap on the inset); kept across the 3-s redraw
+document.addEventListener("pointerdown", (e) => {
+  const mr = e.target.closest(".mirror.can-peek"); if (!mr || e.target.closest("button, .inset")) return;
+  held = false; clearTimeout(holdT);
+  const id = mr.closest("[data-lot]").dataset.lot;
+  holdT = setTimeout(() => { held = true; peekLot = id; mr.classList.add("peeking"); }, 220);
+});
+const letGo = () => { clearTimeout(holdT); peekLot = null; document.querySelectorAll(".mirror.peeking:not(.swapped)").forEach((x) => x.classList.remove("peeking")); };
+["pointerup", "pointercancel", "pointerleave"].forEach((t) => document.addEventListener(t, letGo, true));
+document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror")) e.preventDefault(); });
+document.addEventListener("submit", async (e) => {
+  const f = e.target.closest(".ask-inline"); if (!f) return;
+  e.preventDefault();
+  const h = f.querySelector("input").value.trim();
+  if (!h) { f.querySelector("input").focus(); return; }
+  const r = await api("/api/handle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle: h }) });
+  if (!r.ok) { say(r.body.message, "warn"); return; }
+  f.querySelector("input").blur(); await load();
+});
+
+// r13 (03 ADV-03-3): the moment the seller says her name. When the lot before hers goes up, the seller's console
+// tells them to call her; the page says so at the same time, once, with one short buzz.
+function callout(lot) {
+  let el = $("#callout");
+  if (!el) { el = document.createElement("div"); el.id = "callout"; el.className = "callout"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  const h = state.viewer.handle;
+  el.innerHTML = `<b>You're next</b><span>${h ? `The seller is saying ${esc(h)} on stream now` : "The seller is calling your piece now"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
+  clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
+}
+
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-act=close]")) { $("#compare").hidden = true; return; }
+  if (held) { held = false; e.preventDefault(); return; }
+  const ins = e.target.closest(".mirror.can-peek .inset");
+  if (ins) { const mr = ins.parentElement, id = mr.closest("[data-lot]").dataset.lot, on = !swapped.has(id);
+    on ? swapped.add(id) : swapped.delete(id); mr.classList.toggle("swapped", on); mr.classList.toggle("peeking", on); return; }
   const hero = e.target.closest(".hero");
   if (hero) { hero.classList.toggle("swapped"); return; }
   const j = e.target.closest("[data-jump]");
@@ -548,8 +614,9 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
+  if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
+  if (b.dataset.act === "noname") { nameSkipped = true; try { localStorage.setItem("la_noname", "1"); } catch (_) {} render(); return; }
   const lot = b.closest("[data-lot]").dataset.lot;
-  if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} render(); return; }
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
   if (b.dataset.act === "want") reactTo(lot, true);

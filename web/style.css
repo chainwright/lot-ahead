@@ -448,3 +448,69 @@ body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
 /* r12: the waiting card now uses the duo frame (height 0 + padding-bottom), so pin its text to the frame's bottom */
 .duo figure.ai.wait .tc { position:absolute; left:0; right:0; bottom:6px; z-index:1; }
 .duo figure.ai.wait .gchip { z-index:1; }
+
+/* ---- r13 ---------------------------------------------------------------------------------------------
+   03 ADV-03-2 / 13 ADV-13-8: the try-on IS the card (4:5, full width); the real piece is an inset and a
+   press-and-hold away at the same size. */
+.mirror { position:relative; aspect-ratio:4/5; background:var(--s2); overflow:hidden; touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.mirror > figure.ai { position:absolute; inset:0; height:100%; padding:0; cursor:zoom-in; }
+.mirror > figure.ai img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
+.mirror > figure.ai .tag.ai { top:10px; left:10px; bottom:auto; }
+.mirror > figure.ai.wait .tc { position:absolute; left:0; right:0; bottom:6px; z-index:1; }
+.mirror > figure.peek { position:absolute; inset:0; opacity:0; transition:opacity .22s ease; pointer-events:none; z-index:2; background:#fff; }
+.mirror > figure.peek img { width:100%; height:100%; object-fit:contain; }
+.mirror > figure.peek .tag { top:10px; left:10px; }
+.mirror.peeking > figure.peek { opacity:1; }
+.mirror > figure.inset { position:absolute; right:10px; bottom:10px; width:27%; aspect-ratio:4/5; border:2px solid #fff; border-radius:10px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.55); z-index:3; cursor:pointer; background:#fff; }
+.mirror > figure.inset img { width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+.mirror > figure.inset .tag { top:auto; bottom:4px; left:4px; font-size:11px; padding:1px 6px; }
+.mirror.peeking > figure.inset { opacity:.0; }
+.mirror .hold-hint { position:absolute; left:10px; bottom:12px; z-index:3; font-size:12px; font-weight:600; color:#fff; background:rgba(0,0,0,.6); padding:4px 8px; border-radius:99px; pointer-events:none; }
+.mirror.peeking .hold-hint { opacity:0; }
+@media (prefers-reduced-motion: reduce) { .mirror > figure.peek { transition:none; } }
+/* the size question, once, above her pieces */
+#usual-ask { margin:0 0 12px; }
+/* the name ask inside the first "I want this one" confirmation (02 ADV-02-8) */
+.react.ask-inline { display:block; margin:8px 12px 12px; color:var(--ok); font-weight:600; font-size:14px; }
+.react.ask-inline .ok-l { display:block; margin-bottom:8px; }
+.react.ask-inline .ask-row input { flex:1 1 140px; min-height:44px; padding:0 12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; color:var(--tx); }
+.react.ask-inline .ask-row .pill { flex:0 0 auto; padding:0 22px; min-height:44px; }
+.react.ask-inline .ask-foot { display:flex; justify-content:space-between; margin-top:4px; }
+.react.ask-inline .ask-foot .link { min-height:44px; color:var(--mut); font-weight:500; }
+/* cold screen: one real result before anything else (03 ADV-03-1) */
+.showcase { margin:6px 0 12px; }
+.showcase .sc-pics { display:grid; grid-template-columns:3fr 2fr; gap:2px; border-radius:14px; overflow:hidden; background:var(--line); }
+.showcase .sc-pics figure { aspect-ratio:3/4; background:var(--s2); }
+.showcase .sc-pics figure.real { aspect-ratio:auto; background:#fff; }
+.showcase .sc-pics img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
+.showcase .sc-pics figure.real img { object-position:50% 30%; }
+.showcase .sc-pics .tag { top:auto; bottom:8px; left:8px; }
+.showcase figcaption { margin-top:6px; font-size:13px; color:var(--mut); }
+/* "you're next" (03 ADV-03-3) */
+.callout { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 60px); z-index:25; max-width:520px; margin:0 auto; background:var(--acc); color:var(--acc-ink); border-radius:14px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:2px; transform:translateY(-140%); opacity:0; transition:transform .3s ease, opacity .3s ease; pointer-events:none; }
+.callout b { font-size:20px; font-weight:800; } .callout span { font-size:14px; font-weight:600; }
+.callout.show { transform:none; opacity:1; }
+.pc.onstage.arrive .snap figure.ai img { animation:arrive .3s ease-out; }
+@keyframes arrive { from { transform:scale(.94); opacity:.4; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .callout { transition:opacity .2s; transform:none; } .pc.onstage.arrive .snap figure.ai img { animation:none; } }
+/* dock: a real link back to the show, or a status line that does not look like a button (13 ADV-13-5) */
+.dock-in .bid-now { border:0; padding:6px 0; font-size:17px; color:var(--ok); }
+.dock-in a.bid-now.out { color:var(--ok); text-decoration:underline; text-underline-offset:3px; min-height:44px; display:inline-flex; align-items:center; }
+.dock-in .btn.small { white-space:nowrap; min-width:88px; }
+.dock-strip .dock-pics figure.ai .tag.ai { font-size:12px; font-weight:800; padding:1px 6px; }
+/* detail view: the header no longer sticks over her face; a round close stays in the corner (03 ADV-03-10) */
+.compare .cmp-head { position:static; }
+.cmp-x { position:fixed; top:10px; right:12px; z-index:40; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(14,14,17,.82); color:#fff; font-size:24px; line-height:1; cursor:pointer; }
+/* seller (r13) */
+.stage .st-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 0; }
+.stage .st-tiles div { background:var(--s2); border-radius:10px; padding:8px 10px; font-size:13px; color:var(--mut); }
+.stage .st-tiles b { display:block; font-size:24px; color:var(--tx); line-height:1.1; } .stage .st-tiles b small { font-size:14px; color:var(--mut); }
+body.tele .stage .st-tiles { display:none; }
+.recap-nums small { display:block; margin-top:4px; font-size:12px; }
+.inrate li.zero { color:var(--mut); } .inrate li.zero b { color:var(--mut); }
+#bodyview .bv-real { width:40%; max-width:320px; }
+#bodyview .bv-bar { position:absolute; left:0; top:0; height:5px; width:100%; background:var(--acc); transform-origin:left; animation:drain linear forwards; z-index:2; }
+@keyframes drain { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #bodyview .bv-bar { animation:none; } }
+.callout, .callout b, .callout span { text-transform:none; letter-spacing:0; }
+.callout b { text-transform:uppercase; letter-spacing:.04em; font-size:18px; }

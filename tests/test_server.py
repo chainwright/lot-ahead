@@ -462,3 +462,34 @@ class TestReaction(unittest.TestCase):
         s.forget("vaaa")
         row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
         self.assertEqual(row["want"], 0)
+
+
+class TestR13(unittest.TestCase):
+    """r13: cold-screen showcase, a way back to the stream, and honest recap counts."""
+
+    def test_showcase_is_first_checked_lot_and_skips_held(self):
+        c, f, s = make_show()
+        self.assertIsNone(s.view(None)["show"]["showcase"])          # nothing rendered yet
+        run(s, c, 60)
+        self.assertEqual(s.view(None)["show"]["showcase"], "lot1")
+        s.hold_lot("lot1", True)
+        self.assertEqual(s.view(None)["show"]["showcase"], "lot2")
+        s.end()
+        self.assertIsNone(s.showcase_lot())
+
+    def test_stream_url_only_https(self):
+        c = Clock()
+        bad = dict(SPEC, stream_url="javascript:alert(1)")
+        self.assertIsNone(Show(bad, FakeClothsy(clock=c, credits=10), clock=c, demo=True).stream_url)
+        self.assertEqual(make_show()[2].view(None)["show"]["stream_url"], SPEC["stream_url"])
+
+    def test_in_wanted_counts_held_not_tapped(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")
+        s.set_photo("vbbb", JPEG); s.heart("vbbb", "lot1")
+        run(s, c, 40)
+        s.react("vaaa", "lot1", True)                    # held before the show
+        s.next_lot()
+        s.tap_in("vbbb", "lot1")                          # tapped I'm in on stage
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
+        self.assertEqual((len(row["in"]), row["in_wanted"]), (2, 1))

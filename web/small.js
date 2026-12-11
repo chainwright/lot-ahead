@@ -20,3 +20,14 @@ function small(src, w = 240) {
   img.src = src;
   return src;
 }
+// r13 (02 ADV-02-5, 13 ADV-13-2): one-shot views (the on-camera card) are drawn once and never redrawn, so they
+// must wait for the high-quality copy; small() alone hands back the full photo the first time.
+function smallReady(src, w = 240) {
+  const k = src + "|" + w;
+  if (SMALL[k] && SMALL[k].url) return Promise.resolve(SMALL[k].url);
+  small(src, w);
+  return new Promise((ok) => { const t0 = Date.now(); (function poll() {
+    if (SMALL[k] && SMALL[k].url) return ok(SMALL[k].url);
+    if (Date.now() - t0 > 3000) return ok(src);
+    setTimeout(poll, 50); })(); });
+}

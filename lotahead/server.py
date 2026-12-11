@@ -21,6 +21,7 @@ API (seller, header X-Seller-Token):
   POST /api/next | /api/skip {"lot"} | /api/reorder {"order": [...]} | /api/end
   GET  /api/report                   after-show sheet (the measurement table)
   GET  /api/model_preview?lot=id     the shared model's preview of a lot (seller's check before Start)
+  GET  /api/showcase                 the first checked shared-model preview, for the viewer's cold screen
   POST /api/hold {"lot", "hold"}     hold a lot's previews (render missed the garment) or release it
 """
 from __future__ import annotations
@@ -69,6 +70,8 @@ class Show:
         self.title = spec.get("title", "Tonight's show")
         self.seller = spec.get("seller", "")
         self.where = spec.get("where")          # e.g. "on Whatnot · 8:00 PM": where and when the stream is
+        su = str(spec.get("stream_url") or "")
+        self.stream_url = su if su.startswith("https://") else None   # r13 (13 ADV-13-5): a way back to the show
         self.lots = {l["id"]: l for l in spec["lots"]}
         for lid in [self.id, *self.lots]:
             if not ID_RE.match(lid):
@@ -178,6 +181,7 @@ class Show:
         return 200, {"ok": True}
 
     def view(self, viewer: str | None):
+        showcase = self.showcase_lot()
         with self.lock:
             s = self.sched
             sample = bool(viewer and self.person_ids.get(viewer) == SAMPLE_PERSON)
@@ -228,7 +232,8 @@ class Show:
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
-                             "ended": self.ended, "demo": self.demo},
+                             "ended": self.ended, "demo": self.demo, "showcase": showcase,
+                             "stream_url": self.stream_url},
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
                                "sample": sample,
                                "handle": self.handles.get(viewer) if viewer else None,
@@ -261,6 +266,8 @@ class Show:
         r["saw_preview"] = len(ready_v)
         r["no_preview"] = max(0, r["hearted"] - len(ready_v))
         r["in_model"] = len(self.sample_in.get(lot, set()))
+        # r13 (02 ADV-02-6): of those in, how many wanted it before the show (held, nothing to tap) vs tapped "I'm in"
+        r["in_wanted"] = sum(1 for v in r["in"] if self.reactions.get(lot, {}).get(v) == "want")
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
         mj = s.jobs.get(f"{self.id}-{lot}-{SAMPLE_VIEWER}")
         r["model_preview"] = bool(mj and mj.state in ("check_passed", "shown") and mj.result_url)
@@ -358,6 +365,20 @@ class Show:
                     with self.lock:
                         self._warming.discard(k)
             threading.Thread(target=go, daemon=True).start()
+
+    def showcase_lot(self):
+        """r13 (03 ADV-03-1): the first lot in running order whose shared-model preview passed the seller's check.
+        Viewers see it on the cold screen, so the promise 'see it on you' comes with a picture of the result."""
+        with self.lock:
+            if self.ended:
+                return None
+            for lid in self.sched.order:
+                if lid in self.held_lots or lid in self.sched.skipped:
+                    continue
+                j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
+                if j and j.state in ("check_passed", "shown") and j.result_url:
+                    return lid
+        return None
 
     def seller_preview(self, lot):
         """The shared model's preview of a lot, for the seller's check before Start."""
@@ -561,6 +582,12 @@ def make_handler(show: Show, seller_token: str):
                 if not v or not ID_RE.match(lot) or lot not in show.lots:
                     return self._send(404, {"message": "Not found."})
                 got = show.preview_bytes(v, lot)
+                if not got:
+                    return self._send(404, {"message": "Not found."})
+                return self._send(200, body=got[0], ctype=got[1])
+            if path == "/api/showcase":
+                lid = show.showcase_lot()
+                got = show.seller_preview(lid) if lid else None
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
