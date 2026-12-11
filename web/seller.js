@@ -271,7 +271,7 @@ $("#add").addEventListener("submit", async (e) => {
   catch (_) { r = null; }
   const body = r ? await r.json().catch(() => ({})) : {};
   btn.disabled = false; btn.textContent = "Add and try it on the model";
-  $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : "✓ Added. Its try-on on the test model is on its way above.";
+  $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : (body.message || "✓ Added. Its try-on on the test model is on its way above.");
   $("#add-msg").classList.toggle("bad", !r || !r.ok);
   if (!r || !r.ok) return;
   $("#add").reset(); $("#add-photo-t").textContent = ADD_T;

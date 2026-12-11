@@ -170,10 +170,12 @@ class Show:
                 return 409, {"message": "Add pieces before you start the show."}
             if len(self.lots) >= 40:
                 return 409, {"message": "40 pieces a show at most."}
-            n = 1
-            while f"add{n}" in self.lots:
-                n += 1
-            lid = f"add{n}"
+            # bench_r15: a removed piece's id came back for the next one, and its old render key blocked the new
+            # check (ValueError → 500, piece half-added). Ids are never reused.
+            self._added_n = getattr(self, "_added_n", 0) + 1
+            while f"add{self._added_n}" in self.lots:
+                self._added_n += 1
+            lid = f"add{self._added_n}"
         folder = ROOT / "shows" / "added"
         folder.mkdir(parents=True, exist_ok=True)
         ext = "png" if kind == "image/png" else "jpg"
@@ -191,9 +193,13 @@ class Show:
             self.lots[lid] = lot
             self.sched.order.append(lid)
             self.garment_ids[lid] = r.body["id"]
+            note = None
             if self.sample_id:
-                self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, r.body["id"], max_hearts=len(self.lots))
-        return 200, {"ok": True, "lot": lid}
+                try:
+                    self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, r.body["id"], max_hearts=len(self.lots))
+                except ValueError:
+                    note = "Added. Its test try-on couldn't start tonight; viewers who heart it still get their own."
+        return 200, {"ok": True, "lot": lid, **({"message": note} if note else {})}
 
     def remove_lot(self, lid):
         with self.lock:
@@ -209,8 +215,8 @@ class Show:
             except OSError:
                 pass
             self.garment_ids.pop(lid, None)
-            for j in self.sched.jobs.values():
-                if j.lot == lid and j.state not in ("check_passed", "shown", "failed", "rejected", "dropped"):
+            for j in self.sched.jobs.values():       # bench_r15: finished checks too, or they kept counting
+                if j.lot == lid and j.state != "dropped":
                     j.mark("dropped", self.clock(), "removed by seller")
         return 200, {"ok": True}
 
@@ -568,7 +574,7 @@ class Show:
         if up.http != 201 or not isinstance(up.body, dict) or not up.body.get("id"):
             return 502, {"message": "Couldn't send your try-on to the try-on service. Try again in a moment."}
         title = f"{self.lots[top].get('title', top)} over {self.lots[base].get('title', base)}"
-        r = self.client.start(up.body["id"], self.garment_ids[top], title, f"{self.id}-{top}-{viewer}-on-{base}")
+        r = self.client.start(up.body["id"], self.garment_ids[top], title, f"{self.id}-{top}-{viewer}-on-{base}-{self.look_starts + 1}")   # bench_r15: a repeat must be a new render, not a replay
         if r.http != 202 or not isinstance(r.body, dict) or not r.body.get("id"):
             msg = "No try-on credits left tonight." if r.http == 402 else "The try-on service is busy. Try again in a moment."
             return 409 if r.http == 402 else 502, {"message": msg}
