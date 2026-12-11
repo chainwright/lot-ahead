@@ -185,7 +185,7 @@ class FakeClothsy:
 class CachedClient:
     """Wraps a client and keeps finished try-ons on disk, keyed by the image bytes (person, garment).
 
-    11.12: a capture run costs 8 credits (5 sample-model previews + 3 hearts) and the hackathon key had 2 left.
+    11.12: a capture run costs 8 credits (5 sample-model previews + 3 hearts) and the first trial key had 2 left (the contest key with 100 credits came 10.12; demo shows are pre-cached so judges' runs cost little).
     The same model photo on the same garment gives the same preview, so the second run should cost nothing.
     Opt-in (LA_TRYON_CACHE=<dir>); only the server's preview download writes into the cache."""
 

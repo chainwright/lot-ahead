@@ -613,6 +613,9 @@ function callout(lot) {
   el.innerHTML = `<b>You're next</b><span>${h ? `The seller is about to call ${esc(h)} · listen in Whatnot` : "Your piece is next · listen in Whatnot"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
   el.style.top = Math.round(($(".bar") ? $(".bar").getBoundingClientRect().bottom : 0) + 8) + "px";   // under the header, never over it (03 r13)
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  // r14.1 (03 r14 ADV-03-2): the moment is about her next piece, so her card for it comes into view
+  const card = document.querySelector(`.pc[data-lot="${lot.id}"]`);
+  if (card) card.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
   clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
 }
