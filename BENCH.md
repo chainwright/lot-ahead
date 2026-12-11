@@ -39,3 +39,18 @@ The seller can hold a lot whose try-on misses the garment (before Start or durin
 | hold_during_show | 20 | 0 |
 
 Mutation check (10.12): with the page-side hiding removed, 59 of 100 fail; with the heart refusal removed, 97 of 100 fail.
+
+## Star, looks and added pieces (`python3 -m bench.bench_r15`, 120 seeds, 2026-12-11)
+
+| class | pass | fail |
+|---|---|---|
+| star | 40 | 0 |
+| looks | 40 | 0 |
+| add | 40 | 0 |
+total 120, failed 0
+
+Invariants: one star per viewer, a star is always a want, moving or undoing it takes the want off the old piece, a star only on a piece she sees on herself, forget clears it, the seller's names match the stars; at most 2 live looks per viewer (the number the screen promises), every accepted look is one counted credit that survives End show, never a look on the shared model, nothing after End show or forget, a look is the garment rendered on her own try-on; pieces added only before Start, running order and lot list agree, every added piece has a garment id and a model check, a removed piece leaves no photo and no live job, bad input never adds a piece.
+
+What it found on its first runs (all fixed): an added piece reused a removed piece's id, so the old render key blocked the new check (server error, piece half-added); repeating a look reused its Idempotency-Key, so the API would replay the old job while we counted a new credit; a removed piece's finished check kept counting against the model's quota, so later pieces got no check.
+
+Mutation checks: moving the star without taking its want → 10/120 fail; look cap raised from 2 to 9 → 7/120 fail.
