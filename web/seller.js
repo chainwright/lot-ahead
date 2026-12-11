@@ -1,3 +1,4 @@
+let lastRows = [];
 // Seller console. The token arrives once in the link (#t=...), then lives in this tab only.
 const $ = (s) => document.querySelector(s);
 const m = location.hash.match(/t=([A-Za-z0-9_-]+)/);
@@ -72,8 +73,9 @@ async function load() {
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
+    ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
     <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.want ? ` · ${wants(cur.want)}` : ""}${rit}</p>`;
-  renderCheck(c.rows, s);
+  lastRows = c.rows; renderCheck(c.rows, s);
   if (s.current !== lastLot) { if (lastLot !== undefined) scrollTo(0, 0); lastLot = s.current; }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
@@ -204,3 +206,20 @@ document.addEventListener("click", async (e) => {
 });
 
 window.onSmall = () => { if (typeof load === 'function') load(); };
+
+// r9 (13 P0): the try-on for the whole room. The seller holds this screen up to the camera, so every viewer,
+// including those who never uploaded a photo, sees the piece on a body in the stream. Tap anywhere to close.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("#body");
+  if (b) {
+    const row = (lastRows || []).find((r) => r.lot === b.dataset.lot), u = await modelUrl(b.dataset.lot);
+    if (!u || !row) return;
+    const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
+    o.innerHTML = `<img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
+      <figure class="bv-real"><img src="${esc(small(row.photo, 400))}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
+      <p class="bv-t">${esc(row.title)}<small>Tap to close</small></p>`;
+    document.body.appendChild(o);
+    return;
+  }
+  const o = e.target.closest("#bodyview"); if (o) o.remove();
+});
