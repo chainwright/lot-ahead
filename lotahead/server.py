@@ -49,7 +49,7 @@ HANDLE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,30}$")
 MAX_JSON = 16 * 1024
 SAMPLE_PERSON = "sample_model"
 SAMPLE_VIEWER = "sample"
-HELD_BY_SELLER = "The seller held try-on previews for this piece tonight. Its real photo and measurements are still here."          # one shared render per lot for everyone in sample mode
+HELD_BY_SELLER = "The seller held try-on previews for this piece tonight. Its real photo and measurements are still here."
 
 
 def sniff(blob: bytes) -> str | None:

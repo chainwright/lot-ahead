@@ -375,3 +375,26 @@ class TestSellerHold(unittest.TestCase):
         s.hold_lot("lot3", True); s.hold_lot("lot3", False)
         s.set_photo("vaaa", JPEG)
         self.assertEqual(s.heart("vaaa", "lot3")[0], 200)
+
+
+class TestSampleModelIsARealPhoto(unittest.TestCase):
+    """10.12: web/sample/model.png was a 60x80 placeholder; the fake API took it, the live API rejected every
+    shared render, so 'See it on a model' and the seller's check never worked live."""
+
+    def test_sample_model_file_is_a_full_size_photo(self):
+        import struct
+        root = Path(__file__).resolve().parent.parent / "web" / "sample"
+        files = [p for p in (root / "model.jpg", root / "model.png") if p.exists()]
+        self.assertTrue(files)
+        blob = files[0].read_bytes()
+        self.assertGreater(len(blob), 20_000)
+        if blob[:4] == b"\x89PNG":
+            w, h = struct.unpack(">II", blob[16:24])
+        else:                                     # JPEG: walk to the SOF marker
+            i = 2
+            while i < len(blob):
+                marker, size = blob[i + 1], struct.unpack(">H", blob[i + 2:i + 4])[0]
+                if marker in (0xC0, 0xC1, 0xC2):
+                    h, w = struct.unpack(">HH", blob[i + 5:i + 9]); break
+                i += 2 + size
+        self.assertGreaterEqual(h, 512)
