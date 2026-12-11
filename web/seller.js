@@ -47,7 +47,8 @@ async function load() {
   const hearts = (r) => r.hearted + (r.sample_hearted || 0);
   const byHearts = [...c.rows].sort((a, b) => (b.want || 0) - (a.want || 0) || hearts(b) - hearts(a));
   const top = byHearts[0];
-  $("#byhearts").textContent = top && hearts(top) ? `Open with the most-wanted (${top.title}: ${top.want ? `${top.want} still want it` : `${hearts(top)} hearted`})` : "Open with the most-wanted";
+  const wants = (n) => `${n} still ${n === 1 ? "wants" : "want"} it`;
+  $("#byhearts").textContent = top && hearts(top) ? `Open with the ${top.title.toLowerCase()} · ${top.want ? wants(top.want) : `${hearts(top)} hearted`}` : "Open with the most-wanted";
   $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot);
   $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
@@ -56,27 +57,31 @@ async function load() {
   const nextRow = cur ? c.rows.filter((r) => !r.skipped)[c.rows.filter((r) => !r.skipped).indexOf(cur) + 1] : null;
   const callOut = nextRow && nextRow.ready_names && nextRow.ready_names.length
     ? `${nextRow.ready_names.slice(0, 3).join(", ")}: your preview of the ${nextRow.title.toLowerCase()} is ready, it's next.` : "";
+  // r8 (seat 02): lines she can say without stumbling, aimed at the room, not at the viewer who is already in
+  const holders = cur ? (cur.want_names || []).filter((n) => !cur.in.includes(n)) : [];
   const sayLine = !cur ? "" : (cur.in.length
-    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Get your bid in, it's live.`
-    : cur.want ? (cur.want === 1 ? "One of you saw this on yourself and still wants it." : `${cur.want} of you saw this on yourselves and still want it.`)
-    : cur.ready ? (cur.ready === 1 ? "One of you has already seen this on yourself." : `${cur.ready} of you have already seen this on yourselves.`) : "");
+    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
+    : holders.length ? `${holders.slice(0, 2).join(" and ")}, you tried this on and wanted it. Bids are open.`
+    : cur.want ? "Someone here tried this on and wants it. Bids are open."
+    : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
-  const who = cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`;
+  const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
+    + (holders.length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.join(", "))}</p>` : "");
   $("#stage").hidden = s.ended || !cur;
-  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(cur.photo)}" alt="">` : ""}</div>
+  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
-    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.want ? ` · ${cur.want} still want it` : ""}${rit}</p>`;
+    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.want ? ` · ${wants(cur.want)}` : ""}${rit}</p>`;
   renderCheck(c.rows, s);
   if (s.current !== lastLot) { if (lastLot !== undefined) scrollTo(0, 0); lastLot = s.current; }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   const noneYet = !s.current && !s.ended && !c.rows.some((r) => hearts(r));
   $("#rows").innerHTML = (noneYet ? `<tr class="hint"><td colspan="7">Hearts and ready previews show here as viewers join.</td></tr>` : "") + c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
-    <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : ""}</div></td>
+    <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(small(r.photo, 120))}" alt="">` : ""}</div></td>
     <td>${esc(r.title)}${r.lot === s.current && !s.ended ? ' <span class="live sm">On now</span>' : ""}${r.in.length ? `<div class="in-sm">In: ${esc(r.in.join(", "))}</div>` : ""}</td>
-    <td>${r.hearted + (r.sample_hearted || 0) || (noneYet ? "" : "—")}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : (noneYet ? "" : "—")}${r.held ? ` · ${r.held} held` : ""}${r.want ? `<div class="in-sm want">${r.want} still want it</div>` : ""}</td>
+    <td>${r.hearted + (r.sample_hearted || 0) || (noneYet ? "" : "—")}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : (noneYet ? "" : "—")}${r.held ? ` · ${r.held} held` : ""}${r.want ? `<div class="in-sm want">♥ ${r.want} want${r.want === 1 ? "s" : ""}</div>` : ""}</td>
     <td class="names">${r.in.length ? r.in.map((n) => `<span title="${esc(n)}">${esc(n)}</span>`).join("") : (noneYet ? "" : "—")}</td>
     <td>${s.ended ? "" : r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
 }
@@ -177,15 +182,15 @@ async function renderCheck(rows, s) {
   const box = $("#check");
   const show = !s.current && !s.ended && rows.some((r) => r.model_preview || r.model_state);
   const waiting = rows.filter((r) => r.model_state === "queued" || r.model_state === "started").length;
-  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} still rendering on the sample model, about 50 s. Hide a piece if its render gets it wrong.` : "Each piece on the sample model. Hide a piece if its render gets it wrong; viewers then see the real photo only.";
+  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} still rendering on the sample model (one test photo for every piece), about a minute. Hide a piece if its render gets it wrong.` : "Each piece on the sample model. Hide a piece if its render gets it wrong; viewers then see the real photo only.";
   box.hidden = !show;
   if (!show) return;
   const cells = await Promise.all(rows.map(async (r) => {
     const u = r.model_preview ? await modelUrl(r.lot) : null;
     const busy = r.model_state === "queued" || r.model_state === "started";
     const pic = u ? `<img src="${u}" alt="${esc(r.title)} on the sample model">`
-      : `<div class="ck-wait" style="background-image:url('${esc(r.photo)}')"><span>${busy ? "Trying on · ready in ~50 s" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
-    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}<span class="tag ai">AI</span>${u ? `<span class="ck-real"><img src="${esc(r.photo)}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
+      : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
+    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}<span class="tag ai">AI</span>${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
       ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}</figure>`;
   }));
@@ -197,3 +202,5 @@ document.addEventListener("click", async (e) => {
   await api("/api/hold", { lot: b.dataset.hold, hold: !!b.dataset.on });
   load();
 });
+
+window.onSmall = () => { if (typeof load === 'function') load(); };

@@ -350,3 +350,35 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 .ck-real { position:absolute; right:5px; top:5px; width:42px; height:56px; border:2px solid #fff; border-radius:6px; overflow:hidden; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 .ck-real img { width:100%; height:100%; object-fit:cover; } .ck-real b { position:absolute; left:0; right:0; bottom:0; font-size:9px; text-align:center; background:#fff; color:#111; }
 .ck.held figcaption::after { font-size:14px; color:#ff9da1; }
+/* r8 (02, 03): the real photo is big enough to check and sits over background, top-right, never over the hem */
+/* r8 (02 P0): the fit answer on the card face, under the image */
+.pb .fit { margin:0; padding:10px 12px 0; font-size:15px; font-weight:700; color:var(--warn); } .pb .fit.same { color:var(--ok); }
+.pb .fit-add { display:block; min-height:44px; padding:10px 12px 0; text-align:left; font-size:14px; }
+.stage .st-hold { margin:4px 0 0; font-size:15px; font-weight:600; color:var(--acc); overflow-wrap:anywhere; }
+#byhearts { margin-left:0; width:100%; margin-top:8px; }
+/* r8 (03): tags never below 11 px */
+.compare .hero figure:last-child .tag, .dock-strip .dock-pics .tag { font-size:11px; }
+.ck-real b { font-size:11px; }
+/* r8 (02, 03, 13): try-on and the real piece at the same height, 60/40; the real one is never the small one */
+.duo { display:grid; grid-template-columns:3fr 2fr; gap:2px; background:var(--line); }
+.duo figure { height:0; padding-bottom:133%; background:var(--s1); cursor:zoom-in; }
+.duo figure.ai { padding-bottom:133.33%; }
+.duo figure.real { padding-bottom:0; height:100%; }
+.duo figure img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
+.duo figure.real img { object-fit:contain; object-position:50% 50%; background:#16161a; }
+.duo figure.ai .tag.ai { top:auto; bottom:8px; left:8px; }
+.duo figure.real .tag { top:auto; bottom:8px; left:8px; background:#fff; color:#111; }
+/* r8 (03 P1, 13 top solution): split view under the stream — one frame, the facts, one thumb */
+@media (max-height:480px) {
+  body.has-dock .bar { display:none; }
+  .dock-strip { flex-direction:column; gap:8px; }
+  .dock-strip .dock-pics { display:grid; grid-template-columns:3fr 2fr; gap:2px; width:100%; position:static; }
+  .dock-strip .dock-pics figure.ai, .dock-strip .dock-pics figure.real { position:relative; width:auto; height:210px; left:auto; bottom:auto; border:0; border-radius:8px; }
+  .dock-strip .dock-pics figure.real img { object-fit:contain; object-position:50% 50%; background:#16161a; }
+  .dock-strip .dock-pics figure.ai .tag, .dock-strip .dock-pics figure.real .tag { font-size:11px; top:auto; bottom:6px; left:6px; height:auto; padding:2px 6px; }
+  .dock-txt b, .dock-head { display:none; }
+  .dock-vs { margin-top:0; font-size:15px; }
+}
+/* r8 (13 P1): "Not on me" is a real 44 px button, not an 18 px link; table counts never wrap */
+.react.done .link { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; text-decoration:none; flex:none; }
+.in-sm.want { white-space:nowrap; }

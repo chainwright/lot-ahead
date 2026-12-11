@@ -56,7 +56,7 @@ async function saveHandle() {
 $("#ask-name").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!$("#handle").value.trim()) { $("#handle").focus(); return; }
-  if (await saveHandle()) { say("Saved. The seller will see your name when you're in.", "info"); await load(); }
+  if (await saveHandle()) { say("Saved. The seller reads your name out one lot ahead.", "info"); await load(); }
 });
 $("#no-name").addEventListener("click", () => {
   nameSkipped = true;
@@ -137,11 +137,13 @@ function leadText(lot) {
   const l = lot.lead_s;
   if (l == null) return "Ready";
   if (lot.lead_final) return l >= 0 ? `Ready ${ago(l)} before it went up` : "Ready after it went up";
-  return `Ready${lot.ready_in_s != null ? ` · made in ${ago(lot.ready_in_s)}` : ""} · waiting for its turn`;
+  // r8 (02): "made in 72 s" counted the queue too and read as jargon to a shopper; say when it goes up instead
+  const e = eta(lot);
+  return `Ready · ${e ? (e === "First up" || e === "Up next" ? e.toLowerCase() : "goes up in " + e.replace("~", "about ")) : "waiting for its turn"}`;
 }
 
 function mmss(sec) { sec = Math.max(0, Math.round(sec)); return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
-const RENDER_S = 50;          // live probe 10.12: 46-53 s per render
+const RENDER_S = 60;          // live 10.12: 20-56 s per render, up to 72 s with a queue; plan near the slow end
 const seen = new Set();       // previews already shown once: only a new arrival fades in
 function statusOf(lot) {
   const m = lot.mine;
@@ -234,6 +236,26 @@ function vsMine(k, v) {
   const txt = d === 0 ? "same as yours" : `${Math.abs(d)}${unit ? " " + esc(unit) : ""} ${d > 0 ? word[0] : word[1]} than yours`;
   return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${txt}</span>`;
 }
+// r8 (02 P0): the fit answer on the card face and in the live strip, not one tap deep.
+// The biggest difference against her own piece wins the line; none saved yet -> an invitation to add one.
+function worst(lot) {
+  const mine = loadMine(); let best = null;
+  for (const [k, v] of Object.entries(lot.measurements || {})) {
+    const a = num(mine[k]), b = num(v);
+    if (a == null || b == null) continue;
+    const d = Math.abs(b - a);
+    if (!best || d > best.d) best = { k, v, d };
+  }
+  if (!best) return null;
+  const t = vsMine(best.k, best.v).replace(/<[^>]+>/g, "");
+  return { ok: best.d <= 0.5, text: best.d <= 0.5 ? "Fits like your own piece" : `${t.charAt(0).toUpperCase()}${t.slice(1)}${best.k === "pit to pit" ? " (chest)" : ""}` };
+}
+function fitLine(lot) {
+  if (!Object.keys(lot.measurements || {}).length) return "";
+  const w = worst(lot);
+  return w ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>`
+    : `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">Fit: compare with a jacket you own →</button>`;
+}
 function mineForm(lot) {
   const mine = loadMine(), keys = Object.keys(lot.measurements || {});
   if (!keys.length) return "";
@@ -252,7 +274,7 @@ function tile(lot) {
   const hearted = !!m || picked.has(lot.id);
   const cls = s.ended ? "" : lot.id === s.current ? "on" : lot.id === s.next ? "nx" : "";
   return `<article class="tile ${cls} ${lot.skipped || lot.opened && (s.ended || lot.id !== s.current) ? "past" : ""}" data-lot="${esc(lot.id)}">
-    <figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
+    <figure class="real"><img src="${esc(small(lot.photo, 400))}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
       ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Hearted" : "Heart"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
     <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl">${measLine(lot.measurements)}</div>
       <div class="tp"><b>${esc(lot.price)}</b><small>${esc(eta(lot))}</small></div></div>
@@ -284,8 +306,9 @@ document.addEventListener("scroll", (e) => {
 function react(lot) {
   const id = esc(lot.id);
   return lot.mine.want
-    ? `<div class="react done"><span>✓ You still want it · the seller sees this</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
-    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">Still want it</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
+    // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
+    ? `<div class="react done"><span>✓ Held for you · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
+    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">Hold it for me</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
 }
 async function reactTo(lot, want) {
   const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
@@ -297,20 +320,20 @@ function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
   const ai = m && m.preview
-    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}${lot.ready_in_s != null ? ` · made in ${esc(ago(lot.ready_in_s))}` : ""}</span>` : meta}</small></div></header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
       : m && m.preview
-        // r7 (02, 03): the try-on is the hero of the card, the seller's real photo an inset that is never absent
-        ? `<div class="halves hero1">${ai}<figure class="real inset"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`
+        // r8 (02, 03, 13): try-on and the real piece side by side, same height (60/40), not a small inset
+        ? `<div class="duo">${ai}<figure class="real"><img src="${esc(small(lot.photo, 480))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
-    <div class="pb">${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${measTable(lot)}</div>
   </article>`;
 }
 
@@ -318,7 +341,7 @@ function rail() {
   const s = state.show;
   return state.lots.filter((l) => !l.skipped).map((l) => {
     const cls = s.ended ? "past" : l.id === s.current ? "on" : l.id === s.next ? "nx" : l.opened ? "past" : "";
-    return `<a class="rt ${cls}" href="#lot-${esc(l.id)}" data-jump="${esc(l.id)}" style="background-image:url('${esc(l.photo)}')"><span>${l.position}</span>${!s.ended && (l.mine || picked.has(l.id)) ? "<i></i>" : ""}</a>`;
+    return `<a class="rt ${cls}" href="#lot-${esc(l.id)}" data-jump="${esc(l.id)}" style="background-image:url('${esc(small(l.photo, 120))}')"><span>${l.position}</span>${!s.ended && (l.mine || picked.has(l.id)) ? "<i></i>" : ""}</a>`;
   }).join("");
 }
 
@@ -335,7 +358,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now, previews get made before each piece goes up. Keep this page open next to the stream.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now: previews are made before each piece goes up. During the show, stay in Whatnot. The seller calls your name one lot ahead.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -396,15 +419,15 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur))}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai">AI</span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
-  dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(cur.photo)}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
+  dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(small(cur.photo, 300))}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
-    <div class="dock-vs"><span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span></div></div></div>
+    <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in"><b class="bid-now">You're in. Now bid in Whatnot ↑</b><span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : '<div class="dock-in"><b class="bid-now">You\'re in. Now bid in Whatnot ↑</b></div>')
-           : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · I'll bid " + esc(cur.price) : ""}</button>`}`;
+           : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · from " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
   document.body.classList.toggle("dock-hero", !!m.preview);
@@ -451,6 +474,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "want") reactTo(lot, true);
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
+  if (b.dataset.act === "fit") { openCompare(lot); const d = document.querySelector("#compare details.mine"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
 });
 document.addEventListener("input", (e) => {
@@ -475,5 +499,6 @@ $("#forget").addEventListener("click", async () => {
   load();
 });
 
+window.onSmall = () => render();
 load();
 setInterval(load, 3000);
