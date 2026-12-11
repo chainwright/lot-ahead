@@ -427,3 +427,12 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
 .go-lots[hidden] { display:none; }
 body.is-cold .rail-h, body.is-cold #rail { display:none; }
 /* r9 (03 P1, ADV-03-7): no 28 px brown peek; the "Try-on | Real photo" pager under every snap says there is a second page */
+
+/* r9 (02 P1): usual size, one tap */
+.usual { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 12px 0; font-size:14px; color:var(--mut); }
+.usual span { margin-right:4px; }
+.usual .chip { min-width:44px; min-height:44px; padding:0 10px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--tx); font:600 14px/1 inherit; cursor:pointer; }
+.fit .link { font-size:12px; margin-left:4px; min-height:0; }
+.usual { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; }
+.usual span { grid-column:1 / -1; margin:0; }
+.usual .chip { min-width:0; padding:0; }

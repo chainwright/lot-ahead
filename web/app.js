@@ -297,9 +297,20 @@ function worst(lot) {
 function fitLine(lot) {
   if (!Object.keys(lot.measurements || {}).length) return "";
   const w = worst(lot);
-  return w ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>`
-    : `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">Fit: compare with a jacket you own →</button>`;
+  if (w) return `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>`;
+  // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
+  // the tape measure as the exact path.
+  const tape = `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">${usualSize() ? "Exact: measure a piece you own →" : "Or measure a piece you own →"}</button>`;
+  const ls = sizeOf(lot.size), me = usualSize();
+  if (ls < 0) return tape;
+  if (!me) return `<div class="usual"><span>Your usual size?</span>${SIZES.slice(0, 6).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>${tape}`;
+  const d = ls - SIZES.indexOf(me);
+  const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
+  return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+function sizeOf(t) { const m = String(t || "").toUpperCase().match(/\b(XXL|XL|XS|S|M|L)\b/); return m ? SIZES.indexOf(m[1]) : -1; }
+function usualSize() { try { return localStorage.getItem("la_size") || ""; } catch (_) { return ""; } }
 function mineForm(lot) {
   const mine = loadMine(), keys = Object.keys(lot.measurements || {});
   if (!keys.length) return "";
@@ -529,6 +540,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   const lot = b.closest("[data-lot]").dataset.lot;
+  if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} render(); return; }
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
   if (b.dataset.act === "want") reactTo(lot, true);
