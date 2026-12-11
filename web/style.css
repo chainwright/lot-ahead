@@ -523,3 +523,11 @@ body.tele .stage .st-tiles { display:none; }
 .reuse .row { display:flex; gap:8px; align-items:center; } .reuse .link { min-height:44px; }
 .keep { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--mut); margin:0 0 12px; min-height:44px; }
 .keep input { width:20px; height:20px; margin-top:1px; flex:none; accent-color:var(--acc); }
+/* r14 (03 ADV-03-10): white on live red passes AA at small sizes */
+:root { --live:#C8202E; }
+/* r14 (13 ADV-13-9): text links get a 44 px hit area */
+.link, .fit-add, .react .link, .ask-foot .link, #reuse-del { min-height:44px; display:inline-flex; align-items:center; }
+body.tele .end-zone .hold, #end { min-height:44px; }
+/* r14 (03 ADV-03-6): the seller's stage card shows the try-on next to the real thumb */
+.stage .st-top .thumb { position:relative; }
+.stage .st-top .thumb .tag { position:absolute; left:4px; bottom:4px; top:auto; font-size:10px; padding:1px 5px; }

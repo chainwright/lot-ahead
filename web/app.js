@@ -394,6 +394,7 @@ function react(lot) {
     ? `<div class="react done"><span>✓ On your list · ${state.viewer.handle ? `the seller says ${esc(state.viewer.handle)} on stream when it's next` : "the seller sees someone is in"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
     : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">I want this one</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
 }
+function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 async function reactTo(lot, want) {
   const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
@@ -408,7 +409,7 @@ function piece(lot) {
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
-        ? `<figure class="ai wait trying me" style="background-image:url('${meBig}')"><img class="gchip" src="${esc(small(lot.photo, 120))}" alt=""><div class="tc"><span class="tk">Putting it on you</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
+        ? `<figure class="ai wait trying me" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">Putting it on you</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`)
       : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
@@ -424,7 +425,7 @@ function piece(lot) {
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
-        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
     <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && (m.preview || coming) && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
@@ -609,7 +610,7 @@ function callout(lot) {
   let el = $("#callout");
   if (!el) { el = document.createElement("div"); el.id = "callout"; el.className = "callout"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   const h = state.viewer.handle;
-  el.innerHTML = `<b>You're next</b><span>${h ? `The seller is saying ${esc(h)} on stream now` : "The seller is calling your piece now"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
+  el.innerHTML = `<b>You're next</b><span>${h ? `The seller is about to call ${esc(h)} · listen in Whatnot` : "Your piece is next · listen in Whatnot"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
   el.style.top = Math.round(($(".bar") ? $(".bar").getBoundingClientRect().bottom : 0) + 8) + "px";   // under the header, never over it (03 r13)
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}

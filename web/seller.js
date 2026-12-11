@@ -69,7 +69,9 @@ async function load() {
   const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
     + (holders.length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.join(", "))}</p>` : "");
   $("#stage").hidden = s.ended || !cur;
-  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}</div>
+  const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
+  if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });
+  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top">${mu ? `<div class="thumb ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI</span></div>` : ""}<div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}${mu ? `<span class="tag real">Real</span>` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
