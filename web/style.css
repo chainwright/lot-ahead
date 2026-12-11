@@ -365,7 +365,7 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 .duo figure.ai { padding-bottom:133.33%; }
 .duo figure.real { padding-bottom:0; height:100%; }
 .duo figure img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
-.duo figure.real img { object-fit:contain; object-position:50% 50%; background:#16161a; }
+.duo figure.real img { object-fit:cover; object-position:50% 30%; }   /* r9 (02, 13): no letterbox, both frames the same height */
 .duo figure.ai .tag.ai { top:auto; bottom:8px; left:8px; }
 .duo figure.real .tag { top:auto; bottom:8px; left:8px; background:#fff; color:#111; }
 /* r8 (03 P1, 13 top solution): split view under the stream — one frame, the facts, one thumb */
@@ -382,3 +382,11 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 /* r8 (13 P1): "Not on me" is a real 44 px button, not an 18 px link; table counts never wrap */
 .react.done .link { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; text-decoration:none; flex:none; }
 .in-sm.want { white-space:nowrap; }
+
+/* r9 (03 P0): waiting on HER photo, garment chip top-left; the render then lands in the same frame */
+figure.ai.trying.me { background-position:50% 15%; filter:none; }
+figure.ai.trying.me::before { background:linear-gradient(180deg, rgba(14,14,16,.25), rgba(14,14,16,.85)); backdrop-filter:grayscale(.6); -webkit-backdrop-filter:grayscale(.6); }
+figure.ai.trying .gchip { position:absolute; top:8px; left:8px; width:44px; height:56px; border-radius:6px; border:2px solid #fff; object-fit:cover; z-index:1; }
+/* r9 (03, 13): measurements as one line under the pair; the full table one tap away */
+details.mx { margin:6px 0 0; } details.mx summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:13px; color:var(--mut); }
+details.mx summary::-webkit-details-marker { display:none; } details.mx summary::after { content:" ▾"; margin-left:4px; } details.mx[open] summary::after { content:" ▴"; }

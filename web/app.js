@@ -38,11 +38,14 @@ async function load() {
   if (r.ok) { state = r.body; if (state.show && state.show.ended) dropPreviews(); render(); }
 }
 
-function thumbOf(blob) {
-  return createImageBitmap(blob).then((bm) => { const c = document.createElement("canvas"), s = 64 / Math.max(bm.width, bm.height);
+function thumbOf(blob, px = 64) {
+  return createImageBitmap(blob).then((bm) => { const c = document.createElement("canvas"), s = px / Math.max(bm.width, bm.height);
     c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.7); });
 }
 try { const u = sessionStorage.getItem("la_me"); if (u) $("#me").src = u; } catch (_) {}
+// r9 (03 P0): while her preview renders, the card shows HER photo, then the render lands in the same frame.
+let meBig = "";
+try { meBig = sessionStorage.getItem("la_me_big") || ""; } catch (_) {}
 // The name is a separate, optional ask (ADV-13-7): not on the photo sheet, only after her first preview is ready.
 let nameSkipped = false;
 try { nameSkipped = localStorage.getItem("la_noname") === "1"; } catch (_) {}
@@ -81,7 +84,8 @@ async function onPhoto(file) {
     const blob = await shrink(file);
     const r = await api("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
     if (!r.ok) { say(r.body.message || "This photo didn't work.", "warn"); return; }
-    try { thumbOf(blob).then((u) => { $("#me").src = u; try { sessionStorage.setItem("la_me", u); } catch (_) {} }); } catch (_) {}   // a 64 px thumbnail, kept in this tab only
+    try { thumbOf(blob).then((u) => { $("#me").src = u; try { sessionStorage.setItem("la_me", u); } catch (_) {} }); } catch (_) {}
+    try { thumbOf(blob, 480).then((u) => { meBig = u; try { sessionStorage.setItem("la_me_big", u); } catch (_) {} render(); }); } catch (_) {}   // a 64 px thumbnail, kept in this tab only
     say("");
     await sendHearts();
   } catch (_) {
@@ -327,18 +331,20 @@ function piece(lot) {
   const ai = m && m.preview
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
-      ? `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
+      ? (meBig && !state.viewer.sample
+        ? `<figure class="ai wait trying me" style="background-image:url('${meBig}')"><img class="gchip" src="${esc(small(lot.photo, 120))}" alt=""><div class="tc"><span class="tk">Putting it on you</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
+        : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">Trying on</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`)
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div></header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
       : m && m.preview
         // r8 (02, 03, 13): try-on and the real piece side by side, same height (60/40), not a small inset
         ? `<div class="duo">${ai}<figure class="real"><img src="${esc(small(lot.photo, 480))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && m.preview && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -383,7 +389,7 @@ function render() {
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? "You were in on this one. Check your Whatnot orders." : l.opened ? "Went up while you watched." : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
+    l.mine.in ? "You were in on this one. Check your Whatnot orders." : l.opened ? (l.mine.want ? "You held this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   renderDock(cur);
@@ -499,7 +505,7 @@ $("#forget").addEventListener("click", async () => {
   const r = await api("/api/forget", { method: "POST" });
   dropPreviews();
   try { if ($("#me").src) URL.revokeObjectURL($("#me").src); } catch (_) {}
-  $("#me").removeAttribute("src"); $("#me").hidden = true; try { sessionStorage.removeItem("la_me"); } catch (_) {}
+  $("#me").removeAttribute("src"); $("#me").hidden = true; meBig = ""; try { sessionStorage.removeItem("la_me"); sessionStorage.removeItem("la_me_big"); } catch (_) {}
   say(r.body.message || "Deleted.", "ok");
   load();
 });
