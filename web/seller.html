@@ -28,6 +28,18 @@
     <div class="check-h"><b>Check the try-on of each piece</b><span id="check-sub" class="mut"></span></div>
     <div id="check-row" class="check-row"></div>
   </section>
+  <!-- r15 (02/03 r15 P0): pieces come in from the seller's phone, not from a hand-written file -->
+  <form id="add" class="add" hidden>
+    <b>Add a piece</b>
+    <label class="add-photo"><input id="add-photo" type="file" accept="image/*" capture="environment" required><span id="add-photo-t">Photo of the whole piece, laid flat or on a hanger</span></label>
+    <input id="add-title" type="text" maxlength="60" placeholder="Name, e.g. Wool car coat" required aria-label="Name">
+    <div class="add-row"><label><span>Price, $</span><input id="add-price" type="text" inputmode="decimal" maxlength="10" placeholder="48"></label>
+      <label><span>Fits like</span><select id="add-size"><option value="">—</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></label></div>
+    <div class="add-row"><label><span>Pit to pit, in</span><input id="add-pit" type="text" inputmode="decimal" placeholder="21"></label><label><span>Length, in</span><input id="add-length" type="text" inputmode="decimal" placeholder="30"></label><label><span>Sleeve, in</span><input id="add-sleeve" type="text" inputmode="decimal" placeholder="25"></label></div>
+    <button class="btn" type="submit">Add and try it on the model</button>
+    <p id="add-msg" class="add-msg" role="status"></p>
+    <small class="mut">Measured flat, in inches. Each new piece is tried on the test model once (1 try-on).</small>
+  </form>
   <section id="stage" class="stage" hidden aria-live="polite"></section>
   <div class="console-top">
     <button id="next" class="next">Next lot →</button>

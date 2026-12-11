@@ -624,6 +624,10 @@ class TestR15AddLot(unittest.TestCase):
     def test_remove_only_added_and_before_start(self):
         _, body = self.add()
         self.assertEqual(self.s.remove_lot("lot1")[0], 400)
+        from lotahead.server import ROOT
+        photo = ROOT / self.s.lots[body["lot"]]["photo"]
+        self.assertTrue(photo.is_file())
         self.assertEqual(self.s.remove_lot(body["lot"])[0], 200)
+        self.assertFalse(photo.is_file())
         self.assertNotIn(body["lot"], self.s.lots)
         self.assertNotIn(body["lot"], self.s.sched.order)

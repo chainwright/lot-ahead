@@ -218,7 +218,9 @@ async function renderCheck(rows, s) {
   const box = $("#check");
   const show = !s.current && !s.ended && rows.some((r) => r.model_preview || r.model_state);
   const waiting = rows.filter((r) => r.model_state === "queued" || r.model_state === "started").length;
-  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} still rendering on one test photo (the same person for every piece), about a minute, so you can spot a bad render before viewers do. Hide a piece if its render gets it wrong.` : "Each piece on the sample model. Hide a piece if its render gets it wrong; viewers then see the real photo only.";
+  // r15 (02/03/13): 30 words of process cut to one line
+  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} on a test model · ready in about a minute. Hide any that look wrong.` : "Each piece on a test model. Hide any that look wrong; viewers then see the real photo only.";
+  $("#add").hidden = !!(s.current || s.ended);
   box.hidden = !show;
   if (!show) return;
   const cells = await Promise.all(rows.map(async (r) => {
@@ -228,7 +230,7 @@ async function renderCheck(rows, s) {
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
     return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}<span class="tag ai">AI</span>${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
-      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}</figure>`;
+      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }));
   $("#check-row").innerHTML = cells.join("");
 }
@@ -236,6 +238,40 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-hold]");
   if (!b) return;
   await api("/api/hold", { lot: b.dataset.hold, hold: !!b.dataset.on });
+  load();
+});
+
+// r15: add a piece from the phone. The photo is shrunk here (long side 1600 px) so a phone photo fits under 4 MB.
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+}
+$("#add-photo").addEventListener("change", () => { const f = $("#add-photo").files[0]; $("#add-photo-t").textContent = f ? `✓ ${f.name}` : "Photo of the whole piece, laid flat or on a hanger"; });
+$("#add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = $("#add-photo").files[0]; if (!f) return;
+  const btn = $("#add button[type=submit]"); btn.disabled = true; btn.textContent = "Adding…";
+  const q = new URLSearchParams({ title: $("#add-title").value, price: $("#add-price").value, size: $("#add-size").value,
+    pit: $("#add-pit").value, length: $("#add-length").value, sleeve: $("#add-sleeve").value });
+  let r;
+  try { r = await fetch(`/api/lot_add?${q}`, { method: "POST", headers: { "X-Seller-Token": token || "", "Content-Type": "application/octet-stream" }, body: await shrinkPhoto(f) }); }
+  catch (_) { r = null; }
+  const body = r ? await r.json().catch(() => ({})) : {};
+  btn.disabled = false; btn.textContent = "Add and try it on the model";
+  $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : "✓ Added. Its try-on on the test model is on its way above.";
+  $("#add-msg").classList.toggle("bad", !r || !r.ok);
+  if (!r || !r.ok) return;
+  $("#add").reset(); $("#add-photo-t").textContent = "Photo of the whole piece, laid flat or on a hanger";
+  load();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-remove]"); if (!b) return;
+  if (!confirm("Remove this piece from tonight's line-up?")) return;
+  await fetch(`/api/lot_remove?lot=${encodeURIComponent(b.dataset.remove)}`, { method: "POST", headers: { "X-Seller-Token": token || "" } });
   load();
 });
 

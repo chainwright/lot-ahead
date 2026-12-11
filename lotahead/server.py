@@ -203,6 +203,10 @@ class Show:
                 return 409, {"message": "The show has started."}
             del self.lots[lid]
             self.sched.order.remove(lid)
+            try:
+                (ROOT / lot["photo"]).unlink()           # her photo of a piece she took back: not kept
+            except OSError:
+                pass
             self.garment_ids.pop(lid, None)
             for j in self.sched.jobs.values():
                 if j.lot == lid and j.state not in ("check_passed", "shown", "failed", "rejected", "dropped"):
@@ -339,7 +343,7 @@ class Show:
     def _row(self, lot):
         s = self.sched
         r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped,
-                 photo="/" + self.lots[lot]["photo"])
+                 photo="/" + self.lots[lot]["photo"], added=bool(self.lots[lot].get("added")))
         n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
         r["sample_hearted"] = n_sample
         js = [j for j in s.jobs.values() if j.lot == lot and j.state in ("check_passed", "shown") and j.viewer != SAMPLE_VIEWER]

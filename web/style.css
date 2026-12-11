@@ -592,3 +592,13 @@ details.ov[open] summary { min-height:32px; }
 /* r15 (02/03 r15 P1): the On-deck card, buttons included, fits between the header and the bottom bar */
 body.has-dock .pc.ondeck .mirror { aspect-ratio:auto; height:calc(100dvh - 330px - var(--dock-h, 120px)); min-height:240px; background:#000; }
 body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
+/* r15 Add a piece (seller, before Start) */
+.add { display:grid; gap:10px; margin:14px 0; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--s1); }
+.add > b { font-size:17px; }
+.add input, .add select { min-height:44px; width:100%; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--tx); font:inherit; font-size:16px; }
+.add-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; }
+.add-photo { display:flex; align-items:center; min-height:56px; padding:0 12px; border:1.5px dashed var(--line); border-radius:10px; color:var(--mut); font-size:14px; cursor:pointer; }
+.add-photo input { position:absolute; width:1px; height:1px; opacity:0; }
+.add-msg { margin:0; font-size:14px; color:var(--ok); min-height:1em; } .add-msg.bad { color:var(--warn); }
+.add small { font-size:13px; }
+.add-row label { display:grid; gap:4px; min-width:0; } .add-row label span { font-size:12px; color:var(--mut); }
