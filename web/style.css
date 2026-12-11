@@ -607,3 +607,6 @@ body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
 body.tele .st-drift { font-size:22px; }
 /* r15 (13 r15 ADV-13-7): "change" in the fit line had a 0-px min-height; a 44-px hit area without making the line taller */
 .fit .link { min-height:0; padding:14px 6px; margin:-14px 0 -14px 2px; }
+body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next opens a 4-s on-a-body slate; the button sat under Next at 390 */
+.add-photo .add-thumb { width:64px; height:80px; object-fit:cover; border-radius:8px; margin:8px 12px 8px 0; }
+#add-photo-t { display:flex; align-items:center; }

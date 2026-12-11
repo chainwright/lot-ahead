@@ -115,6 +115,7 @@ class Show:
         # finished preview of `base` is uploaded as the person image and `top` is rendered on it (1 credit).
         # (viewer, base, top) -> {"state": rendering|ready|failed, "tid", "url", "blob", "msg", "polled"}
         self.looks: dict[tuple, dict] = {}
+        self.look_starts = 0     # survives End show (which wipes the looks), so the recap's credit count stays true
 
     def prepare(self):
         """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
@@ -572,6 +573,7 @@ class Show:
             msg = "No try-on credits left tonight." if r.http == 402 else "The try-on service is busy. Try again in a moment."
             return 409 if r.http == 402 else 502, {"message": msg}
         with self.lock:
+            self.look_starts += 1
             self.looks[(viewer, base, top)] = {"state": "rendering", "tid": r.body["id"], "url": None, "blob": None,
                                                "msg": "", "polled": 0.0, "t0": self.clock()}
         return 200, {"ok": True, "state": "rendering"}
@@ -675,7 +677,7 @@ class Show:
     def report(self):
         with self.lock:
             rep = self.sched.report(exclude=(SAMPLE_VIEWER,))
-            rep["look_starts"] = sum(1 for x in self.looks.values() if x.get("tid"))
+            rep["look_starts"] = self.look_starts
             rep["starts"] += rep["look_starts"]          # each look is one more credit
             return rep
 

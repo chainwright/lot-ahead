@@ -136,7 +136,7 @@ async function renderRecap(rows) {
   const list = (rs, f) => `<ul>${rs.map((r) => `<li>${esc(r.title)} <span>${f(r)}</span></li>`).join("")}</ul>`;
   $("#recap").innerHTML = `<h2>Show recap</h2>
     <div class="recap-nums">
-      <div><b>${pct}</b>previews ready before the lot went up</div>
+      <div><b>${pct}</b>previews ready before the lot went up${rep.hearted_opened_n >= 3 ? ` (${rep.ready_before_open_n} of ${rep.hearted_opened_n})` : ""}</div>
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
       <div><b>${ins}</b>in on pieces that went up${ins ? `<small>${preIn === ins ? (ins === 1 ? "wanted it before the show" : "all wanted it before the show") : `${preIn} wanted before · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
     </div>
@@ -220,7 +220,7 @@ async function renderCheck(rows, s) {
   const show = !s.current && !s.ended && rows.some((r) => r.model_preview || r.model_state);
   const waiting = rows.filter((r) => r.model_state === "queued" || r.model_state === "started").length;
   // r15 (02/03/13): 30 words of process cut to one line
-  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} on a test model · ready in about a minute. Hide any that look wrong.` : "Each piece on a test model. Hide any that look wrong; viewers then see the real photo only.";
+  $("#check-sub").textContent = waiting ? `Trying ${waiting === rows.length ? `all ${waiting}` : `${waiting} of ${rows.length}`} on a test model · about a minute. Hide any that look wrong.` : "Each piece on a test model. Hide any that look wrong; viewers then see the real photo only.";
   $("#add").hidden = !!(s.current || s.ended);
   box.hidden = !show;
   if (!show) return;
@@ -251,7 +251,15 @@ async function shrinkPhoto(file) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
 }
-$("#add-photo").addEventListener("change", () => { const f = $("#add-photo").files[0]; $("#add-photo-t").textContent = f ? `✓ ${f.name}` : "Photo of the whole piece, laid flat or on a hanger"; });
+// r16 (03 r16 ADV-03-6): she sees the photo she is about to spend a try-on on, not its file name
+const ADD_T = "Photo of the whole piece, laid flat or on a hanger";
+$("#add-photo").addEventListener("change", () => {
+  const f = $("#add-photo").files[0], t = $("#add-photo-t");
+  if (t.dataset.url) { URL.revokeObjectURL(t.dataset.url); delete t.dataset.url; }
+  if (!f) { t.textContent = ADD_T; return; }
+  t.dataset.url = URL.createObjectURL(f);
+  t.innerHTML = `<img class="add-thumb" src="${t.dataset.url}" alt="The photo you picked"><span>Change photo</span>`;
+});
 $("#add").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = $("#add-photo").files[0]; if (!f) return;
@@ -266,7 +274,7 @@ $("#add").addEventListener("submit", async (e) => {
   $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : "✓ Added. Its try-on on the test model is on its way above.";
   $("#add-msg").classList.toggle("bad", !r || !r.ok);
   if (!r || !r.ok) return;
-  $("#add").reset(); $("#add-photo-t").textContent = "Photo of the whole piece, laid flat or on a hanger";
+  $("#add").reset(); $("#add-photo-t").textContent = ADD_T;
   load();
 });
 document.addEventListener("click", async (e) => {

@@ -580,6 +580,7 @@ class TestR15Look(unittest.TestCase):
         run(self.s, self.c, 60); self.s.combine("vccc", "lot1", "lot2"); run(self.s, self.c, 30)
         self.s.end()
         self.assertIsNone(self.s.look_bytes("vccc", "lot1", "lot2"))
+        self.assertEqual(self.s.report()["look_starts"], 3)              # counted after End show wiped them
 
 
 class TestR15AddLot(unittest.TestCase):

@@ -497,10 +497,10 @@ function render() {
     <div class="pick-row">${cand.map((l) => `<button class="pick-t${l.mine.pick ? " on" : pk ? " dim" : ""}" data-act="pick" data-lot="${esc(l.id)}" aria-pressed="${l.mine.pick ? "true" : "false"}">
       <span class="pick-img"><img src="${esc(pv_url(l) ? small(pv_url(l), 320) : "")}" alt="You in ${esc(l.title)}"><span class="tag ai">AI</span><img class="pick-real" src="${esc(small(l.photo, 120))}" alt=""></span>
       <b>${l.mine.pick ? "★ " : ""}Lot ${l.position}</b><small>${esc(l.title)}${l.price ? " · " + esc(l.price) : ""}</small></button>`).join("")}</div>
-    <p class="mut">${pk ? `★ Lot ${pk.position} is your first choice. ${state.viewer.handle ? `The seller says ${esc(state.viewer.handle)} for it first.` : "The seller sees someone picked it."} The others stay hearted. Tap it again to undo.` : "Tap the one you'd bid on first. The others stay hearted."}</p>`;
+    <p class="mut">${pk ? "The others stay hearted." : "Tap the one you'd bid on first. The others stay hearted."}</p>`;
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
-  $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview) || mine.some((l) => l.mine.want);
+  $("#ask-name").hidden = true;   // r16 (02 r16): the star asks for the name in place; a second ask under the cards was a duplicate
   $("#name-ok").hidden = s.ended || !v.handle || !mine.length;
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
@@ -603,13 +603,17 @@ function renderDock(cur) {
 function lookBlock(top) {
   const v = state.viewer, s = state.show;
   if (s.ended || v.sample || !top.mine || !top.mine.preview) return "";
-  const bases = state.lots.filter((l) => l.id !== top.id && l.mine && l.mine.preview && !l.skipped).sort((a, b) => a.position - b.position);
+  // r16 (02 r16 ADV-02-3): it offered a blazer over a leather bomber. A look is an outer piece over something that
+  // isn't one; titles are all we know about a piece, so the rule reads them.
+  const OUTER = /jacket|blazer|bomber|coat|shearling|parka|trench|cardigan/i;
+  if (!OUTER.test(top.title)) return "";
+  const bases = state.lots.filter((l) => l.id !== top.id && l.mine && l.mine.preview && !l.skipped && !OUTER.test(l.title)).sort((a, b) => a.position - b.position);
   if (!bases.length) return "";
   const looks = v.looks || [], used = looks.filter((x) => x.state !== "failed").length;
   const row = (b) => {
     const x = looks.find((k) => k.base === b.id && k.top === top.id);
-    if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span><figcaption>${esc(top.title)} over your ${esc(b.title.toLowerCase())}</figcaption></figure>`;
-    if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your ${esc(b.title.toLowerCase())} · about a minute</p>`;
+    if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span><figcaption>${esc(top.title)} over your Lot ${b.position} try-on</figcaption></figure>`;
+    if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your Lot ${b.position} try-on · about a minute</p>`;
     if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
     return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position} · ${esc(b.title)}</button>`;
   };
