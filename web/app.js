@@ -147,7 +147,7 @@ function leadText(lot) {
 }
 
 function mmss(sec) { sec = Math.max(0, Math.round(sec)); return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
-const RENDER_S = 60;          // live 10.12: 20-56 s per render, up to 72 s with a queue; plan near the slow end
+const RENDER_S = 50;          // same as the server (scheduler.RENDER_EST_S); live probe 10.12: 20.9-53.3 s. r9: 60 here vs 50 there showed two numbers
 const seen = new Set();       // previews already shown once: only a new arrival fades in
 function statusOf(lot) {
   const m = lot.mine;
