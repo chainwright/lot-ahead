@@ -226,3 +226,31 @@ class TestHeartAgain(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.heart("L2", "v", "p.jpg", "g.jpg")    # would only replay the failed key
         self.assertEqual(j2.state, "dropped")
+
+
+class TestKeyCoversImages(unittest.TestCase):
+    """10.12 live run: the shared model's jobs replayed last run's renders (old model photo, old garment),
+    because the Idempotency-Key was show-lot-viewer only. Same show id, new photos -> a new job."""
+
+    def test_reused_show_id_with_new_photos_starts_a_new_render(self):
+        c = Clock()
+        f = FakeClothsy(clock=c)                       # one Clothsy account across both runs
+        s1 = Scheduler(f, c, "S1", ["L1"])
+        s1.heart("L1", "sample", "model_cliff.jpg", "bomber.jpg")
+        run(s1, c, 60)
+        s2 = Scheduler(f, c, "S1", ["L1"])             # next run / next show, same id, new pieces
+        s2.heart("L1", "sample", "model_moor.jpg", "tweed.jpg")
+        run(s2, c, 60)
+        j = s2.jobs["S1-L1-sample"]
+        got = f.get(j.tryon_id).body
+        self.assertEqual((got["personId"], got["garmentId"]), ("model_moor.jpg", "tweed.jpg"))
+        self.assertEqual(len(f.starts), 2)
+
+    def test_retry_of_one_job_keeps_one_key(self):
+        c = Clock()
+        f = FakeClothsy(clock=c, script={"S1-L1-v1": [502, "ghost502", 202]})
+        s = Scheduler(f, c, "S1", ["L1"])
+        s.heart("L1", "v1", "p.jpg", "g.jpg")
+        run(s, c, 120)
+        self.assertEqual(len(set(f.wire_keys)), 1)
+        self.assertEqual(f.credits, 99)

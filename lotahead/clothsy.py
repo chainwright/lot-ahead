@@ -109,7 +109,8 @@ class FakeClothsy:
     rejected_people: set = field(default_factory=set)
     fail_render: set = field(default_factory=set)       # idem keys whose render ends "failed"
     fail_lots: set = field(default_factory=set)         # lot ids whose renders end "failed" for every viewer
-    starts: list = field(default_factory=list)           # (t, idem) of accepted starts
+    starts: list = field(default_factory=list)           # (t, show-lot-viewer) of accepted starts
+    wire_keys: list = field(default_factory=list)        # the full Idempotency-Key of each accepted start
     _jobs: dict = field(default_factory=dict)
     _by_idem: dict = field(default_factory=dict)
     _calls: dict = field(default_factory=dict)
@@ -122,6 +123,7 @@ class FakeClothsy:
         return ApiResult(201, {"id": f"img_{filename}"})
 
     def _start(self, person_id, garment_id, title, idem):
+        # like the real API: a known key returns the old job, whatever images come with it this time
         if idem in self._by_idem:                      # idempotent replay: same job, no new charge
             jid = self._by_idem[idem]
             return ApiResult(202, {"id": jid, "status": "pending"})
@@ -137,17 +139,19 @@ class FakeClothsy:
                 return ApiResult(502, {"code": "START_FAILED"})
             if code == "ghost502":                      # started on their side, but we saw a 502
                 jid = f"t_{len(self._jobs) + 1}"
-                self._jobs[jid] = {"t0": self.clock(), "idem": idem, "charged": False}
+                self._jobs[jid] = {"t0": self.clock(), "idem": heart, "garment": garment_id,
+                                   "person": person_id, "charged": False}
                 self._by_idem[idem] = jid
-                self.starts.append((self.clock(), idem))
+                self.starts.append((self.clock(), heart)); self.wire_keys.append(idem)
                 return ApiResult(502, {"code": "START_FAILED"})
             return ApiResult(code, {"code": "ERROR"})
         if self.credits <= 0:
             return ApiResult(402, {"code": "INSUFFICIENT_CREDITS"})
         jid = f"t_{len(self._jobs) + 1}"
-        self._jobs[jid] = {"t0": self.clock(), "idem": idem, "charged": False}
+        self._jobs[jid] = {"t0": self.clock(), "idem": heart, "garment": garment_id, "person": person_id,
+                           "charged": False}
         self._by_idem[idem] = jid
-        self.starts.append((self.clock(), idem))
+        self.starts.append((self.clock(), heart)); self.wire_keys.append(idem)
         return ApiResult(202, {"id": jid, "status": "pending"})
 
     def start(self, person_id, garment_id, title, idem):
@@ -168,7 +172,8 @@ class FakeClothsy:
             j["charged"] = True
             self.credits -= 1                           # 1 credit per finished try-on
         return ApiResult(200, {"id": tryon_id, "status": "success",
-                               "resultUrl": f"https://fake.local/{tryon_id}.png"})
+                               "resultUrl": f"https://fake.local/{tryon_id}.png",
+                               "garmentId": j["garment"], "personId": j["person"]})
 
     def account(self):
         return ApiResult(200, {"credits": self.credits, "scope": "fake"})

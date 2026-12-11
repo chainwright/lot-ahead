@@ -10,11 +10,13 @@ Order of work (lowest key first):
   lane 0  the current lot and the next one ("next lot first")
   lane 1  everything else, by running-order position, then by heart time
 A skipped lot drops its unstarted jobs. Retries reuse the same Idempotency-Key
-(show-lot-viewer), so a retry after RATE_LIMITED or START_FAILED never charges twice.
+(show-lot-viewer + hash of both images), so a retry after RATE_LIMITED or START_FAILED never charges twice,
+and a reused show id with new photos never replays an old render.
 Pure logic: the clock and the client are injected, so tests and the bench run in fake time.
 """
 from __future__ import annotations
 
+import hashlib
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -64,6 +66,16 @@ class Job:
     @property
     def idem(self) -> str:
         return f"{self.show}-{self.lot}-{self.viewer}"
+
+    @property
+    def wire_idem(self) -> str:
+        """The Idempotency-Key sent to Clothsy: the job key plus a hash of the two images.
+        10.12 live run: the key was show-lot-viewer only, so the shared model ("sample" viewer, same every run)
+        replayed jobs from earlier runs: the seller's check showed lot 1 in last run's black bomber on last run's
+        model photo. The same would happen to a seller who reuses a show id with new pieces. Retries of one job
+        keep the same images, so they still reuse one key and are charged once."""
+        h = hashlib.sha1(f"{self.person_img}|{self.garment_img}".encode()).hexdigest()[:10]
+        return f"{self.idem}-{h}"
 
     def mark(self, state: str, t: float, note: str = ""):
         self.state = state
@@ -190,7 +202,7 @@ class Scheduler:
     def _start(self, j: Job, now: float):
         j.attempts += 1
         self.start_times.append(now)             # every attempt counts against the window (taken before the call,
-        r = self.client.start(j.person_img, j.garment_img, f"{self.show} {j.lot}", j.idem)  # which may wait)
+        r = self.client.start(j.person_img, j.garment_img, f"{self.show} {j.lot}", j.wire_idem)  # which may wait)
         if j.state != "queued":                  # dropped (unheart / delete photo / lot passed) while the call ran
             if r.http == 202:
                 j.tryon_id = r.body.get("id")
