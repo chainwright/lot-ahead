@@ -552,7 +552,7 @@ function openCompare(lotId) {
   const hero = m && m.preview
     ? `<div class="snap" aria-label="Swipe for the real photo">${pv}${real}</div>${pager()}`
     : `${real}${pv}`;
-  $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b><button class="btn small" data-act="close">Close</button></div>
+  $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
     ${mineForm(lot)}
@@ -592,6 +592,7 @@ function callout(lot) {
   if (!el) { el = document.createElement("div"); el.id = "callout"; el.className = "callout"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   const h = state.viewer.handle;
   el.innerHTML = `<b>You're next</b><span>${h ? `The seller is saying ${esc(h)} on stream now` : "The seller is calling your piece now"} · Lot ${lot.position} · ${esc(lot.title)}</span>`;
+  el.style.top = Math.round(($(".bar") ? $(".bar").getBoundingClientRect().bottom : 0) + 8) + "px";   // under the header, never over it (03 r13)
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
   clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
