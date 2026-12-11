@@ -237,7 +237,7 @@ body.has-dock { padding-bottom:220px; }
    same-size second page one swipe away (never a small inset); a 28 px peek says there is more */
 .snap { display:flex; gap:4px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; background:var(--line); }
 .snap::-webkit-scrollbar { display:none; }
-.snap figure { flex:0 0 calc(100% - 28px); aspect-ratio:3/4; scroll-snap-align:start; margin:0; border-radius:0; }
+.snap figure { flex:0 0 100%; aspect-ratio:3/4; scroll-snap-align:start; margin:0; border-radius:0; }
 .snap figure img { width:100%; height:100%; object-fit:cover; max-height:none; }
 .compare .snap { margin:8px 0; border-radius:10px; }
 .chip-on { position:absolute; left:8px; bottom:8px; font:600 12px/1 ui-monospace, Menlo, monospace; background:rgba(0,0,0,.78); color:#fff; padding:6px 8px; border-radius:6px; }
@@ -426,3 +426,4 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
 .go-lots { display:block; width:100%; min-height:52px; margin:14px 0 6px; font-size:16px; }
 .go-lots[hidden] { display:none; }
 body.is-cold .rail-h, body.is-cold #rail { display:none; }
+/* r9 (03 P1, ADV-03-7): no 28 px brown peek; the "Try-on | Real photo" pager under every snap says there is a second page */
