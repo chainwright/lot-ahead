@@ -445,3 +445,6 @@ body.has-dock .pc.onstage .snap figure { aspect-ratio:auto; height:calc(100dvh -
 body.has-dock .pc.onstage .snap figure img { object-fit:contain; }
 body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
 .inrate { list-style:none; margin:6px 0; padding:0; display:grid; gap:4px; font-size:15px; } .inrate b { color:var(--ok); }
+/* r12: the waiting card now uses the duo frame (height 0 + padding-bottom), so pin its text to the frame's bottom */
+.duo figure.ai.wait .tc { position:absolute; left:0; right:0; bottom:6px; z-index:1; }
+.duo figure.ai.wait .gchip { z-index:1; }
