@@ -199,6 +199,12 @@ class CachedClient:
         self.job_key: dict[str, str] = {}       # live try-on id -> cache key
         self.url_key: dict[str, str] = {}       # live result URL -> cache key
         self.hits = 0
+        # r12: a cache hit is instant, so screens of the waiting states never happen in a cached capture.
+        # LA_TRYON_CACHE_DELAY=<s> replays a hit as "processing" for that long (a replay, not a measurement).
+        import os, time
+        self.delay = float(os.environ.get("LA_TRYON_CACHE_DELAY") or 0)
+        self._clock = time.monotonic
+        self.hit_at: dict[str, float] = {}
 
     def __getattr__(self, name):                # account(), anything else: straight through
         return getattr(self.inner, name)
@@ -218,6 +224,7 @@ class CachedClient:
         key = self._key(person_id, garment_id)
         if key and (self.dir / key).is_file():
             self.hits += 1
+            self.hit_at["cache:" + key] = self._clock()
             return ApiResult(202, {"id": "cache:" + key, "status": "pending"})
         r = fn(person_id, garment_id, title, idem)
         if key and r.http == 202 and isinstance(r.body, dict) and r.body.get("id"):
@@ -233,6 +240,8 @@ class CachedClient:
     def get(self, tryon_id):
         if str(tryon_id).startswith("cache:"):
             key = tryon_id[6:]
+            if self.delay and self._clock() - self.hit_at.get(tryon_id, 0) < self.delay:
+                return ApiResult(200, {"id": tryon_id, "status": "processing"})
             return ApiResult(200, {"id": tryon_id, "status": "success", "resultUrl": self.PREFIX + key})
         r = self.inner.get(tryon_id)
         if r.http == 200 and isinstance(r.body, dict) and r.body.get("status") == "success":

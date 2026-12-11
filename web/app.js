@@ -365,7 +365,8 @@ function react(lot) {
   const id = esc(lot.id);
   // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
-  if (lot.mine.want && gone) return `<div class="react done"><span>✓ You were in on this one · it has gone up. Check your Whatnot orders.</span></div>`;
+  // r12 (03 r11): when she was in, the status line above already says so; one line, not two
+  if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.

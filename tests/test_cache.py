@@ -54,3 +54,30 @@ class CacheTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCacheDelay(unittest.TestCase):
+    def test_hit_replays_processing_until_delay(self):
+        import os
+        os.environ["LA_TRYON_CACHE_DELAY"] = "20"
+        try:
+            import tempfile
+            from lotahead.clothsy import CachedClient
+            d = tempfile.mkdtemp()
+            t = [100.0]
+            class Inner:
+                def upload(self, f, blob=b"", ctype=""):
+                    from lotahead.clothsy import ApiResult
+                    return ApiResult(201, {"id": "img-" + str(len(blob))})
+                def start(self, *a):
+                    raise AssertionError("cache hit must not call the API")
+            c = CachedClient(Inner(), d)
+            c._clock = lambda: t[0]
+            p, g = c.upload("p", b"aa").body["id"], c.upload("g", b"bbb").body["id"]
+            open(os.path.join(d, c._key(p, g)), "wb").write(b"img")
+            tid = c.start(p, g, "x", "k").body["id"]
+            self.assertEqual(c.get(tid).body["status"], "processing")
+            t[0] += 21
+            self.assertEqual(c.get(tid).body["status"], "success")
+        finally:
+            os.environ.pop("LA_TRYON_CACHE_DELAY", None)
