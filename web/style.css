@@ -15,7 +15,7 @@ figure { margin:0; position:relative; overflow:hidden; }
 .bar { position:sticky; top:0; z-index:12; display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
 .brand { font-weight:800; font-size:17px; letter-spacing:-.2px; } .brand b { color:var(--acc); }
 .host { font-size:13px; color:var(--mut); }
-.live { display:inline-flex; align-items:center; gap:6px; background:var(--live); color:#fff; font-weight:700; font-size:13px; padding:6px 11px; border-radius:99px; }
+.live { display:inline-flex; align-items:center; white-space:nowrap; flex-shrink:0; gap:6px; background:var(--live); color:#fff; font-weight:700; font-size:13px; padding:6px 11px; border-radius:99px; }
 .live i { width:7px; height:7px; border-radius:50%; background:#fff; }
 .live.sm { font-size:12px; padding:4px 9px; }
 
