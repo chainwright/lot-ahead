@@ -148,7 +148,8 @@ const seen = new Set();       // previews already shown once: only a new arrival
 function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
-  if (m.in) return { cls: "isin", text: "You're in. Now bid in Whatnot." };
+  const sh = state.show, gone = lot.skipped || lot.opened && (sh.ended || lot.id !== sh.current);
+  if (m.in) return { cls: "isin", text: gone ? "You were in on this one." : "You're in. Now bid in Whatnot." };  // r9: not "now bid" after it went
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") {
     const r = lot.ready_eta_s, up = lot.eta_s;
@@ -305,6 +306,10 @@ document.addEventListener("scroll", (e) => {
 // After seeing it on herself: keep the piece or let it go. The seller's line-up counts these.
 function react(lot) {
   const id = esc(lot.id);
+  // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
+  const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
+  if (lot.mine.want && gone) return `<div class="react done"><span>✓ You held this one · it has gone up.</span></div>`;
+  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ Held for you · it's on now. Bid in Whatnot.</span></div>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
     ? `<div class="react done"><span>✓ Held for you · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
