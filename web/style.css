@@ -605,3 +605,5 @@ body.has-dock .pc.ondeck .mirror figure.ai img { object-fit:contain; }
 /* r15 (13 ADV-13-2) drift guard: one amber line when a lot has been up 90 s */
 .st-drift { margin:6px 0; padding:8px 10px; border-radius:10px; border:1px solid var(--warn); color:var(--warn); font-weight:600; font-size:15px; }
 body.tele .st-drift { font-size:22px; }
+/* r15 (13 r15 ADV-13-7): "change" in the fit line had a 0-px min-height; a 44-px hit area without making the line taller */
+.fit .link { min-height:0; padding:14px 6px; margin:-14px 0 -14px 2px; }
