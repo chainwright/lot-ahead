@@ -171,6 +171,9 @@ class FakeClothsy:
         if not j["charged"]:
             j["charged"] = True
             self.credits -= 1                           # 1 credit per finished try-on
+            if os.environ.get("LA_COUNT_TRYONS"):       # 11.12: how many credits a capture run really costs
+                with open(os.environ["LA_COUNT_TRYONS"], "a") as f:
+                    f.write(f"{j['person']} {j['garment']} {j['idem']}\n")
         return ApiResult(200, {"id": tryon_id, "status": "success",
                                "resultUrl": f"https://fake.local/{tryon_id}.png",
                                "garmentId": j["garment"], "personId": j["person"]})
