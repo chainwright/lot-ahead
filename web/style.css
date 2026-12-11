@@ -536,3 +536,11 @@ body.tele .end-zone .hold, #end { min-height:44px; }
 body.tele .stage .st-top .thumb.ai { display:none; }
 body.tele .stage .st-top .thumb .tag { display:none; }
 .stage .st-top > div:last-child { min-width:0; overflow-wrap:anywhere; }
+/* r15: OBS hint folded; phone sellers see only Copy viewer link */
+details.ov summary { cursor:pointer; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; }
+details.ov[open] summary { min-height:32px; }
+/* r15 (03 r14 ADV-03-3): split view keeps the piece's name, one line, ellipsis allowed */
+@media (max-height:480px) {
+  body.has-dock .dock-strip .dock-txt b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .dock-txt { min-width:0; }
+}

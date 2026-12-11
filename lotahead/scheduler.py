@@ -347,6 +347,7 @@ class Scheduler:
                      if j.t("ready") is not None and j.viewer not in exclude)
         return {"rows": rows,
                 "ready_before_open_share": (ready_opened / hearted_opened) if hearted_opened else None,
+                "ready_before_open_n": ready_opened, "hearted_opened_n": hearted_opened,   # r15: "2 of 2" below 3, no % on tiny n
                 "heart_to_ready_median_s": lat[len(lat) // 2] if lat else None,
                 "heart_to_ready_max_s": lat[-1] if lat else None,
                 "starts": len([j for j in self.jobs.values() if j.tryon_id]),

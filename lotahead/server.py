@@ -248,7 +248,8 @@ class Show:
             rep = s.report(exclude=(SAMPLE_VIEWER,))
             return {"show": {"id": self.id, "title": self.title, "current": s.current_lot, "ended": self.ended,
                              "demo": self.demo, "stopped": s.stop_reason,
-                             "ready_in_time": rep["ready_before_open_share"]},
+                             "ready_in_time": rep["ready_before_open_share"],
+                             "ready_in_time_n": [rep["ready_before_open_n"], rep["hearted_opened_n"]]},
                     "rows": [self._row(l) for l in s.order]}
 
     def _row(self, lot):

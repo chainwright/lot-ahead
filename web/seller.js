@@ -36,7 +36,7 @@ async function load() {
   const upNext = s.current ? after[ci + 1] : after[0];
   const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
-  const rit = s.ready_in_time == null ? "" : ` · ready on time ${Math.round(s.ready_in_time * 100)}%`;
+  const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
   document.body.classList.toggle("pre-show", !s.current && !s.ended);
   $("#live").hidden = !s.current || s.ended;
@@ -123,7 +123,7 @@ async function renderRecap(rows) {
   const upRows = rows.filter((r) => r.ready_before_open != null);
   const ins = upRows.reduce((a, r) => a + r.in.length, 0);
   const preIn = upRows.reduce((a, r) => a + (r.in_wanted || 0), 0);
-  const pct = rep.ready_before_open_share == null ? "—" : `${Math.round(rep.ready_before_open_share * 100)}%`;
+  const pct = rep.ready_before_open_share == null ? "—" : share(rep.ready_before_open_share, [rep.ready_before_open_n, rep.hearted_opened_n]);
   const best = [...opened].sort((a, b) => b.in.length - a.in.length || b.hearted - a.hearted)[0];
   const relist = rows.filter((r) => r.ready_before_open == null && (r.hearted + (r.sample_hearted || 0)) > 0);
   const cold = opened.filter((r) => r.hearted > 0 && !r.in.length);
@@ -143,7 +143,8 @@ async function renderRecap(rows) {
   recapDone = true;
 }
 
-$("#ov-link").textContent = location.origin + "/overlay";
+// r15 (02/03 r14 ADV-4): never print a loopback address to a seller
+$("#ov-link").textContent = /^(localhost|127\.|\[?::1)/.test(location.hostname) ? "your page's address + /overlay (shows once the page is online)" : location.origin + "/overlay";
 $("#copy").addEventListener("click", async () => {
   const link = location.origin + "/";
   try { await navigator.clipboard.writeText(link); $("#copy").textContent = "Copied"; }
@@ -255,3 +256,6 @@ async function showBody(row, ms) {
   document.body.appendChild(o);
   o._t = setTimeout(() => o.remove(), ms);
 }
+
+// r15 (03 r14 ADV-03-10): a percent only from 3 up, as the "Did seeing it help?" lines already do; below that "2 of 2"
+function share(x, n) { return n && n[1] != null && n[1] < 3 ? `${n[0]} of ${n[1]}` : `${Math.round(x * 100)}%`; }
