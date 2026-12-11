@@ -256,6 +256,10 @@ class Show:
         r["ready_names"] = sorted(self.handles[j.viewer] for j in js if j.viewer in self.handles)
         ready_v = {j.viewer for j in js}
         r["in_with_preview"] = sum(1 for v in r["in"] if v in ready_v)
+        # r12 (02 ADV-02-2): denominators, so the seller sees whether seeing it on yourself moves people.
+        # Hearted viewers only: the app never knows who just watched the stream.
+        r["saw_preview"] = len(ready_v)
+        r["no_preview"] = max(0, r["hearted"] - len(ready_v))
         r["in_model"] = len(self.sample_in.get(lot, set()))
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
         mj = s.jobs.get(f"{self.id}-{lot}-{SAMPLE_VIEWER}")

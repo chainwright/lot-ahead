@@ -149,6 +149,19 @@ class TestShow(unittest.TestCase):
         mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]["mine"]
         self.assertTrue(mine["in"] and mine["preview"])
 
+    def test_in_rate_counts_who_saw_it_on_themselves(self):
+        # r12: the seller's numbers split "in" by whether the viewer had seen her own preview
+        c, f, s = make_show()
+        for v in ("vaaa", "vbbb"):
+            s.set_photo(v, JPEG); s.heart(v, "lot1")
+        run(s, c, 60)                                             # both previews ready
+        s.set_photo("vccc", JPEG); s.heart("vccc", "lot1")        # hearted late: no preview yet
+        s.next_lot()
+        s.tap_in("vaaa", "lot1"); s.tap_in("vccc", "lot1")
+        row = s.console()["rows"][0]
+        self.assertEqual((row["saw_preview"], row["in_with_preview"]), (2, 1))
+        self.assertEqual(row["no_preview"], 1)
+
     def test_lead_time_and_ready_in_time(self):
         c, f, s = make_show()
         s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")

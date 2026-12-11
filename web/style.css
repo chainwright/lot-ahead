@@ -444,3 +444,4 @@ body.is-cold .rail-h, body.is-cold #rail { display:none; }
 body.has-dock .pc.onstage .snap figure { aspect-ratio:auto; height:calc(100dvh - 140px - var(--dock-h, 220px)); min-height:260px; background:#000; }
 body.has-dock .pc.onstage .snap figure img { object-fit:contain; }
 body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
+.inrate { list-style:none; margin:6px 0; padding:0; display:grid; gap:4px; font-size:15px; } .inrate b { color:var(--ok); }

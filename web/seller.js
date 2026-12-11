@@ -74,7 +74,7 @@ async function load() {
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
-    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.want ? ` · ${wants(cur.want)}` : ""}${rit}</p>`;
+    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${cur.saw_preview && cur.in_with_preview ? ` · ${cur.in_with_preview} of ${cur.saw_preview} who saw it on themselves are in` : ""}${cur.want ? ` · ${wants(cur.want)}` : ""}${rit}</p>`;
   lastRows = c.rows; renderCheck(c.rows, s);
   if (s.current !== lastLot) { if (lastLot !== undefined) scrollTo(0, 0); lastLot = s.current; }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
@@ -89,6 +89,21 @@ async function load() {
 }
 
 // After End show: what the seller takes away (what sold itself, what to bring back next time).
+// r12 (02 ADV-02-2): the try-on's effect as a number the seller can act on: of the people who saw a piece
+// on themselves, how many went in, next to those who hearted it with no preview of their own.
+function inRate(rows, ins) {
+  const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const sawIn = sum("in_with_preview"), saw = sum("saw_preview"), modelIn = sum("in_model"), model = sum("sample_hearted");
+  const noIn = Math.max(0, ins - sawIn - modelIn), no = sum("no_preview");
+  const part = (a, b, what) => b ? `<li><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : "";
+  return `<h3>Did seeing it on themselves help?</h3><ul class="inrate">${part(sawIn, saw, "who saw it on themselves went in")}${part(modelIn, model, "who saw it on the model went in")}${part(noIn, no, "who hearted it without a preview went in")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
+}
+// r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"
+function strongest(opened, best) {
+  const tied = opened.filter((r) => r.in.length === best.in.length && r.hearted === best.hearted);
+  if (tied.length > 1) return `<p><b>Tied:</b> ${tied.map((r) => esc(r.title)).join(" and ")} (${best.hearted} hearted, ${best.in.length} in each).</p>`;
+  return `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>`;
+}
 let recapDone = false;
 async function renderRecap(rows) {
   if (recapDone) return;
@@ -107,8 +122,8 @@ async function renderRecap(rows) {
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
       <div><b>${ins}</b>"I'm in" ${ins === 1 ? "tap" : "taps"}</div>
     </div>
-    ${ins ? `<p><b>Who tapped in:</b> ${rows.reduce((a, r) => a + (r.in_with_preview || 0), 0)} had seen it on themselves, ${rows.reduce((a, r) => a + (r.in_model || 0), 0)} on the model, ${ins - rows.reduce((a, r) => a + (r.in_with_preview || 0) + (r.in_model || 0), 0)} with no preview.</p>` : ""}
-    ${best && (best.in.length || best.hearted) ? `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>` : ""}
+    ${ins ? inRate(rows, ins) : ""}
+    ${best && (best.in.length || best.hearted) ? strongest(opened, best) : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
     ${cold.length ? `<h3>Hearted, nobody in</h3><p class="mut">People liked these on themselves but didn't commit. Worth a second look at price or fit notes.</p>${list(cold, (r) => `${r.hearted} hearted`)}` : ""}
     <p class="mut">${rep.starts || 0} try-on credits used${rep.shared_starts ? `, ${rep.shared_starts} of them for the shared model previews` : ""}. Viewer photos are deleted here; the try-on service deletes its copies within 35 days.</p>`;
