@@ -180,3 +180,77 @@ class FakeClothsy:
 
     def account(self):
         return ApiResult(200, {"credits": self.credits, "scope": "fake"})
+
+
+class CachedClient:
+    """Wraps a client and keeps finished try-ons on disk, keyed by the image bytes (person, garment).
+
+    11.12: a capture run costs 8 credits (5 sample-model previews + 3 hearts) and the hackathon key had 2 left.
+    The same model photo on the same garment gives the same preview, so the second run should cost nothing.
+    Opt-in (LA_TRYON_CACHE=<dir>); only the server's preview download writes into the cache."""
+
+    PREFIX = "https://tryon-cache.local/"
+
+    def __init__(self, inner, folder):
+        from pathlib import Path
+        self.inner, self.dir = inner, Path(folder)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.img_hash: dict[str, str] = {}      # uploaded image id -> sha256 of its bytes
+        self.job_key: dict[str, str] = {}       # live try-on id -> cache key
+        self.url_key: dict[str, str] = {}       # live result URL -> cache key
+        self.hits = 0
+
+    def __getattr__(self, name):                # account(), anything else: straight through
+        return getattr(self.inner, name)
+
+    def upload(self, filename, blob=b"", ctype="image/jpeg"):
+        import hashlib
+        r = self.inner.upload(filename, blob, ctype)
+        if r.http == 201 and isinstance(r.body, dict) and r.body.get("id"):
+            self.img_hash[r.body["id"]] = hashlib.sha256(blob).hexdigest()[:24]
+        return r
+
+    def _key(self, person_id, garment_id):
+        p, g = self.img_hash.get(person_id), self.img_hash.get(garment_id)
+        return f"{p}_{g}" if p and g else None
+
+    def _start(self, fn, person_id, garment_id, title, idem):
+        key = self._key(person_id, garment_id)
+        if key and (self.dir / key).is_file():
+            self.hits += 1
+            return ApiResult(202, {"id": "cache:" + key, "status": "pending"})
+        r = fn(person_id, garment_id, title, idem)
+        if key and r.http == 202 and isinstance(r.body, dict) and r.body.get("id"):
+            self.job_key[r.body["id"]] = key
+        return r
+
+    def start(self, person_id, garment_id, title, idem):
+        return self._start(self.inner.start, person_id, garment_id, title, idem)
+
+    def start_sync(self, person_id, garment_id, title, idem):
+        return self._start(self.inner.start_sync, person_id, garment_id, title, idem)
+
+    def get(self, tryon_id):
+        if str(tryon_id).startswith("cache:"):
+            key = tryon_id[6:]
+            return ApiResult(200, {"id": tryon_id, "status": "success", "resultUrl": self.PREFIX + key})
+        r = self.inner.get(tryon_id)
+        if r.http == 200 and isinstance(r.body, dict) and r.body.get("status") == "success":
+            key = self.job_key.get(tryon_id)
+            if key and r.body.get("resultUrl"):
+                self.url_key[r.body["resultUrl"]] = key
+        return r
+
+    def cached_preview(self, url):
+        if not str(url).startswith(self.PREFIX):
+            return None
+        key = url[len(self.PREFIX):]
+        if not re.fullmatch(r"[0-9a-f]{24}_[0-9a-f]{24}", key):
+            return None
+        f = self.dir / key
+        return f.read_bytes() if f.is_file() else None
+
+    def remember_preview(self, url, blob):
+        key = self.url_key.get(url)
+        if key and blob:
+            (self.dir / key).write_bytes(blob)

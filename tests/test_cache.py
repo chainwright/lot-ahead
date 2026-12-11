@@ -1,0 +1,56 @@
+"""CachedClient: a finished try-on is reused for the same (person bytes, garment bytes); no second charge."""
+import tempfile, unittest
+from lotahead.clothsy import CachedClient, FakeClothsy
+
+
+class CacheTest(unittest.TestCase):
+    def setUp(self):
+        self.t = [0.0]
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_once(self, c, person=b"model", garment=b"coat", idem="show-lot1-sample-0001"):
+        p = c.upload("p.jpg", person).body["id"]
+        g = c.upload("g.jpg", garment).body["id"]
+        r = c.start(p, g, "t", idem)
+        self.assertEqual(r.http, 202)
+        self.t[0] += 30
+        res = c.get(r.body["id"])
+        self.assertEqual(res.body["status"], "success")
+        return res.body["resultUrl"]
+
+    def test_second_run_is_free_and_served_from_disk(self):
+        f1 = FakeClothsy(clock=lambda: self.t[0], credits=10)
+        c1 = CachedClient(f1, self.tmp.name)
+        url = self.run_once(c1)
+        self.assertEqual(f1.credits, 9)
+        self.assertIsNone(c1.cached_preview(url))          # real URL: the server downloads it
+        c1.remember_preview(url, b"\x89PNG preview")
+        # a new server, new upload ids, same bytes
+        f2 = FakeClothsy(clock=lambda: self.t[0], credits=10)
+        c2 = CachedClient(f2, self.tmp.name)
+        url2 = self.run_once(c2, idem="show-lot1-sample-0002")
+        self.assertEqual(f2.credits, 10)                    # no charge
+        self.assertEqual(c2.hits, 1)
+        self.assertEqual(c2.cached_preview(url2), b"\x89PNG preview")
+
+    def test_other_bytes_miss(self):
+        f1 = FakeClothsy(clock=lambda: self.t[0], credits=10)
+        c1 = CachedClient(f1, self.tmp.name)
+        url = self.run_once(c1)
+        c1.remember_preview(url, b"x")
+        f2 = FakeClothsy(clock=lambda: self.t[0], credits=10)
+        c2 = CachedClient(f2, self.tmp.name)
+        self.run_once(c2, person=b"another viewer", idem="show-lot1-v2-0001")
+        self.assertEqual(f2.credits, 9)
+        self.assertEqual(c2.hits, 0)
+
+    def test_cache_url_cannot_escape_folder(self):
+        c = CachedClient(FakeClothsy(clock=lambda: 0), self.tmp.name)
+        self.assertIsNone(c.cached_preview(CachedClient.PREFIX + "../../etc/passwd"))
+
+
+if __name__ == "__main__":
+    unittest.main()

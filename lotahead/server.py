@@ -38,7 +38,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .clothsy import ClothsyClient, FakeClothsy
+from .clothsy import CachedClient, ClothsyClient, FakeClothsy
 from .scheduler import ERROR_TEXT, Scheduler
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -308,6 +308,14 @@ class Show:
 
     def _fetch_preview(self, key, url):
         """Download one finished preview (https only, size and type capped) and keep it in memory."""
+        disk = getattr(self.client, "cached_preview", lambda u: None)(url)   # LA_TRYON_CACHE: no download, no credit
+        if disk:
+            got = (disk, sniff(disk) or "image/png")
+            with self.lock:
+                j = self.sched.jobs.get(key)
+                if not self.ended and j is not None and j.result_url == url:
+                    self.preview_cache[key] = got
+            return got
         if urllib.parse.urlsplit(url).scheme != "https":
             return None
         try:
@@ -319,6 +327,7 @@ class Show:
         if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
             return None
         got = (blob, sniff(blob) or ctype)
+        getattr(self.client, "remember_preview", lambda u, b: None)(url, blob)
         with self.lock:
             j = self.sched.jobs.get(key)
             if not self.ended and j is not None and j.result_url == url:
@@ -664,6 +673,8 @@ def main():
     seller_token = os.environ.get("SELLER_TOKEN") or secrets.token_urlsafe(12)
     if key:
         client, demo = ClothsyClient(key), False
+        if os.environ.get("LA_TRYON_CACHE"):      # 11.12: same photo + same garment -> reuse the finished try-on
+            client = CachedClient(client, os.environ["LA_TRYON_CACHE"])
     else:
         client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100), True
         # demo only: make these lots' renders fail, to show the failure state (LA_DEMO_FAIL_LOTS=lot3,lot5)
