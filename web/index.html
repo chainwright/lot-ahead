@@ -55,6 +55,12 @@
   </ul>
   <div class="row"><label class="pill acc">Use my photo (I'm 18+)<input id="file" type="file" accept="image/jpeg,image/png" hidden></label>
   <button id="sample" class="pill ghost">See it on a model</button></div>
+  <div id="photo-check" class="pcheck" hidden aria-live="polite">
+    <img id="pc-img" alt="Your photo">
+    <div><b>This photo may give a poor preview</b><ul id="pc-why"></ul>
+    <div class="row"><label class="pill acc">Take another<input id="file2" type="file" accept="image/jpeg,image/png" hidden></label><button id="pc-use" class="pill ghost">Use it anyway</button></div>
+    <small>Nothing is sent and no preview is made until you choose.</small></div>
+  </div>
 </section>
 
 <p id="notice" class="notice" hidden></p>

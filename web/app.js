@@ -76,8 +76,35 @@ async function sendHearts() {
   await load();
 }
 
+// r9 (13 P1, ADV-13-7): check the photo in the browser before anything is sent. Winners "refuse to judge poor photos".
+// Only what pixels can tell honestly: sideways (no room for a jacket's length), small, dark.
+async function photoProblems(file) {
+  const img = await createImageBitmap(file);
+  const out = [];
+  if (img.width > img.height * 1.05) out.push("It's sideways, so we can't see where a jacket would end. Hold the phone upright, head to mid-thigh.");
+  if (Math.min(img.width, img.height) < 480) out.push("It's small, so the fabric will look soft. Use the camera's full size.");
+  const c = document.createElement("canvas"); c.width = 48; c.height = 64;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, 48, 64);
+  const d = g.getImageData(0, 0, 48, 64).data; let y = 0;
+  for (let i = 0; i < d.length; i += 4) y += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  if (y / (d.length / 4) < 45) out.push("It's dark, so colours will be guessed. Face a window or a lamp.");
+  return out;
+}
+let pendingPhoto = null;
+async function pickPhoto(file) {
+  if (!file || busy) return;
+  let why = [];
+  try { why = await photoProblems(file); } catch (_) { return onPhoto(file); }   // unreadable: onPhoto says so
+  if (!why.length) { $("#photo-check").hidden = true; return onPhoto(file); }
+  pendingPhoto = file;
+  $("#pc-why").innerHTML = why.map((w) => `<li>${esc(w)}</li>`).join("");
+  $("#pc-img").src = URL.createObjectURL(file);
+  $("#photo-check").hidden = false;
+  $("#photo-check").scrollIntoView({ block: "nearest" });
+}
 async function onPhoto(file) {
   if (!file || busy) return;
+  $("#photo-check").hidden = true;
   busy = true;
   say("Checking your photo…");
   try {
@@ -502,7 +529,9 @@ document.addEventListener("input", (e) => {
   const lot = state.lots.find((l) => l.id === f.closest("#compare").dataset.lot);
   if (lot) $("#cmp-mt").innerHTML = measTable(lot);
 });
-$("#file").addEventListener("change", (e) => onPhoto(e.target.files[0]));
+$("#file").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.target.value = ""; });
+$("#file2").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.target.value = ""; });
+$("#pc-use").addEventListener("click", () => { const f = pendingPhoto; pendingPhoto = null; onPhoto(f); });
 $("#sample").addEventListener("click", onSample);
 $("#forget").addEventListener("click", async () => {
   const smp = state && state.viewer && state.viewer.sample;

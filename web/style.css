@@ -413,3 +413,11 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
   body.has-dock .dock-strip .dock-head { display:block; font-size:13px; }
   .dock-strip .dock-pics figure.real img { object-fit:cover; object-position:50% 30%; }
 }
+
+/* r9 (13 P1): photo check before upload */
+.pcheck { display:flex; gap:12px; margin-top:14px; padding:12px; border:1px solid var(--warn); border-radius:14px; background:var(--s1); text-align:left; }
+.pcheck > img { width:72px; height:96px; object-fit:cover; border-radius:8px; flex:none; }
+.pcheck ul { margin:6px 0 10px; padding-left:18px; font-size:14px; line-height:1.35; }
+.pcheck small { display:block; margin-top:8px; font-size:12px; color:var(--mut); }
+.pcheck .row { display:flex; gap:8px; flex-wrap:wrap; }
+#photo-step:has(.pcheck:not([hidden])) > .row { display:none; }   /* one primary at a time: the check replaces the first choice */
