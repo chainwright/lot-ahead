@@ -279,8 +279,20 @@ function worst(lot) {
     if (!best || d > best.d) best = { k, v, d };
   }
   if (!best) return null;
+  if (best.d <= 0.5) return { ok: true, text: "Fits like your own piece" };
+  // r9 (02 P0): say where it lands on her, from her own piece (we know no body shape, so no "mid-hip")
+  const signed = num(best.v) - num(mine[best.k]), n = Math.round(best.d * 10) / 10;
+  const unit = (String(best.v).match(/[a-z]+/i) || ["in"])[0], q = `${n} ${unit}`;
+  const lands = {
+    "length": signed > 0 ? `Hem lands ${q} lower than yours` : `Hem lands ${q} higher than yours`,
+    "sleeve": signed > 0 ? `Cuffs land ${q} past yours` : `Cuffs land ${q} short of yours`,
+    "shoulder": signed > 0 ? `Shoulders sit ${q} wider than yours` : `Shoulders sit ${q} narrower than yours`,
+  }[best.k] || (["pit to pit", "chest", "bust"].includes(best.k)
+    ? (signed > 0 ? `${q} roomier across the chest than yours` : `${q} tighter across the chest than yours`)
+    : "");
+  if (lands) return { ok: false, text: lands };
   const t = vsMine(best.k, best.v).replace(/<[^>]+>/g, "");
-  return { ok: best.d <= 0.5, text: best.d <= 0.5 ? "Fits like your own piece" : `${t.charAt(0).toUpperCase()}${t.slice(1)}${best.k === "pit to pit" ? " (chest)" : ""}` };
+  return { ok: false, text: `${t.charAt(0).toUpperCase()}${t.slice(1)}` };
 }
 function fitLine(lot) {
   if (!Object.keys(lot.measurements || {}).length) return "";
