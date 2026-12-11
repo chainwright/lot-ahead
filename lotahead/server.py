@@ -21,6 +21,7 @@ API (seller, header X-Seller-Token):
   POST /api/next | /api/skip {"lot"} | /api/reorder {"order": [...]} | /api/end
   GET  /api/report                   after-show sheet (the measurement table)
   GET  /api/model_preview?lot=id     the shared model's preview of a lot (seller's check before Start)
+  GET  /api/stage | /api/stage_image  the lot on stage and its shared-model try-on, for /overlay (stream overlay)
   GET  /api/showcase                 the first checked shared-model preview, for the viewer's cold screen
   POST /api/hold {"lot", "hold"}     hold a lot's previews (render missed the garment) or release it
 """
@@ -585,6 +586,20 @@ def make_handler(show: Show, seller_token: str):
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
+            if path in ("/api/stage", "/api/stage_image"):
+                # r14 (13 ADV-13-3): a stream overlay (OBS browser source) shows the lot on stage on a body, hands-free.
+                # Public on purpose: it is what every stream viewer sees anyway. Held lots are never shown.
+                with show.lock:
+                    cur = show.sched.current_lot if not show.ended else None
+                    meta = show.lots.get(cur) if cur else None
+                got = show.seller_preview(cur) if cur and cur not in show.held_lots else None
+                if path == "/api/stage":
+                    return self._send(200, {"lot": cur if got else None, "title": (meta or {}).get("title"),
+                                            "photo": "/" + meta["photo"] if meta else None,
+                                            "measurements": (meta or {}).get("measurements"), "size": (meta or {}).get("size")})
+                if not got:
+                    return self._send(404, {"message": "Not found."})
+                return self._send(200, body=got[0], ctype=got[1])
             if path == "/api/showcase":
                 lid = show.showcase_lot()
                 got = show.seller_preview(lid) if lid else None
@@ -684,6 +699,8 @@ def make_handler(show: Show, seller_token: str):
                 path = "/index.html"
             elif path == "/seller":
                 path = "/seller.html"
+            elif path == "/overlay":
+                path = "/overlay.html"
             base = (ROOT / "shows") if path.startswith("/shows/") else WEB
             rel = path[len("/shows/"):] if base != WEB else path.lstrip("/")
             target = (base / rel).resolve()

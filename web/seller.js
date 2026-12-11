@@ -141,6 +141,7 @@ async function renderRecap(rows) {
   recapDone = true;
 }
 
+$("#ov-link").textContent = location.origin + "/overlay";
 $("#copy").addEventListener("click", async () => {
   const link = location.origin + "/";
   try { await navigator.clipboard.writeText(link); $("#copy").textContent = "Copied"; }
