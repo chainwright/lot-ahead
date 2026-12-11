@@ -184,7 +184,7 @@ async function renderCheck(rows, s) {
   const box = $("#check");
   const show = !s.current && !s.ended && rows.some((r) => r.model_preview || r.model_state);
   const waiting = rows.filter((r) => r.model_state === "queued" || r.model_state === "started").length;
-  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} still rendering on the sample model (one test photo for every piece), about a minute. Hide a piece if its render gets it wrong.` : "Each piece on the sample model. Hide a piece if its render gets it wrong; viewers then see the real photo only.";
+  $("#check-sub").textContent = waiting ? `${waiting} of ${rows.length} still rendering on one test photo (the same person for every piece), about a minute, so you can spot a bad render before viewers do. Hide a piece if its render gets it wrong.` : "Each piece on the sample model. Hide a piece if its render gets it wrong; viewers then see the real photo only.";
   box.hidden = !show;
   if (!show) return;
   const cells = await Promise.all(rows.map(async (r) => {
@@ -215,7 +215,7 @@ document.addEventListener("click", async (e) => {
     const row = (lastRows || []).find((r) => r.lot === b.dataset.lot), u = await modelUrl(b.dataset.lot);
     if (!u || !row) return;
     const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
-    o.innerHTML = `<img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
+    o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
       <figure class="bv-real"><img src="${esc(small(row.photo, 400))}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
       <p class="bv-t">${esc(row.title)}<small>Tap to close</small></p>`;
     document.body.appendChild(o);

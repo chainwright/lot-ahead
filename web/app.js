@@ -303,12 +303,15 @@ function fitLine(lot) {
   const tape = `<button class="link fit-add" data-act="fit" data-lot="${esc(lot.id)}">${usualSize() ? "Exact: measure a piece you own →" : "Or measure a piece you own →"}</button>`;
   const ls = sizeOf(lot.size), me = usualSize();
   if (ls < 0) return tape;
-  if (!me) return `<div class="usual"><span>Your usual size?</span>${SIZES.slice(0, 6).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>${tape}`;
+  // r10 (02 ADV-02-3, 03 ADV-03-5): ask once, on the first piece that has a size; the others wait for the answer
+  if (!me && lot.id !== firstSizedId()) return tape;
+  if (!me) return `<div class="usual"><span>Your usual jacket size?</span>${SIZES.slice(0, 6).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>${tape}`;
   const d = ls - SIZES.indexOf(me);
   const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+function firstSizedId() { const l = state.lots.find((x) => !x.skipped && x.mine && x.mine.preview && sizeOf(x.size) >= 0); return l ? l.id : null; }
 function sizeOf(t) { const m = String(t || "").toUpperCase().match(/\b(XXL|XL|XS|S|M|L)\b/); return m ? SIZES.indexOf(m[1]) : -1; }
 function usualSize() { try { return localStorage.getItem("la_size") || ""; } catch (_) { return ""; } }
 function mineForm(lot) {
@@ -362,12 +365,12 @@ function react(lot) {
   const id = esc(lot.id);
   // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
-  if (lot.mine.want && gone) return `<div class="react done"><span>✓ You held this one · it has gone up.</span></div>`;
-  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're in: you held this one. Bid in Whatnot.</span></div>`;
+  if (lot.mine.want && gone) return `<div class="react done"><span>✓ You were in on this one · it has gone up. Check your Whatnot orders.</span></div>`;
+  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
-    ? `<div class="react done"><span>✓ Held for you · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
-    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">Hold it for me</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
+    ? `<div class="react done"><span>✓ On your list · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
+    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">I want this one</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
 }
 async function reactTo(lot, want) {
   const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
@@ -419,7 +422,7 @@ function render() {
   const nx = cur && !s.ended ? nextMine(cur) : null;
   const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now: previews are made before each piece goes up. During the show, stay in Whatnot. The seller calls your name one lot ahead.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "Show starts soon. Heart up to 3 now: previews are made before each piece goes up. During the show, stay in Whatnot. Add your Whatnot name and the seller will call you right before your piece.";
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -446,7 +449,7 @@ function render() {
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? "You were in on this one. Check your Whatnot orders." : l.opened ? (l.mine.want ? "You held this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
+    l.mine.in ? "You were in on this one. Check your Whatnot orders." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   renderDock(cur);
@@ -484,6 +487,7 @@ function renderDock(cur) {
     if (!nx) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
     dock.innerHTML = `<div class="dock-next"><span>Lot ${cur.position} is on · not one of yours</span><button class="in big" disabled>Your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}</button></div>`;
     dock.hidden = false; document.body.classList.add("has-dock");
+    requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
     return;
   }
   const pv = m.preview
@@ -494,13 +498,14 @@ function renderDock(cur) {
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in"><b class="bid-now">✓ You're in: you held this one. Bid in Whatnot ↑</b><span class="dock-in-sub">${state.viewer.handle ? `The seller has ${esc(state.viewer.handle)} on screen.` : "The seller sees someone held it."} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in"><b class="bid-now">✓ You're on the list. Bid in Whatnot to win it ↑</b><span class="dock-in-sub">${state.viewer.handle ? `The seller has ${esc(state.viewer.handle)} on screen.` : "The seller sees someone held it."} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in"><b class="bid-now">You're in. Now bid in Whatnot ↑</b><span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : '<div class="dock-in"><b class="bid-now">You\'re in. Now bid in Whatnot ↑</b></div>')
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · from " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
+  requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
   document.body.classList.toggle("dock-hero", !!m.preview);
 }
 
