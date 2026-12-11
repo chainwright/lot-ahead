@@ -443,6 +443,11 @@ class Show:
             if i >= len(s.order):
                 return 409, {"message": "That was the last lot."}
             s.open_lot(s.order[i])
+            # r9 (13 P0, 02): "Hold it for me" before the show IS the commitment. When her held lot goes up she is
+            # in at once, so she never has to leave Whatnot during its ~15 s bid timer.
+            for viewer, x in self.reactions.get(s.order[i], {}).items():
+                if x == "want":
+                    self.tap_in(viewer, s.order[i])
         return 200, {"current": s.order[i]}
 
     def end(self):

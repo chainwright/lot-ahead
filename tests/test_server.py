@@ -426,6 +426,22 @@ class TestReaction(unittest.TestCase):
         row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
         self.assertEqual(row["not_on_me"], 1)
 
+    def test_held_counts_as_in_when_the_lot_goes_up(self):
+        """r9 (13 P0, 02): no tap needed during the ~15 s Whatnot timer for a lot she held."""
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1"); s.heart("vaaa", "lot2"); s.handles["vaaa"] = "@maya"
+        s.set_photo("vbbb", JPEG); s.heart("vbbb", "lot1")
+        run(s, c, 40)
+        s.react("vaaa", "lot1", True)                    # held
+        s.react("vbbb", "lot1", False)                   # not on me: must not be put in
+        s.next_lot()                                     # lot1 on stage
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
+        self.assertEqual(row["in"], ["@maya"])
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]["mine"]
+        self.assertTrue(mine["in"] and mine["want"])
+        row2 = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual(row2["in"], [])                 # only the lot on stage
+
     def test_delete_photo_drops_her_reactions(self):
         c, f, s = make_show()
         s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1"); run(s, c, 40)

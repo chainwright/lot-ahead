@@ -313,7 +313,7 @@ function react(lot) {
   // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
   if (lot.mine.want && gone) return `<div class="react done"><span>✓ You held this one · it has gone up.</span></div>`;
-  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ Held for you · it's on now. Bid in Whatnot.</span></div>`;
+  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're in: you held this one. Bid in Whatnot.</span></div>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
     ? `<div class="react done"><span>✓ Held for you · ${state.viewer.handle ? `the seller calls ${esc(state.viewer.handle)} when it's next` : "add a name below and the seller calls it when it's next"}. Stay in Whatnot.</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
@@ -435,7 +435,10 @@ function renderDock(cur) {
   dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(small(cur.photo, 300))}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
-    ${m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
+    ${m.in && m.want && !inAt[cur.id]
+      // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
+      ? `<div class="dock-in"><b class="bid-now">✓ You're in: you held this one. Bid in Whatnot ↑</b><span class="dock-in-sub">${state.viewer.handle ? `The seller has ${esc(state.viewer.handle)} on screen.` : "The seller sees someone held it."} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in"><b class="bid-now">You're in. Now bid in Whatnot ↑</b><span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : '<div class="dock-in"><b class="bid-now">You\'re in. Now bid in Whatnot ↑</b></div>')
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · from " + esc(cur.price) : ""}</button>`}`;
