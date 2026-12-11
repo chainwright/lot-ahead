@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from lotahead.clothsy import FakeClothsy
-from lotahead.server import Show, make_handler
+from lotahead.server import Show, make_handler, SAMPLE_VIEWER
 
 SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
@@ -577,3 +577,50 @@ class TestR15Look(unittest.TestCase):
         run(self.s, self.c, 60); self.s.combine("vccc", "lot1", "lot2"); run(self.s, self.c, 30)
         self.s.end()
         self.assertIsNone(self.s.look_bytes("vccc", "lot1", "lot2"))
+
+
+class TestR15AddLot(unittest.TestCase):
+    """r15 (02/03 r15 P0): the seller adds a piece from her phone before Start."""
+
+    def setUp(self):
+        self.c, self.f, self.s = make_show()
+        self.made = []
+
+    def tearDown(self):
+        for p in self.made:
+            if p.is_file():
+                p.unlink()
+
+    def add(self, **kw):
+        fields = {"title": "Wool coat", "price": "40", "size": "L", "pit": "22", "length": "36", "sleeve": "25"}
+        fields.update(kw)
+        code, body = self.s.add_lot(fields, kw.pop("blob", JPEG) if "blob" in kw else JPEG)
+        if code == 200:
+            from lotahead.server import ROOT
+            self.made.append(ROOT / self.s.lots[body["lot"]]["photo"])
+        return code, body
+
+    def test_added_piece_joins_and_gets_a_model_check(self):
+        n = len(self.s.lots)
+        code, body = self.add()
+        self.assertEqual(code, 200)
+        lot = self.s.lots[body["lot"]]
+        self.assertEqual((lot["price"], lot["size"], lot["measurements"]["pit to pit"]), ("$40", "fits like L", "22 in"))
+        self.assertEqual(len(self.s.lots), n + 1)
+        self.assertIn(body["lot"], self.s.sched.order)
+        self.assertIn(f"{self.s.id}-{body['lot']}-{SAMPLE_VIEWER}", self.s.sched.jobs)   # model check started
+        self.assertIn(body["lot"], [l["id"] for l in self.s.view(None)["lots"]])
+
+    def test_rejects_bad_input_and_after_start(self):
+        self.assertEqual(self.add(title="")[0], 400)
+        self.assertEqual(self.add(pit="twenty")[0], 400)
+        self.assertEqual(self.s.add_lot({"title": "x"}, b"not an image")[0], 400)
+        self.s.next_lot()
+        self.assertEqual(self.add()[0], 409)
+
+    def test_remove_only_added_and_before_start(self):
+        _, body = self.add()
+        self.assertEqual(self.s.remove_lot("lot1")[0], 400)
+        self.assertEqual(self.s.remove_lot(body["lot"])[0], 200)
+        self.assertNotIn(body["lot"], self.s.lots)
+        self.assertNotIn(body["lot"], self.s.sched.order)

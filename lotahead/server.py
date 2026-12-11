@@ -14,6 +14,8 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/heart    {"lot": id}     up to 3
   POST /api/unheart  {"lot": id}
   POST /api/in       {"lot": id}     "I'm in" when the lot is up
+  POST /api/lot_add?title=&price=&size=&pit=&length=&sleeve=  (seller, body = photo) a piece before Start
+  POST /api/lot_remove?lot=  (seller) a piece added here, before Start
   POST /api/look     {"base", "top"} put top on over her try-on of base (1 credit); GET /api/look?base=&top= image
   POST /api/pick     {"lot"} the one piece she will bid on (null clears)
   POST /api/react    {"lot", "want"} after seeing the preview: "Still want it" / "Not on me" (frees the heart)
@@ -136,6 +138,76 @@ class Show:
                         self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, self.garment_ids[lid],
                                          max_hearts=len(self.lots))
         return problems
+
+    # r15 (02 r15 ADV-02-1, 03 r15 ADV-03-1): a show was a hand-written JSON file. Before Start the seller adds a
+    # piece from her phone: one photo, title, price, size, three measurements. The photo is the garment image
+    # for every try-on, and the model check starts at once, so she sees the render before viewers do.
+    MEAS = (("pit to pit", "pit"), ("length", "length"), ("sleeve", "sleeve"))
+
+    def add_lot(self, fields: dict, blob: bytes):
+        title = str(fields.get("title", "")).strip()[:60]
+        if not title:
+            return 400, {"message": "Give the piece a name."}
+        kind = sniff(blob or b"")
+        if not kind:
+            return 400, {"message": "That file isn't a JPEG or PNG photo."}
+        if len(blob) > MAX_PHOTO:
+            return 413, {"message": "That photo is too large (4 MB at most)."}
+        meas = {}
+        for label, key in self.MEAS:
+            v = str(fields.get(key, "")).strip()
+            if v:
+                try:
+                    x = float(v.replace(",", "."))
+                except ValueError:
+                    return 400, {"message": f"Write {label} as a number of inches, e.g. 21."}
+                if not 1 <= x <= 80:
+                    return 400, {"message": f"{label.capitalize()} looks wrong: {v} in."}
+                meas[label] = f"{x:g} in"
+        with self.lock:
+            if self.ended or self.sched.current_idx >= 0:
+                return 409, {"message": "Add pieces before you start the show."}
+            if len(self.lots) >= 40:
+                return 409, {"message": "40 pieces a show at most."}
+            n = 1
+            while f"add{n}" in self.lots:
+                n += 1
+            lid = f"add{n}"
+        folder = ROOT / "shows" / "added"
+        folder.mkdir(parents=True, exist_ok=True)
+        ext = "png" if kind == "image/png" else "jpg"
+        (folder / f"{self.id}_{lid}.{ext}").write_bytes(blob)
+        r = self.client.upload(f"{self.id}_{lid}.{ext}", blob, kind)
+        if r.http != 201 or not isinstance(r.body, dict) or not r.body.get("id"):
+            return 422, {"message": ERROR_TEXT.get(r.code or "", "The try-on service didn't take that photo. Try a clearer one of the whole piece.")}
+        price = str(fields.get("price", "")).strip()[:12]
+        if price and price[0].isdigit():
+            price = "$" + price
+        size = str(fields.get("size", "")).strip()[:16]
+        lot = {"id": lid, "title": title, "price": price, "size": f"fits like {size}" if size and not size.startswith("fits") else size,
+               "measurements": meas, "photo": f"shows/added/{self.id}_{lid}.{ext}", "added": True}
+        with self.lock:
+            self.lots[lid] = lot
+            self.sched.order.append(lid)
+            self.garment_ids[lid] = r.body["id"]
+            if self.sample_id:
+                self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, r.body["id"], max_hearts=len(self.lots))
+        return 200, {"ok": True, "lot": lid}
+
+    def remove_lot(self, lid):
+        with self.lock:
+            lot = self.lots.get(lid)
+            if not lot or not lot.get("added"):
+                return 400, {"message": "Only pieces added here can be removed here."}
+            if self.ended or self.sched.current_idx >= 0:
+                return 409, {"message": "The show has started."}
+            del self.lots[lid]
+            self.sched.order.remove(lid)
+            self.garment_ids.pop(lid, None)
+            for j in self.sched.jobs.values():
+                if j.lot == lid and j.state not in ("check_passed", "shown", "failed", "rejected", "dropped"):
+                    j.mark("dropped", self.clock(), "removed by seller")
+        return 200, {"ok": True}
 
     # ---- viewer -------------------------------------------------------------------------
     def set_photo(self, viewer: str, blob: bytes):
@@ -815,6 +887,16 @@ def make_handler(show: Show, seller_token: str):
                 if path == "/api/out":
                     return self._send(*show.tap_out(v, d["lot"]))
                 return self._send(*show.tap_in(v, d["lot"]))
+            if path in ("/api/lot_add", "/api/lot_remove"):
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
+                if path == "/api/lot_remove":
+                    return self._send(*show.remove_lot(q.get("lot", ""))) if ID_RE.match(q.get("lot", "")) else self._send(400, {"message": "Bad request."})
+                blob = self._body(MAX_PHOTO)
+                if blob is None:
+                    return self._send(413, {"message": "That photo is too large (4 MB at most)."})
+                return self._send(*show.add_lot(q, blob))
             if path == "/api/hold":
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
