@@ -493,3 +493,46 @@ class TestR13(unittest.TestCase):
         s.tap_in("vbbb", "lot1")                          # tapped I'm in on stage
         row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
         self.assertEqual((len(row["in"]), row["in_wanted"]), (2, 1))
+
+
+class TestR15Pick(unittest.TestCase):
+    """r15 (02 r14 ADV-02-2): 'Which one?' - she picks the one piece she will bid on."""
+
+    def setUp(self):
+        self.c, self.f, self.s = make_show()
+        self.s.set_photo("vaaa", JPEG)
+        for lot in ("lot1", "lot2"):
+            self.s.heart("vaaa", lot)
+
+    def mine(self, lot):
+        return [l for l in self.s.view("vaaa")["lots"] if l["id"] == lot][0]["mine"]
+
+    def test_no_pick_before_preview(self):
+        self.assertEqual(self.s.pick("vaaa", "lot1")[0], 409)
+
+    def test_pick_is_one_and_a_want(self):
+        run(self.s, self.c, 60)
+        self.s.handles["vaaa"] = "@dana"
+        self.assertEqual(self.s.pick("vaaa", "lot1")[0], 200)
+        self.assertEqual(self.s.pick("vaaa", "lot2")[0], 200)          # a second pick moves it
+        self.assertFalse(self.mine("lot1")["pick"])
+        self.assertTrue(self.mine("lot2")["pick"] and self.mine("lot2")["want"])
+        row = [r for r in self.s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual((row["picked"], row["pick_names"]), (1, ["@dana"]))
+
+    def test_not_on_me_and_forget_clear_it(self):
+        run(self.s, self.c, 60)
+        self.s.pick("vaaa", "lot1")
+        self.s.react("vaaa", "lot1", False)
+        self.assertNotIn("vaaa", self.s.picks)
+        self.s.pick("vaaa", "lot2")
+        self.s.forget("vaaa")
+        self.assertNotIn("vaaa", self.s.picks)
+
+    def test_clear_and_gone(self):
+        run(self.s, self.c, 60)
+        self.s.pick("vaaa", "lot1")
+        self.assertEqual(self.s.pick("vaaa", None)[0], 200)
+        self.assertNotIn("vaaa", self.s.picks)
+        self.s.next_lot(); self.s.next_lot()                         # lot1 went up and is gone
+        self.assertEqual(self.s.pick("vaaa", "lot1")[0], 409)

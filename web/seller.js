@@ -60,14 +60,19 @@ async function load() {
     ? `${nextRow.ready_names.slice(0, 3).join(", ")}: your preview of the ${nextRow.title.toLowerCase()} is ready, it's next.` : "";
   // r8 (seat 02): lines she can say without stumbling, aimed at the room, not at the viewer who is already in
   const holders = cur ? (cur.want_names || []).filter((n) => !cur.in.includes(n)) : [];
-  const sayLine = !cur ? "" : (cur.in.length
+  // r15 (02 r14 §15): a viewer who picked this piece as her one bid before the show is the strongest line to say
+  const pickers = cur ? (cur.pick_names || []) : [];
+  const sayLine = !cur ? "" : (pickers.length
+    ? `${pickers.slice(0, 2).join(" and ")} picked this one before the show. Bids are open.`
+    : cur.in.length
     ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you tried this on and wanted it. Bids are open.`
     : cur.want ? "Someone here tried this on and wants it. Bids are open."
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
-    + (holders.length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.join(", "))}</p>` : "");
+    + (pickers.filter((n) => !cur.in.includes(n)).length ? `<p class="st-hold">★ Picked it as their bid: ${esc(pickers.filter((n) => !cur.in.includes(n)).join(", "))}</p>` : "")
+    + (holders.filter((n) => !pickers.includes(n)).length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.filter((n) => !pickers.includes(n)).join(", "))}</p>` : "");
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
   if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });

@@ -14,6 +14,7 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/heart    {"lot": id}     up to 3
   POST /api/unheart  {"lot": id}
   POST /api/in       {"lot": id}     "I'm in" when the lot is up
+  POST /api/pick     {"lot"} the one piece she will bid on (null clears)
   POST /api/react    {"lot", "want"} after seeing the preview: "Still want it" / "Not on me" (frees the heart)
 API (seller, header X-Seller-Token):
   GET  /api/console                  running order with per-lot counts, stop reason
@@ -100,6 +101,9 @@ class Show:
         # r7 (seat 02): after seeing a piece on herself the viewer says "Still want it" or "Not on me".
         # lot -> viewer -> "want" | "not". The seller's line-up and call-outs read it; "Not on me" frees the heart.
         self.reactions: dict[str, dict[str, str]] = {}
+        # r15 (02 r14 ADV-02-2 "Which one?"): with three try-ons ready she picks the one she will bid on.
+        # viewer -> lot. A pick is also a "want"; the seller's console names her for it before the others.
+        self.picks: dict[str, str] = {}
         # job key -> (bytes, type) of a finished preview, memory only. 10.12 live run: re-downloading the result
         # from the API on every page refresh (every 3 s) left "Ready" next to an empty frame. Wiped with the photos.
         self.preview_cache: dict[str, tuple] = {}
@@ -196,6 +200,7 @@ class Show:
                 mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
             for lid, x in mine.items():
                 x["want"] = self.reactions.get(lid, {}).get(viewer) == "want"
+                x["pick"] = self.picks.get(viewer) == lid
                 if lid in self.held_lots:
                     x.update(preview=None, state="held", message=HELD_BY_SELLER)
             if self.demo:
@@ -279,6 +284,8 @@ class Show:
         r["want"] = sum(1 for x in rx.values() if x == "want")
         r["not_on_me"] = sum(1 for x in rx.values() if x == "not")
         r["want_names"] = sorted(self.handles[v] for v, x in rx.items() if x == "want" and v in self.handles)
+        r["picked"] = sum(1 for v, l in self.picks.items() if l == lot)
+        r["pick_names"] = sorted(self.handles[v] for v, l in self.picks.items() if l == lot and v in self.handles)
         return r
 
     def unheart(self, viewer, lot):
@@ -410,6 +417,9 @@ class Show:
         with self.lock:
             self.reactions.setdefault(lot, {})[viewer] = "want" if want else "not"
         if not want:
+            with self.lock:
+                if self.picks.get(viewer) == lot:
+                    self.picks.pop(viewer)
             self.unheart(viewer, lot)
             with self.lock:                      # a ready preview isn't dropped by unheart(); "Not on me" frees it
                 j = self.sched.jobs.get(f"{self.id}-{lot}-{viewer}")
@@ -417,6 +427,25 @@ class Show:
                     j.mark("dropped", self.clock(), "not on me")
                 self.preview_cache.pop(f"{self.id}-{lot}-{viewer}", None)
             return 200, {"ok": True, "message": "Heart freed. Pick another piece if you like."}
+        return 200, {"ok": True}
+
+    def pick(self, viewer, lot):
+        """The one piece she will bid on (lot=None clears it). Only a piece she sees on herself can be picked."""
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            if lot is None:
+                self.picks.pop(viewer, None)
+                return 200, {"ok": True}
+        page = self.view(viewer)
+        mine = next((l for l in page["lots"] if l["id"] == lot), None)
+        if not mine or not (mine.get("mine") or {}).get("preview"):
+            return 409, {"message": "See it on you first: this piece has no preview yet."}
+        if mine.get("opened") and page["show"].get("current") != lot:
+            return 409, {"message": "This one has already gone up."}
+        with self.lock:
+            self.picks[viewer] = lot
+            self.reactions.setdefault(lot, {})[viewer] = "want"
         return 200, {"ok": True}
 
     def hold_lot(self, lot, hold: bool):
@@ -443,6 +472,7 @@ class Show:
             self.sample_hearts.pop(viewer, None)
             for rx in self.reactions.values():
                 rx.pop(viewer, None)
+            self.picks.pop(viewer, None)
             self.sched.forget(viewer)
         return 200, {"ok": True, "message": "Your photo is deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days."}
 
@@ -654,6 +684,13 @@ def make_handler(show: Show, seller_token: str):
                 if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
                     return self._send(400, {"message": "Bad request."})
                 return self._send(*show.react(v, d["lot"], bool(d.get("want"))))
+            if path == "/api/pick":
+                v, _ = self._viewer()
+                d = self._json()
+                lot = d.get("lot") if isinstance(d, dict) else ""
+                if not v or (lot is not None and not ID_RE.match(str(lot))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.pick(v, lot))
             if path in ("/api/heart", "/api/unheart", "/api/in", "/api/out"):
                 v, _ = self._viewer()
                 d = self._json()

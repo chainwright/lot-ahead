@@ -396,6 +396,11 @@ function react(lot) {
 }
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
+async function pickOne(lot, undo) {
+  const r = await api("/api/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot: undo ? null : lot }) });
+  if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
+  load();
+}
 async function reactTo(lot, want) {
   const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
   if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
@@ -414,7 +419,7 @@ function piece(lot) {
       : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
-  const meta = [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
+  const meta = (m && m.pick ? `<span class="star">★ Your pick</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
   // r12 (03 ADV-03-3, 13 ADV-13-4): a preview on its way uses the ready card's 60/40 frame and folded
   // measurements, so the render lands in place instead of the card changing shape
   const coming = !!(m && !m.preview && (m.state === "queued" || m.state === "started"));
@@ -481,6 +486,17 @@ function render() {
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   $("#usual-ask").hidden = !sizedLot;
   if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual jacket size? Each card then says how it fits.</span>${SIZES.map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
+  // r15 (02 r14 ADV-02-2 "Which one?"): her budget is usually one piece. With two or more try-ons ready, the
+  // three renders side by side answer the question only they can: which one looks right on her. The tape stays
+  // for fit; the pick tells the seller whose name to call first.
+  const cand = s.ended || s.current ? [] : mine.filter((l) => l.mine.preview && !l.skipped && !(l.opened && l.id !== s.current)).sort((a, b) => a.position - b.position);
+  const pk = cand.find((l) => l.mine.pick);
+  $("#pick").hidden = cand.length < 2;
+  if (cand.length >= 2) $("#pick").innerHTML = `<h3>${pk ? "Your bid tonight" : "Which one is your bid?"}</h3>
+    <div class="pick-row">${cand.map((l) => `<button class="pick-t${l.mine.pick ? " on" : pk ? " dim" : ""}" data-act="pick" data-lot="${esc(l.id)}" aria-pressed="${l.mine.pick ? "true" : "false"}">
+      <span class="pick-img"><img src="${esc(pv_url(l) ? small(pv_url(l), 320) : "")}" alt="You in ${esc(l.title)}"><span class="tag ai">AI</span><img class="pick-real" src="${esc(small(l.photo, 120))}" alt=""></span>
+      <b>${l.mine.pick ? "★ " : ""}Lot ${l.position}</b><small>${esc(l.title)}${l.price ? " · " + esc(l.price) : ""}</small></button>`).join("")}</div>
+    <p class="mut">${pk ? `★ Lot ${pk.position} is your pick. ${state.viewer.handle ? `The seller says ${esc(state.viewer.handle)} for it first.` : "The seller sees someone picked it."} The others stay hearted. Tap it again to undo.` : "Tap the one you'd bid on. The others stay hearted."}</p>`;
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview) || mine.some((l) => l.mine.want);
@@ -565,7 +581,7 @@ function renderDock(cur) {
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in">${back(su ? "✓ On the list · bid in Whatnot" : "✓ On the list. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in">${back(m.pick ? (su ? "★ Your pick · bid in Whatnot" : "★ Your pick. Bid in Whatnot to win it") : su ? "✓ On the list · bid in Whatnot" : "✓ On the list. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}</div>`)
@@ -665,6 +681,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
   if (b.dataset.act === "want") reactTo(lot, true);
+  if (b.dataset.act === "pick") pickOne(lot, b.getAttribute("aria-pressed") === "true");
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
   if (b.dataset.act === "fit") { openCompare(lot); const d = document.querySelector("#compare details.mine"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }
