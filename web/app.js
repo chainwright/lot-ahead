@@ -406,6 +406,11 @@ function render() {
   const mine = s.ended ? [] : state.lots.filter((l) => l.mine);
   if (s.ended) { picked.clear(); $("#photo-step").hidden = true; }
   $("#count").hidden = !!s.ended;
+  // r9 (03 P1, ADV-03-4): before the show and before her first heart, the first screen has one action, not a strip
+  // that repeats the grid. The strip comes back once she has hearted (it carries her count) and during the show.
+  const cold = !cur && !s.ended && n === 0 && !mine.length;
+  document.body.classList.toggle("is-cold", cold);
+  $("#go-lots").hidden = !cold;
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = s.ended || nameSkipped || !!v.handle || !mine.some((l) => l.mine.preview);
@@ -529,6 +534,7 @@ document.addEventListener("input", (e) => {
   const lot = state.lots.find((l) => l.id === f.closest("#compare").dataset.lot);
   if (lot) $("#cmp-mt").innerHTML = measTable(lot);
 });
+$("#go-lots").addEventListener("click", () => $("#lots-h").scrollIntoView({ behavior: "smooth", block: "start" }));
 $("#file").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.target.value = ""; });
 $("#file2").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.target.value = ""; });
 $("#pc-use").addEventListener("click", () => { const f = pendingPhoto; pendingPhoto = null; onPhoto(f); });

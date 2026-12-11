@@ -421,3 +421,8 @@ details.mx summary::-webkit-details-marker { display:none; } details.mx summary:
 .pcheck small { display:block; margin-top:8px; font-size:12px; color:var(--mut); }
 .pcheck .row { display:flex; gap:8px; flex-wrap:wrap; }
 #photo-step:has(.pcheck:not([hidden])) > .row { display:none; }   /* one primary at a time: the check replaces the first choice */
+
+/* r9 (03 P1): cold first screen, one primary button instead of the Coming up strip */
+.go-lots { display:block; width:100%; min-height:52px; margin:14px 0 6px; font-size:16px; }
+.go-lots[hidden] { display:none; }
+body.is-cold .rail-h, body.is-cold #rail { display:none; }
