@@ -290,7 +290,7 @@ function piece(lot) {
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div>${on ? '<span class="live sm">On now</span>' : ""}</header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
       : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}

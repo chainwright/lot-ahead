@@ -19,13 +19,13 @@
   },
   {
    "id": "lot2",
-   "title": "Plaid wool lounge jacket",
+   "title": "Herringbone tweed blazer",
    "price": "$64",
-   "size": "fits like S/M",
+   "size": "fits like M",
    "measurements": {
-    "pit to pit": "20 in",
-    "length": "29 in",
-    "sleeve": "23 in"
+    "pit to pit": "21 in",
+    "length": "30 in",
+    "sleeve": "25 in"
    },
    "photo": "shows/demo/lot2.jpg"
   },

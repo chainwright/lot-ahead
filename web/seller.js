@@ -34,8 +34,9 @@ async function load() {
   const upNext = s.current ? after[ci + 1] : after[0];
   const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
-  $("#rit").hidden = s.ready_in_time == null;
-  $("#rit").textContent = s.ready_in_time == null ? "" : `Ready on time ${Math.round(s.ready_in_time * 100)}%`;
+  const rit = s.ready_in_time == null ? "" : ` · ready on time ${Math.round(s.ready_in_time * 100)}%`;
+  document.body.classList.toggle("is-live", !!s.current && !s.ended);
+  document.body.classList.toggle("pre-show", !s.current && !s.ended);
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera
@@ -61,8 +62,9 @@ async function load() {
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div class="thumb">${cur.photo ? `<img src="${esc(cur.photo)}" alt="">` : ""}</div>
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
-    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot is theirs</span><b>${esc(nextRow.ready_names.slice(0, 3).join("  "))}</b><small>${esc(nextRow.title)} · preview ready</small></div>` : ""}
-    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready</p>`;
+    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
+    <p class="st-n">${cur.hearted + (cur.sample_hearted || 0) || "No"} hearted · ${cur.ready} preview${cur.ready === 1 ? "" : "s"} ready${rit}</p>`;
+  renderCheck(c.rows, s);
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
   if (s.ended) renderRecap(c.rows); else $("#recap").hidden = true;
   const noneYet = !s.current && !s.ended && !c.rows.some((r) => hearts(r));
@@ -155,3 +157,34 @@ function setTele(on) {
 }
 teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
 try { if (localStorage.getItem("la_tele")) setTele(true); } catch (_) {}
+
+// Before Start (r6, seat 03): the seller sees each piece on the sample model and can hold the ones the
+// render gets wrong (length, material). A held piece shows viewers the real photo and measurements only.
+const modelImg = {};
+async function modelUrl(lot) {
+  if (modelImg[lot]) return modelImg[lot];
+  const r = await fetch(`/api/model_preview?lot=${encodeURIComponent(lot)}`, { headers: { "X-Seller-Token": token || "" } });
+  if (!r.ok) return null;
+  modelImg[lot] = URL.createObjectURL(await r.blob());
+  return modelImg[lot];
+}
+async function renderCheck(rows, s) {
+  const box = $("#check");
+  const show = !s.current && !s.ended && rows.some((r) => r.model_preview || r.model_state);
+  box.hidden = !show;
+  if (!show) return;
+  const cells = await Promise.all(rows.map(async (r) => {
+    const u = r.model_preview ? await modelUrl(r.lot) : null;
+    const pic = u ? `<img src="${u}" alt="${esc(r.title)} on the sample model">` : `<span class="ck-wait">${r.model_state === "queued" || r.model_state === "started" ? "Rendering…" : "No render"}</span>`;
+    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}<span class="tag ai">AI</span></div>
+      <figcaption>${esc(r.title)}</figcaption>
+      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Looks wrong · hide"}</button>` : ""}</figure>`;
+  }));
+  $("#check-row").innerHTML = cells.join("");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-hold]");
+  if (!b) return;
+  await api("/api/hold", { lot: b.dataset.hold, hold: !!b.dataset.on });
+  load();
+});

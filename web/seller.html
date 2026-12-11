@@ -12,7 +12,7 @@
 <body class="seller">
 <header class="bar">
   <div><div class="brand">Lot <b>Ahead</b> · seller</div><div id="title" class="host">Running order</div></div>
-  <div class="hd-r"><span id="rit" class="chip" hidden title="Previews ready before the lot went up"></span><span id="live" class="live" hidden><i></i>Live</span><button id="tele" class="btn small" aria-pressed="false" title="Big type to read from 1–2 m; Next fills the bottom of the screen">Big screen</button></div>
+  <div class="hd-r"><span id="live" class="live" hidden><i></i>Live</span><button id="tele" class="btn small" aria-pressed="false" title="Big type to read from 1–2 m; Next fills the bottom of the screen">Big screen</button></div>
 </header>
 <main class="wrap">
   <p id="stopped" class="notice" data-kind="warn" hidden></p>
@@ -23,6 +23,10 @@
     <p class="mut share-where">Paste it in your show title and pinned chat.</p>
     <button id="byhearts" class="btn small" hidden>Open with the most-hearted</button>
   </div>
+  <section id="check" class="check" hidden>
+    <div class="check-h"><b>Check the try-on of each piece</b><span class="mut">This is how it renders on the sample model. Hide a piece if the render gets it wrong; viewers then see the real photo only.</span></div>
+    <div id="check-row" class="check-row"></div>
+  </section>
   <section id="stage" class="stage" hidden aria-live="polite"></section>
   <div class="console-top">
     <button id="next" class="next">Next lot →</button>

@@ -340,3 +340,38 @@ class TestCallOut(unittest.TestCase):
         row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
         self.assertEqual(len(row["in"]), 1)
         self.assertEqual(row["in_with_preview"], 1)
+
+
+class TestSellerHold(unittest.TestCase):
+    """r6: the seller checks each lot's model preview before Start and can hold a lot whose render misses."""
+
+    def test_model_preview_flag_then_hold_blocks_new_hearts(self):
+        c, f, s = make_show()
+        run(s, c, 60)                                   # shared model renders finish
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertTrue(row["model_preview"])
+        self.assertIsNotNone(s.seller_preview("lot2"))
+        s.hold_lot("lot2", True)
+        s.set_photo("vaaa", JPEG)
+        code, obj = s.heart("vaaa", "lot2")
+        self.assertEqual(code, 409)
+        self.assertIn("held", obj["message"])
+        self.assertTrue([r for r in s.console()["rows"] if r["lot"] == "lot2"][0]["held_by_seller"])
+
+    def test_hold_hides_a_ready_preview_and_frees_the_heart(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot2")
+        run(s, c, 40)
+        s.hold_lot("lot2", True)
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot2"][0]["mine"]
+        self.assertIsNone(mine["preview"])
+        self.assertEqual(mine["state"], "held")
+        self.assertIsNone(s.preview_bytes("vaaa", "lot2"))
+        s.unheart("vaaa", "lot2")
+        self.assertEqual(s.view("vaaa")["viewer"]["hearts"], 0)
+
+    def test_release_lets_hearts_through_again(self):
+        c, f, s = make_show()
+        s.hold_lot("lot3", True); s.hold_lot("lot3", False)
+        s.set_photo("vaaa", JPEG)
+        self.assertEqual(s.heart("vaaa", "lot3")[0], 200)

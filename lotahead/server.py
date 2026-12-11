@@ -19,6 +19,8 @@ API (seller, header X-Seller-Token):
   POST /api/out {"lot"}              undo "I'm in"
   POST /api/next | /api/skip {"lot"} | /api/reorder {"order": [...]} | /api/end
   GET  /api/report                   after-show sheet (the measurement table)
+  GET  /api/model_preview?lot=id     the shared model's preview of a lot (seller's check before Start)
+  POST /api/hold {"lot", "hold"}     hold a lot's previews (render missed the garment) or release it
 """
 from __future__ import annotations
 
@@ -46,7 +48,8 @@ MAX_PREVIEW = 12 * 1024 * 1024
 HANDLE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,30}$")
 MAX_JSON = 16 * 1024
 SAMPLE_PERSON = "sample_model"
-SAMPLE_VIEWER = "sample"          # one shared render per lot for everyone in sample mode
+SAMPLE_VIEWER = "sample"
+HELD_BY_SELLER = "The seller held try-on previews for this piece tonight. Its real photo and measurements are still here."          # one shared render per lot for everyone in sample mode
 
 
 def sniff(blob: bytes) -> str | None:
@@ -86,6 +89,9 @@ class Show:
         self.sample_id = None
         self.sample_hearts: dict[str, list] = {}    # viewer -> lots, no render of their own
         self.sample_in: dict[str, set] = {}         # lot -> viewers in sample mode who tapped I'm in
+        # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
+        # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
+        self.held_lots: set = set()
         # job key -> (bytes, type) of a finished preview, memory only. 10.12 live run: re-downloading the result
         # from the API on every page refresh (every 3 s) left "Ready" next to an empty frame. Wiped with the photos.
         self.preview_cache: dict[str, tuple] = {}
@@ -145,6 +151,8 @@ class Show:
                 return 409, {"code": "NEED_PHOTO", "message": "Add a photo first, or see it on a model."}
             if lot not in self.garment_ids:
                 return 409, {"message": ERROR_TEXT["GARMENT_REJECTED"]}
+            if lot in self.held_lots:
+                return 409, {"code": "HELD_BY_SELLER", "message": HELD_BY_SELLER}
             if person == SAMPLE_PERSON:
                 mine = self.sample_hearts.setdefault(viewer, [])
                 if lot in mine:
@@ -177,6 +185,9 @@ class Show:
                         x["in"] = True
             else:
                 mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
+            for lid, x in mine.items():
+                if lid in self.held_lots:
+                    x.update(preview=None, state="held", message=HELD_BY_SELLER)
             if self.demo:
                 for lid, x in mine.items():
                     if x["preview"]:
@@ -242,6 +253,10 @@ class Show:
         r["in_with_preview"] = sum(1 for v in r["in"] if v in ready_v)
         r["in_model"] = len(self.sample_in.get(lot, set()))
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
+        mj = s.jobs.get(f"{self.id}-{lot}-{SAMPLE_VIEWER}")
+        r["model_preview"] = bool(mj and mj.state in ("check_passed", "shown") and mj.result_url)
+        r["model_state"] = mj.state if mj else None
+        r["held_by_seller"] = lot in self.held_lots
         return r
 
     def unheart(self, viewer, lot):
@@ -252,6 +267,9 @@ class Show:
                     ls.remove(lot)
             else:
                 self.sched.unheart(lot, viewer)
+                j = self.sched.jobs.get(f"{self.id}-{lot}-{viewer}")
+                if lot in self.held_lots and j and j.state not in ("dropped", "in", "shown"):
+                    j.mark("dropped", self.clock(), "seller held this lot")   # a held lot frees her heart too
                 self.preview_cache.pop(f"{self.id}-{lot}-{viewer}", None)
         return 200, {"ok": True}
 
@@ -260,6 +278,8 @@ class Show:
         burned in). Only URLs the API returned are fetched; https only; size and type capped."""
         with self.lock:
             if self.ended:                       # photos are wiped at End show; previews made from them go too
+                return None
+            if lot in self.held_lots:
                 return None
             sample = self.person_ids.get(viewer) == SAMPLE_PERSON
             if sample and lot not in self.sample_hearts.get(viewer, []):
@@ -316,6 +336,38 @@ class Show:
                     with self.lock:
                         self._warming.discard(k)
             threading.Thread(target=go, daemon=True).start()
+
+    def seller_preview(self, lot):
+        """The shared model's preview of a lot, for the seller's check before Start."""
+        with self.lock:
+            if self.ended:
+                return None
+            key = f"{self.id}-{lot}-{SAMPLE_VIEWER}"
+            j = self.sched.jobs.get(key)
+            if not j or j.state not in ("check_passed", "shown") or not j.result_url:
+                return None
+            url, hit = j.result_url, self.preview_cache.get(key)
+        if hit:
+            return hit
+        if self.demo:
+            path = ROOT / self.lots[lot]["photo"]
+            return path.read_bytes(), sniff(path.read_bytes()) or "image/jpeg"
+        return self._fetch_preview(key, url)
+
+    def hold_lot(self, lot, hold: bool):
+        with self.lock:
+            if lot not in self.lots:
+                return 400, {"message": "Bad request."}
+            if hold:
+                self.held_lots.add(lot)
+                for v in [v for v, ls in self.sample_hearts.items() if lot in ls]:
+                    self.sample_hearts[v].remove(lot)
+                for j in list(self.sched.jobs.values()):       # queued renders for this lot never start
+                    if j.lot == lot and j.viewer != SAMPLE_VIEWER and j.state == "queued":
+                        self.sched.unheart(lot, j.viewer)
+            else:
+                self.held_lots.discard(lot)
+        return 200, {"ok": True}
 
     def forget(self, viewer):
         with self.lock:
@@ -463,6 +515,14 @@ def make_handler(show: Show, seller_token: str):
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
+            if path == "/api/model_preview":
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                lot = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("lot", [""])[0]
+                got = show.seller_preview(lot) if ID_RE.match(lot) and lot in show.lots else None
+                if not got:
+                    return self._send(404, {"message": "Not found."})
+                return self._send(200, body=got[0], ctype=got[1])
             if path in ("/api/console", "/api/report"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
@@ -508,6 +568,13 @@ def make_handler(show: Show, seller_token: str):
                 if path == "/api/out":
                     return self._send(*show.tap_out(v, d["lot"]))
                 return self._send(*show.tap_in(v, d["lot"]))
+            if path == "/api/hold":
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                d = self._json() or {}
+                if not ID_RE.match(str(d.get("lot", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.hold_lot(d["lot"], bool(d.get("hold", True))))
             if path in ("/api/next", "/api/skip", "/api/unskip", "/api/reorder", "/api/end"):
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})

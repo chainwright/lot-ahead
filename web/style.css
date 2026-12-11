@@ -247,7 +247,9 @@ body.has-dock { padding-bottom:220px; }
 /* glance mode: split-screen beside the stream (short viewport) — the dock alone is the decision screen */
 @media (max-height:480px) {
   .dock-strip .dock-pics figure.ai { width:150px; height:188px; }
-  .dock-strip .dock-pics figure.real { display:none; }
+  .dock-strip .dock-pics { position:relative; }
+  .dock-strip .dock-pics figure.real { position:absolute; left:6px; bottom:6px; width:56px; height:74px; border:2px solid var(--bg); z-index:2; }
+  .dock-strip .dock-pics figure.real .tag { font-size:9px; padding:1px 4px; top:3px; left:3px; }
   body.has-dock { padding-bottom:300px; }
 }
 #forget { min-height:44px; } #no-name { min-height:44px; padding:0 8px; } .btn.small.undo { min-height:44px; }
@@ -289,3 +291,36 @@ body.tele .end-zone { margin-bottom:24px; }
   body.seller:not(.tele) #stage:not([hidden]) + .console-top { grid-column:2; align-self:stretch; display:flex; flex-direction:column; }
   body.seller:not(.tele) #stage:not([hidden]) + .console-top .next { flex:1; min-height:160px; font-size:28px; }
 }
+
+/* r6: seller header stays one row on a phone; the on-time share moved into the stage card */
+@media (max-width:430px) { body.seller .bar .host { display:none; } body.seller #tele { white-space:nowrap; padding:0 10px; } body.seller .brand { white-space:nowrap; font-size:16px; } }
+body.seller .hd-r { flex-wrap:nowrap; } body.seller #tele { white-space:nowrap; }
+/* Skip makes sense once the show runs */
+body.seller.pre-show .order td:last-child button[data-skip] { visibility:hidden; }
+/* Big screen: End moves out of the Next zone, to the top of the page */
+body.tele main.wrap { display:flex; flex-direction:column; }
+body.tele .end-zone { order:-1; align-self:flex-end; margin:8px 0 0; padding:0; border:0; }
+body.tele .end-zone .btn.hold { min-height:40px; font-size:13px; padding:0 12px; }
+body.tele .end-zone .btn.hold .lbl::after { content:""; }
+/* Big screen: the call-out readable at 1.5 m */
+body.tele .stage .st-call b { font-size:clamp(26px, 3.6vw, 40px); }
+body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
+.stage .st-call b { display:block; font-size:20px; color:var(--ok); line-height:1.25; }
+/* seller check before Start */
+.check { background:var(--s1); border:1px solid var(--line); border-radius:16px; padding:14px; margin:12px 0 0; }
+.check-h { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; } .check-h .mut { font-size:13px; }
+.check-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
+.ck { margin:0; display:flex; flex-direction:column; gap:6px; }
+.ck-pic { position:relative; aspect-ratio:3/4; border-radius:10px; overflow:hidden; background:var(--s2); }
+.ck-pic img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; } .ck-pic .tag { position:absolute; left:6px; top:6px; }
+.ck-wait { display:flex; align-items:center; justify-content:center; height:100%; font-size:12px; color:var(--mut); }
+.ck figcaption { font-size:12px; line-height:1.25; color:var(--tx); }
+.ck .btn.small { min-height:40px; font-size:12px; padding:0 6px; }
+.ck.held .ck-pic { opacity:.35; } .ck.held figcaption::after { content:" · hidden"; color:#ff8a8f; }
+
+/* r6: "You're in" is a state, not a button */
+.dock-in .bid-now { color:var(--ok); border:1.5px solid var(--ok); border-radius:99px; padding:8px 16px; font-size:18px; }
+/* r6: in the detail view the AI label sits at the bottom of the image, so it stays visible under the sticky header */
+.snap figure.ai .tag.ai { top:auto; bottom:10px; }
+/* r6: 44 px targets */
+.pager button { min-height:44px; }
