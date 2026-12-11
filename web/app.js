@@ -615,7 +615,10 @@ function callout(lot) {
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   // r14.1 (03 r14 ADV-03-2): the moment is about her next piece, so her card for it comes into view
   const card = document.querySelector(`.pc[data-lot="${lot.id}"]`);
-  if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - el.getBoundingClientRect().bottom - 8), behavior: "auto" });   // card starts under the banner, label visible
+  // 11.12: the banner is still sliding in here (transform), so getBoundingClientRect() gave a bottom above the screen
+  // and the card title went under the header. Layout top + height ignores the transform: where the banner will rest.
+  const restBottom = parseFloat(el.style.top) + el.offsetHeight;
+  if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - restBottom - 8), behavior: "auto" });   // card starts under the banner, label visible
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (_) {}
   clearTimeout(callout.t); callout.t = setTimeout(() => el.classList.remove("show"), 4500);
 }
