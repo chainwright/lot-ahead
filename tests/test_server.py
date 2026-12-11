@@ -536,3 +536,44 @@ class TestR15Pick(unittest.TestCase):
         self.assertNotIn("vaaa", self.s.picks)
         self.s.next_lot(); self.s.next_lot()                         # lot1 went up and is gone
         self.assertEqual(self.s.pick("vaaa", "lot1")[0], 409)
+
+
+class TestR15Look(unittest.TestCase):
+    """r15 (02 ADV-02-3): 'Wear it with' - one piece rendered over her try-on of another."""
+
+    def setUp(self):
+        self.c, self.f, self.s = make_show()
+        self.s.set_photo("vaaa", JPEG)
+        for lot in ("lot1", "lot2", "lot3"):
+            self.s.heart("vaaa", lot)
+
+    def test_needs_both_previews(self):
+        self.assertEqual(self.s.combine("vaaa", "lot1", "lot2")[0], 409)
+
+    def test_look_renders_on_her_try_on_and_costs_one(self):
+        run(self.s, self.c, 60)
+        before = len(self.f.starts)
+        self.assertEqual(self.s.combine("vaaa", "lot1", "lot2"), (200, {"ok": True, "state": "rendering"}))
+        self.assertEqual(len(self.f.starts), before + 1)
+        job = self.f._jobs[f"t_{len(self.f._jobs)}"]
+        self.assertTrue(job["person"].startswith("img_look-lot1"))      # her lot-1 try-on is the person image
+        self.assertEqual(job["garment"], self.s.garment_ids["lot2"])
+        self.assertEqual(self.s.combine("vaaa", "lot1", "lot2")[0], 200)   # same look again: no new start
+        self.assertEqual(len(self.f.starts), before + 1)
+        run(self.s, self.c, 30)
+        self.assertEqual(self.s.view("vaaa")["viewer"]["looks"][0]["state"], "ready")
+        self.assertIsNotNone(self.s.look_bytes("vaaa", "lot1", "lot2"))
+        self.assertEqual(self.s.report()["look_starts"], 1)
+
+    def test_cap_sample_and_wipe(self):
+        run(self.s, self.c, 60)
+        self.s.combine("vaaa", "lot1", "lot2"); self.s.combine("vaaa", "lot2", "lot3")
+        self.assertEqual(self.s.combine("vaaa", "lot3", "lot1")[0], 409)        # two per show
+        self.s.use_sample("vbbb")
+        self.assertEqual(self.s.combine("vbbb", "lot1", "lot2")[0], 409)        # the model can't have looks
+        self.s.forget("vaaa")
+        self.assertEqual(self.s.looks, {})
+        self.s.set_photo("vccc", JPEG); self.s.heart("vccc", "lot1"); self.s.heart("vccc", "lot2")
+        run(self.s, self.c, 60); self.s.combine("vccc", "lot1", "lot2"); run(self.s, self.c, 30)
+        self.s.end()
+        self.assertIsNone(self.s.look_bytes("vccc", "lot1", "lot2"))

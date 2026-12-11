@@ -14,6 +14,7 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/heart    {"lot": id}     up to 3
   POST /api/unheart  {"lot": id}
   POST /api/in       {"lot": id}     "I'm in" when the lot is up
+  POST /api/look     {"base", "top"} put top on over her try-on of base (1 credit); GET /api/look?base=&top= image
   POST /api/pick     {"lot"} the one piece she will bid on (null clears)
   POST /api/react    {"lot", "want"} after seeing the preview: "Still want it" / "Not on me" (frees the heart)
 API (seller, header X-Seller-Token):
@@ -108,6 +109,10 @@ class Show:
         # from the API on every page refresh (every 3 s) left "Ready" next to an empty frame. Wiped with the photos.
         self.preview_cache: dict[str, tuple] = {}
         self._warming: set = set()
+        # r15 (02 ADV-02-3, 03 §14 "Wear it with"): one piece put on over her try-on of another, as one look. Her
+        # finished preview of `base` is uploaded as the person image and `top` is rendered on it (1 credit).
+        # (viewer, base, top) -> {"state": rendering|ready|failed, "tid", "url", "blob", "msg", "polled"}
+        self.looks: dict[tuple, dict] = {}
 
     def prepare(self):
         """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
@@ -243,7 +248,9 @@ class Show:
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
                                "sample": sample,
                                "handle": self.handles.get(viewer) if viewer else None,
-                               "hearts": len(mine)},
+                               "hearts": len(mine),
+                               "looks": [{"base": k[1], "top": k[2], "state": x["state"], "msg": x["msg"],
+                                          "t0": x["t0"]} for k, x in self.looks.items() if k[0] == viewer]},
                     "lots": lots}
 
     # ---- seller -------------------------------------------------------------------------
@@ -448,6 +455,88 @@ class Show:
             self.reactions.setdefault(lot, {})[viewer] = "want"
         return 200, {"ok": True}
 
+    MAX_LOOKS = 2          # per viewer per show: each look is one more credit
+
+    def combine(self, viewer, base, top):
+        """Put `top` on over her try-on of `base`. Both must be her own ready previews (not the sample model)."""
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            if base == top or base not in self.lots or top not in self.lots:
+                return 400, {"message": "Bad request."}
+            if self.person_ids.get(viewer) == SAMPLE_PERSON:
+                return 409, {"message": "Looks need your own photo."}
+            have = self.looks.get((viewer, base, top))
+            if have and have["state"] != "failed":
+                return 200, {"ok": True, "state": have["state"]}
+            if sum(1 for k, x in self.looks.items() if k[0] == viewer and x["state"] != "failed") >= self.MAX_LOOKS:
+                return 409, {"message": f"{self.MAX_LOOKS} looks per show. Each one is a new try-on."}
+        page = self.view(viewer)
+        ready = {l["id"] for l in page["lots"] if (l.get("mine") or {}).get("preview")}
+        if base not in ready or top not in ready:
+            return 409, {"message": "See both on you first."}
+        got = self.preview_bytes(viewer, base)
+        if not got:
+            return 409, {"message": "Your try-on of that piece isn't here any more."}
+        up = self.client.upload(f"look-{base}-{viewer[-6:]}.png", got[0], got[1] or "image/png")
+        if up.http != 201 or not isinstance(up.body, dict) or not up.body.get("id"):
+            return 502, {"message": "Couldn't send your try-on to the try-on service. Try again in a moment."}
+        title = f"{self.lots[top].get('title', top)} over {self.lots[base].get('title', base)}"
+        r = self.client.start(up.body["id"], self.garment_ids[top], title, f"{self.id}-{top}-{viewer}-on-{base}")
+        if r.http != 202 or not isinstance(r.body, dict) or not r.body.get("id"):
+            msg = "No try-on credits left tonight." if r.http == 402 else "The try-on service is busy. Try again in a moment."
+            return 409 if r.http == 402 else 502, {"message": msg}
+        with self.lock:
+            self.looks[(viewer, base, top)] = {"state": "rendering", "tid": r.body["id"], "url": None, "blob": None,
+                                               "msg": "", "polled": 0.0, "t0": self.clock()}
+        return 200, {"ok": True, "state": "rendering"}
+
+    def poll_looks(self):
+        """Called from the tick loop, outside the lock for the network calls; one poll per look every 3 s."""
+        with self.lock:
+            todo = [(k, x["tid"]) for k, x in self.looks.items()
+                    if x["state"] == "rendering" and self.clock() - x["polled"] >= 3]
+            for k, _ in todo:
+                self.looks[k]["polled"] = self.clock()
+        for k, tid in todo:
+            r = self.client.get(tid)
+            st = r.body.get("status") if isinstance(r.body, dict) else None
+            if st == "failed":
+                with self.lock:
+                    if k in self.looks:
+                        self.looks[k].update(state="failed", msg="This look didn't come out. Your other try-ons are still here.")
+            elif st == "success" and r.body.get("resultUrl"):
+                url = r.body["resultUrl"]
+                if self.demo:
+                    blob = (ROOT / self.lots[k[2]]["photo"]).read_bytes(); got = (blob, sniff(blob) or "image/jpeg")
+                else:
+                    got = self._fetch_look(url)
+                with self.lock:
+                    if k in self.looks and not self.ended:
+                        self.looks[k].update(state="ready" if got else "rendering", url=url, blob=got)
+
+    def _fetch_look(self, url):
+        disk = getattr(self.client, "cached_preview", lambda u: None)(url)
+        if disk:
+            return disk, sniff(disk) or "image/png"
+        if urllib.parse.urlsplit(url).scheme != "https":
+            return None
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                ctype = (r.headers.get("Content-Type") or "").split(";")[0]
+                blob = r.read(MAX_PREVIEW + 1)
+        except (OSError, ValueError):
+            return None
+        if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
+            return None
+        getattr(self.client, "remember_preview", lambda u, b: None)(url, blob)
+        return blob, sniff(blob) or ctype
+
+    def look_bytes(self, viewer, base, top):
+        with self.lock:
+            x = self.looks.get((viewer, base, top))
+            return x["blob"] if x and x["state"] == "ready" and not self.ended else None
+
     def hold_lot(self, lot, hold: bool):
         with self.lock:
             if lot not in self.lots:
@@ -473,6 +562,8 @@ class Show:
             for rx in self.reactions.values():
                 rx.pop(viewer, None)
             self.picks.pop(viewer, None)
+            for k in [k for k in self.looks if k[0] == viewer]:
+                del self.looks[k]
             self.sched.forget(viewer)
         return 200, {"ok": True, "message": "Your photo is deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days."}
 
@@ -498,7 +589,10 @@ class Show:
 
     def report(self):
         with self.lock:
-            return self.sched.report(exclude=(SAMPLE_VIEWER,))
+            rep = self.sched.report(exclude=(SAMPLE_VIEWER,))
+            rep["look_starts"] = sum(1 for x in self.looks.values() if x.get("tid"))
+            rep["starts"] += rep["look_starts"]          # each look is one more credit
+            return rep
 
     def next_lot(self):
         with self.lock:
@@ -522,6 +616,7 @@ class Show:
             self.ended = True
             self.person_ids.clear()
             self.preview_cache.clear()
+            self.looks.clear()
             self.sample_hearts.clear()
             # nicknames stay: they are what the seller already sees in the stream chat, and the recap needs them
             for j in self.sched.jobs.values():
@@ -533,6 +628,7 @@ class Show:
             if not self.ended:
                 self.sched.tick()
         self.warm_previews()
+        self.poll_looks()
 
 
 class _Unlocked:
@@ -617,6 +713,16 @@ def make_handler(show: Show, seller_token: str):
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
+            if path == "/api/look":
+                v, _ = self._viewer()
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                base, top = q.get("base", [""])[0], q.get("top", [""])[0]
+                if not v or not ID_RE.match(base) or not ID_RE.match(top):
+                    return self._send(404, {"message": "Not found."})
+                got = show.look_bytes(v, base, top)
+                if not got:
+                    return self._send(404, {"message": "Not found."})
+                return self._send(200, body=got[0], ctype=got[1])
             if path in ("/api/stage", "/api/stage_image"):
                 # r14 (13 ADV-13-3): a stream overlay (OBS browser source) shows the lot on stage on a body, hands-free.
                 # Public on purpose: it is what every stream viewer sees anyway. Held lots are never shown.
@@ -684,6 +790,12 @@ def make_handler(show: Show, seller_token: str):
                 if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
                     return self._send(400, {"message": "Bad request."})
                 return self._send(*show.react(v, d["lot"], bool(d.get("want"))))
+            if path == "/api/look":
+                v, _ = self._viewer()
+                d = self._json()
+                if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("base", ""))) or not ID_RE.match(str(d.get("top", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.combine(v, d["base"], d["top"]))
             if path == "/api/pick":
                 v, _ = self._viewer()
                 d = self._json()

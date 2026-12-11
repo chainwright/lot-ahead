@@ -576,3 +576,16 @@ details.ov[open] summary { min-height:32px; }
 .pick > p { margin:8px 0 0; font-size:13px; }
 .star { color:var(--acc); font-weight:700; }
 .pick-img .pick-real { height:auto; }   /* global img{height:100%} stretched the Real corner to the full thumb height */
+/* r15 Wear it with: one piece over her try-on of another */
+.look-box { margin:16px 0 8px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--s1); }
+.look-box h3 { margin:0 0 4px; font-size:17px; } .look-box > p.mut { margin:0 0 10px; font-size:13px; }
+.look-go { width:100%; margin-top:8px; min-height:44px; text-align:left; }
+.look { position:relative; margin:8px 0 0; border-radius:12px; overflow:hidden; aspect-ratio:4/5; }
+.look img { width:100%; height:100%; object-fit:cover; }
+.look .tag.ai { position:absolute; top:10px; left:10px; }
+.look figcaption { position:absolute; left:0; right:0; bottom:0; padding:24px 12px 10px; font-size:14px; font-weight:600; background:linear-gradient(transparent, rgba(0,0,0,.75)); }
+.look-wait { display:flex; align-items:center; gap:8px; margin:8px 0 0; font-size:14px; }
+.look-wait i { width:10px; height:10px; border-radius:50%; background:var(--acc); animation:blink 1s infinite alternate; }
+.look-wait.bad { color:var(--warn); }
+@keyframes blink { to { opacity:.25; } }
+@media (prefers-reduced-motion: reduce) { .look-wait i { animation:none; } }

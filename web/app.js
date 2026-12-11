@@ -518,6 +518,10 @@ function render() {
     l.mine.in ? "You were in. If you won it, it's in your Whatnot orders." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
+  if (!$("#compare").hidden && $("#cmp-look")) {
+    const cl = state.lots.find((l) => l.id === $("#compare").dataset.lot), html = cl ? lookBlock(cl) : "";
+    if ($("#cmp-look").dataset.html !== html) { $("#cmp-look").innerHTML = html; $("#cmp-look").dataset.html = html; }
+  }
   renderDock(cur);
 }
 
@@ -593,6 +597,28 @@ function renderDock(cur) {
 }
 
 // Compare sheet: the preview full width, the real photo as a tap-to-swap inset (the preview is the product).
+// r15 (02 r14 ADV-02-3, 03 §14 "Wear it with"): this piece put on over her try-on of another one, as one look.
+// The second render starts from the first render's output, so it is one more credit; two per show.
+function lookBlock(top) {
+  const v = state.viewer, s = state.show;
+  if (s.ended || v.sample || !top.mine || !top.mine.preview) return "";
+  const bases = state.lots.filter((l) => l.id !== top.id && l.mine && l.mine.preview && !l.skipped).sort((a, b) => a.position - b.position);
+  if (!bases.length) return "";
+  const looks = v.looks || [], used = looks.filter((x) => x.state !== "failed").length;
+  const row = (b) => {
+    const x = looks.find((k) => k.base === b.id && k.top === top.id);
+    if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span><figcaption>${esc(top.title)} over your ${esc(b.title.toLowerCase())}</figcaption></figure>`;
+    if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your ${esc(b.title.toLowerCase())} · about a minute</p>`;
+    if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
+    return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position} · ${esc(b.title)}</button>`;
+  };
+  return `<section class="look-box"><h3>Wear it with</h3><p class="mut">Puts this piece on over your try-on of another one, so you see them together. The piece underneath can come out changed; its own card shows it as it is. Each look is one more try-on (2 per show).</p>${bases.map(row).join("")}</section>`;
+}
+async function makeLook(base, top) {
+  const r = await api("/api/look", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ base, top }) });
+  if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
+  load();
+}
 function openCompare(lotId) {
   const lot = state.lots.find((l) => l.id === lotId);
   if (!lot) return;
@@ -607,6 +633,7 @@ function openCompare(lotId) {
   $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
+    <div id="cmp-look">${lookBlock(lot)}</div>
     ${mineForm(lot)}
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
   $("#compare").dataset.lot = lot.id;
@@ -681,6 +708,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
   if (b.dataset.act === "want") reactTo(lot, true);
+  if (b.dataset.act === "look") { b.disabled = true; makeLook(b.dataset.base, lot); return; }
   if (b.dataset.act === "pick") pickOne(lot, b.getAttribute("aria-pressed") === "true");
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
