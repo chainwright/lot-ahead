@@ -109,7 +109,7 @@ async function toggle(lot) {
   }
   if (picked.has(lot)) picked.delete(lot);
   else if (picked.size < MAX) picked.add(lot);
-  else say("Up to 3 pieces per show.", "warn");
+  else say('You have 3 hearted. Tap "Not on me" on one of your pieces, or un-heart one, to try this one.', "warn");
   render();
 }
 
@@ -137,7 +137,7 @@ function leadText(lot) {
   const l = lot.lead_s;
   if (l == null) return "Ready";
   if (lot.lead_final) return l >= 0 ? `Ready ${ago(l)} before it went up` : "Ready after it went up";
-  return "Ready · waiting for its turn";
+  return `Ready${lot.ready_in_s != null ? ` · made in ${ago(lot.ready_in_s)}` : ""} · waiting for its turn`;
 }
 
 function mmss(sec) { sec = Math.max(0, Math.round(sec)); return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
@@ -199,7 +199,7 @@ async function saveWithLabel(lot) {
     tag("AI · look only", pad, "rgba(0,0,0,.78)", "#FF7A59");
     tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
     g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
-    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview shows the look, not the fit. Lot Ahead`, pad, H + 80);
+    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment. · Lot Ahead`, pad, H + 80);
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
     const file = new File([blob], `lot-${lot.position}-ai-look-only.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: lot.title }); return; }
@@ -280,6 +280,19 @@ document.addEventListener("scroll", (e) => {
   const i = snap.scrollLeft > snap.clientWidth / 3 ? 1 : 0, p = snap.nextElementSibling;
   if (p && p.classList.contains("pager")) p.querySelectorAll("button").forEach((x, k) => x.classList.toggle("on", k === i));
 }, true);
+// After seeing it on herself: keep the piece or let it go. The seller's line-up counts these.
+function react(lot) {
+  const id = esc(lot.id);
+  return lot.mine.want
+    ? `<div class="react done"><span>✓ You still want it · the seller sees this</span><button class="link" data-act="notme" data-lot="${id}">Not on me</button></div>`
+    : `<div class="react"><button class="pill acc" data-act="want" data-lot="${id}">Still want it</button><button class="pill ghost" data-act="notme" data-lot="${id}">Not on me</button></div>`;
+}
+async function reactTo(lot, want) {
+  const r = await api("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, want }) });
+  if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
+  if (!want) { picked.delete(lot); say(r.body.message || "Heart freed.", "ok"); }
+  load();
+}
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
@@ -290,11 +303,14 @@ function piece(lot) {
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   const meta = [lot.price, lot.size, eta(lot)].filter(Boolean).map(esc).join(" · ");
   return `<article class="pc ${on ? "onstage" : ""}" data-lot="${esc(lot.id)}">
-    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}</span>` : meta}</small></div></header>
+    <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">${esc(leadText(lot).replace(" before it went up", " early"))}${lot.ready_in_s != null ? ` · made in ${esc(ago(lot.ready_in_s))}` : ""}</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>${pager()}`
-      : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
-    <div class="pb">${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${measTable(lot)}</div>
+      : m && m.preview
+        // r7 (02, 03): the try-on is the hero of the card, the seller's real photo an inset that is never absent
+        ? `<div class="halves hero1">${ai}<figure class="real inset"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`
+        : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real photo</span></figure></div>`}
+    <div class="pb">${m && m.preview && !on ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${measTable(lot)}</div>
   </article>`;
 }
 
@@ -432,6 +448,8 @@ document.addEventListener("click", (e) => {
   const lot = b.closest("[data-lot]").dataset.lot;
   if (b.dataset.act === "heart") toggle(lot);
   if (b.dataset.act === "in") imIn(lot);
+  if (b.dataset.act === "want") reactTo(lot, true);
+  if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
 });

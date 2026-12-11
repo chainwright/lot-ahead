@@ -398,3 +398,38 @@ class TestSampleModelIsARealPhoto(unittest.TestCase):
                     h, w = struct.unpack(">HH", blob[i + 5:i + 9]); break
                 i += 2 + size
         self.assertGreaterEqual(h, 512)
+
+
+class TestReaction(unittest.TestCase):
+    """r7 (seat 02): the try-on drives a decision the seller sees."""
+
+    def test_still_want_it_counts_for_the_seller(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot2"); s.handles["vaaa"] = "@maya"
+        self.assertEqual(s.react("vaaa", "lot2", True)[0], 409)       # no preview yet: nothing to react to
+        run(s, c, 40)
+        self.assertEqual(s.react("vaaa", "lot2", True)[0], 200)
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual((row["want"], row["not_on_me"], row["want_names"]), (1, 0, ["@maya"]))
+        mine = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot2"][0]["mine"]
+        self.assertTrue(mine["want"])
+
+    def test_not_on_me_frees_the_heart(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG)
+        for l in ("lot1", "lot2", "lot4"):
+            s.heart("vaaa", l)
+        run(s, c, 40)
+        self.assertEqual(s.react("vaaa", "lot2", False)[0], 200)
+        self.assertEqual(s.view("vaaa")["viewer"]["hearts"], 2)
+        self.assertEqual(s.heart("vaaa", "lot5")[0], 200)            # the freed heart is usable
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot2"][0]
+        self.assertEqual(row["not_on_me"], 1)
+
+    def test_delete_photo_drops_her_reactions(self):
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1"); run(s, c, 40)
+        s.react("vaaa", "lot1", True)
+        s.forget("vaaa")
+        row = [r for r in s.console()["rows"] if r["lot"] == "lot1"][0]
+        self.assertEqual(row["want"], 0)

@@ -14,6 +14,7 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/heart    {"lot": id}     up to 3
   POST /api/unheart  {"lot": id}
   POST /api/in       {"lot": id}     "I'm in" when the lot is up
+  POST /api/react    {"lot", "want"} after seeing the preview: "Still want it" / "Not on me" (frees the heart)
 API (seller, header X-Seller-Token):
   GET  /api/console                  running order with per-lot counts, stop reason
   POST /api/out {"lot"}              undo "I'm in"
@@ -92,6 +93,9 @@ class Show:
         # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
         # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
         self.held_lots: set = set()
+        # r7 (seat 02): after seeing a piece on herself the viewer says "Still want it" or "Not on me".
+        # lot -> viewer -> "want" | "not". The seller's line-up and call-outs read it; "Not on me" frees the heart.
+        self.reactions: dict[str, dict[str, str]] = {}
         # job key -> (bytes, type) of a finished preview, memory only. 10.12 live run: re-downloading the result
         # from the API on every page refresh (every 3 s) left "Ready" next to an empty frame. Wiped with the photos.
         self.preview_cache: dict[str, tuple] = {}
@@ -158,7 +162,7 @@ class Show:
                 if lot in mine:
                     return 200, {"ok": True}
                 if len(mine) >= 3:
-                    return 409, {"message": "Up to 3 pieces per show."}
+                    return 409, {"message": "You have 3 hearted. Tap \"Not on me\" on one of your pieces, or un-heart one, to try this one."}
                 if lot not in self.sched.order or lot in self.sched.skipped:
                     return 409, {"message": "This piece isn't in tonight's show."}
                 mine.append(lot)
@@ -167,7 +171,7 @@ class Show:
             try:
                 self.sched.heart(lot, viewer, pid, self.garment_ids[lot])
             except ValueError as e:
-                msg = ("Up to 3 pieces per show." if "3" in str(e) else
+                msg = ("You have 3 hearted. Tap \"Not on me\" on one of your pieces, or un-heart one, to try this one." if "3" in str(e) else
                        "This piece didn't work with the try-on tonight. Its real photo and measurements are still here."
                        if "no preview" in str(e) else "This piece isn't in tonight's show.")
                 return 409, {"message": msg}
@@ -186,6 +190,7 @@ class Show:
             else:
                 mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
             for lid, x in mine.items():
+                x["want"] = self.reactions.get(lid, {}).get(viewer) == "want"
                 if lid in self.held_lots:
                     x.update(preview=None, state="held", message=HELD_BY_SELLER)
             if self.demo:
@@ -257,6 +262,10 @@ class Show:
         r["model_preview"] = bool(mj and mj.state in ("check_passed", "shown") and mj.result_url)
         r["model_state"] = mj.state if mj else None
         r["held_by_seller"] = lot in self.held_lots
+        rx = self.reactions.get(lot, {})
+        r["want"] = sum(1 for x in rx.values() if x == "want")
+        r["not_on_me"] = sum(1 for x in rx.values() if x == "not")
+        r["want_names"] = sorted(self.handles[v] for v, x in rx.items() if x == "want" and v in self.handles)
         return r
 
     def unheart(self, viewer, lot):
@@ -354,6 +363,26 @@ class Show:
             return path.read_bytes(), sniff(path.read_bytes()) or "image/jpeg"
         return self._fetch_preview(key, url)
 
+    def react(self, viewer, lot, want: bool):
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+        page = self.view(viewer)
+        mine = next((l["mine"] for l in page["lots"] if l["id"] == lot), None)
+        if not mine or not mine.get("preview"):
+            return 409, {"message": "See it on you first: this piece has no preview yet."}
+        with self.lock:
+            self.reactions.setdefault(lot, {})[viewer] = "want" if want else "not"
+        if not want:
+            self.unheart(viewer, lot)
+            with self.lock:                      # a ready preview isn't dropped by unheart(); "Not on me" frees it
+                j = self.sched.jobs.get(f"{self.id}-{lot}-{viewer}")
+                if j and j.state in ("check_passed", "held"):
+                    j.mark("dropped", self.clock(), "not on me")
+                self.preview_cache.pop(f"{self.id}-{lot}-{viewer}", None)
+            return 200, {"ok": True, "message": "Heart freed. Pick another piece if you like."}
+        return 200, {"ok": True}
+
     def hold_lot(self, lot, hold: bool):
         with self.lock:
             if lot not in self.lots:
@@ -376,6 +405,8 @@ class Show:
             for k in [k for k in self.preview_cache if k.endswith("-" + viewer)]:
                 del self.preview_cache[k]
             self.sample_hearts.pop(viewer, None)
+            for rx in self.reactions.values():
+                rx.pop(viewer, None)
             self.sched.forget(viewer)
         return 200, {"ok": True, "message": "Your photo is deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days."}
 
@@ -556,6 +587,12 @@ def make_handler(show: Show, seller_token: str):
                 v, hdr = self._viewer(create=True)
                 code, obj = show.use_sample(v)
                 return self._send(code, obj, headers=hdr)
+            if path == "/api/react":
+                v, _ = self._viewer()
+                d = self._json()
+                if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.react(v, d["lot"], bool(d.get("want"))))
             if path in ("/api/heart", "/api/unheart", "/api/in", "/api/out"):
                 v, _ = self._viewer()
                 d = self._json()

@@ -23,7 +23,7 @@ from lotahead.server import Show
 
 SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
-CLASSES = ["hold_before_hearts", "hold_while_queued", "hold_after_ready", "hold_release_flap", "hold_during_show"]
+CLASSES = ["hold_before_hearts", "hold_while_queued", "hold_after_ready", "hold_release_flap", "hold_during_show", "react_flap"]
 
 
 class Clock:
@@ -91,6 +91,26 @@ def scenario(seed):
             hearts_round(); tick(rnd.randint(1, 20))
     hearts_round()
     tick(rnd.randint(10, 60))
+    if cls == "react_flap":                       # viewers say "Still want it" / "Not on me", some twice, some on held lots
+        for _ in range(rnd.randint(10, 80)):
+            v, lot = rnd.choice(viewers), rnd.choice(lots)
+            if rnd.random() < 0.15:
+                hold(lot, True)
+            before = [l for l in s.view(v)["lots"] if l["id"] == lot][0]["mine"]
+            want = rnd.random() < 0.6
+            code, obj = s.react(v, lot, want)
+            if code == 200 and not (before and before.get("preview")):
+                bad.append("R reaction accepted without a preview")
+            if code == 200 and not want:
+                after = [l for l in s.view(v)["lots"] if l["id"] == lot][0]["mine"]
+                if after:
+                    bad.append(f"R 'Not on me' left the heart on {lot}")
+            if code != 200 and not obj.get("message"):
+                bad.append("C refusal without sentence")
+        for row in s.console()["rows"]:
+            n = len(s.reactions.get(row["lot"], {}))
+            if row["want"] + row["not_on_me"] != n:
+                bad.append("R counts disagree")
     for i in range(len(lots)):
         s.next_lot()
         if cls == "hold_during_show" and rnd.random() < 0.4:

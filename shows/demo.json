@@ -1,24 +1,12 @@
 {
  "id": "demo_show_1",
  "title": "Thursday vintage drop",
- "seller": "Demo seller",
+ "seller": "Rae's Rack (demo shop)",
  "where": "on Whatnot · 8:00 PM",
  "budget": 60,
  "lots": [
   {
    "id": "lot1",
-   "title": "Black leather bomber",
-   "price": "$58",
-   "size": "fits like M",
-   "measurements": {
-    "pit to pit": "21 in",
-    "length": "25 in",
-    "sleeve": "24 in"
-   },
-   "photo": "shows/demo/lot1.jpg"
-  },
-  {
-   "id": "lot2",
    "title": "Herringbone tweed blazer",
    "price": "$64",
    "size": "fits like M",
@@ -26,6 +14,18 @@
     "pit to pit": "21 in",
     "length": "30 in",
     "sleeve": "25 in"
+   },
+   "photo": "shows/demo/lot1.jpg"
+  },
+  {
+   "id": "lot2",
+   "title": "Black leather bomber",
+   "price": "$58",
+   "size": "fits like M",
+   "measurements": {
+    "pit to pit": "21 in",
+    "length": "25 in",
+    "sleeve": "24 in"
    },
    "photo": "shows/demo/lot2.jpg"
   },

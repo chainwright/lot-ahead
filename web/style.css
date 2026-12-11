@@ -313,7 +313,12 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 .ck { margin:0; display:flex; flex-direction:column; gap:6px; }
 .ck-pic { position:relative; aspect-ratio:3/4; border-radius:10px; overflow:hidden; background:var(--s2); }
 .ck-pic img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; } .ck-pic .tag { position:absolute; left:6px; top:6px; }
-.ck-wait { display:flex; align-items:center; justify-content:center; height:100%; font-size:12px; color:var(--mut); }
+.ck-wait { position:relative; display:flex; align-items:flex-end; height:100%; background-size:cover; background-position:center; font-size:12px; font-weight:600; color:#fff; }
+.ck-wait::before { content:""; position:absolute; inset:0; background:rgba(14,14,17,.62); }
+.ck-wait span { position:relative; padding:8px; line-height:1.25; }
+.ck-wait i { position:absolute; left:0; bottom:0; height:4px; width:30%; background:var(--acc); animation:ckp 50s linear forwards; }
+@keyframes ckp { to { width:95%; } }
+@media (prefers-reduced-motion: reduce) { .ck-wait i { animation:none; } }
 .ck figcaption { font-size:12px; line-height:1.25; color:var(--tx); }
 .ck .btn.small { min-height:40px; font-size:12px; padding:0 6px; }
 .ck.held .ck-pic { opacity:.35; } .ck.held figcaption::after { content:" · hidden"; color:#ff8a8f; }
@@ -324,3 +329,24 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 .snap figure.ai .tag.ai { top:auto; bottom:10px; }
 /* r6: 44 px targets */
 .pager button { min-height:44px; }
+
+/* r7: try-on as the hero of each card, real photo inset (seat 02 ADV-02-1, seat 03 ADV-03-1) */
+.halves.hero1 { display:block; position:relative; background:var(--s1); }
+.halves.hero1 figure.ai { aspect-ratio:3/4; width:100%; }
+.halves.hero1 figure.inset { position:absolute; right:10px; bottom:10px; width:96px; height:128px; aspect-ratio:auto; border:2px solid var(--bg); border-radius:10px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.55); z-index:2; }
+.halves.hero1 figure.inset .tag { top:4px; left:4px; font-size:12px; padding:2px 6px; }
+.halves.hero1 figure.ai .tag.ai { top:auto; bottom:10px; left:10px; }
+.react { display:flex; gap:8px; margin:4px 0 10px; } .react .pill { flex:1; min-height:44px; justify-content:center; }
+.react.done { align-items:center; justify-content:space-between; color:var(--ok); font-weight:600; font-size:14px; }
+.react.done .link { min-height:44px; padding:0 8px; color:var(--mut); }
+/* tags readable at arm's length; AI tag legible on light renders */
+.tag { font-size:12px; } .tag.ai { background:rgba(0,0,0,.85); }
+.dock-strip .dock-pics figure .tag { font-size:11px; }
+
+.in-sm.want { color:var(--ok); }
+@media (max-width:420px) { body.tele .stage .st-n { display:none; } }
+
+/* r7 (13): the seller compares each render with the real piece, not with memory */
+.ck-real { position:absolute; right:5px; top:5px; width:42px; height:56px; border:2px solid #fff; border-radius:6px; overflow:hidden; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+.ck-real img { width:100%; height:100%; object-fit:cover; } .ck-real b { position:absolute; left:0; right:0; bottom:0; font-size:9px; text-align:center; background:#fff; color:#111; }
+.ck.held figcaption::after { font-size:14px; color:#ff9da1; }
