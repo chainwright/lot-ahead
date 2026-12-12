@@ -774,3 +774,4 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space
   body.tele .stage > .st-pics { grid-column:2; grid-row:1 / span 8; margin:0; }
   body.tele .stage > .st-cta { grid-column:2; }
 }
+.stage .st-pics figure.real img:not(.bg) { background:transparent; }   /* r23: the global img background painted bands over the blurred fill */

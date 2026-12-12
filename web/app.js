@@ -309,8 +309,9 @@ function vsMine(k, v) {
                  "length": ["longer", "shorter"], "sleeve": ["longer sleeve", "shorter sleeve"], "shoulder": ["wider", "narrower"] }[k] || ["more", "less"];
   const q = `${Math.abs(d)}${unit ? " " + esc(unit) : ""}`;
   // r18 (02 r18 ADV-02-10): the same words as the card's fit line ("Hem lands 5 in lower than yours"), on every surface
-  const lands = { "length": d > 0 ? `hem lands ${q} lower than yours` : `hem lands ${q} higher than yours`,
-                  "sleeve": d > 0 ? `cuffs land ${q} past yours` : `cuffs land ${q} short of yours`,
+  // r23: the same reason words as the card's verdict line ("Longer on you · hem 5 in below yours")
+  const lands = { "length": d > 0 ? `hem ${q} below yours` : `hem ${q} above yours`,
+                  "sleeve": d > 0 ? `cuffs ${q} past yours` : `cuffs ${q} short of yours`,
                   "shoulder": d > 0 ? `shoulders sit ${q} wider than yours` : `shoulders sit ${q} narrower than yours` }[k];
   const txt = d === 0 ? "same as yours" : lands || `${q} ${d > 0 ? word[0] : word[1]} than yours`;
   return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${txt}</span>`;
