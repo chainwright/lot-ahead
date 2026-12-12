@@ -263,3 +263,35 @@ class CachedClient:
         key = self.url_key.get(url)
         if key and blob:
             (self.dir / key).write_bytes(blob)
+
+
+class CreditCap:
+    """Public test access: every visitor gets a fresh show with its own budget, so the per-show ledger alone could
+    spend the whole account. This caps real try-on starts across all shows of one server; past the cap a start gets
+    the API's own 402 INSUFFICIENT_CREDITS, which the scheduler already turns into "starts stopped" with a sentence.
+    Put it INSIDE CachedClient, so cache hits (the demo's known photo + garment pairs) never count."""
+
+    def __init__(self, inner, cap: int):
+        import threading
+        self.inner, self.cap, self.used = inner, int(cap), 0
+        self.lock = threading.Lock()
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    def _start(self, fn, *a):
+        with self.lock:
+            if self.used >= self.cap:
+                return ApiResult(402, {"code": "INSUFFICIENT_CREDITS", "message": "This public demo has used its try-on credits for now."})
+            self.used += 1
+        r = fn(*a)
+        if r.http not in (200, 201, 202):
+            with self.lock:
+                self.used -= 1               # nothing was charged
+        return r
+
+    def start(self, person_id, garment_id, title, idem):
+        return self._start(self.inner.start, person_id, garment_id, title, idem)
+
+    def start_sync(self, person_id, garment_id, title, idem):
+        return self._start(self.inner.start_sync, person_id, garment_id, title, idem)

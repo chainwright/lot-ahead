@@ -1338,6 +1338,9 @@ def main():
     seller_token = os.environ.get("SELLER_TOKEN") or secrets.token_urlsafe(12)
     if key:
         client, demo = ClothsyClient(key), False
+        if os.environ.get("LA_CREDIT_CAP"):      # public test access: real starts across all shows of this server
+            from .clothsy import CreditCap
+            client = CreditCap(client, int(os.environ["LA_CREDIT_CAP"]))
         if os.environ.get("LA_TRYON_CACHE"):      # 11.12: same photo + same garment -> reuse the finished try-on
             client = CachedClient(client, os.environ["LA_TRYON_CACHE"])
     else:

@@ -1,0 +1,17 @@
+# Public test show for judges (rules: free to test until judging ends). Each visitor gets a fresh show at /try.
+services:
+  - type: web
+    name: lot-ahead
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: python3 -m lotahead.server shows/demo.json
+    envVars:
+      - key: LA_POOL
+        value: "1"
+      - key: LA_CREDIT_CAP          # real try-on starts across all test shows; cache hits are free
+        value: "40"
+      - key: LA_TRYON_CACHE
+        value: /tmp/tryon-cache
+      - key: CLOTHSY_API_KEY
+        sync: false                 # set in the dashboard, never in the repo

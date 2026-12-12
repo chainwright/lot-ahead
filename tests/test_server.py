@@ -1047,3 +1047,22 @@ class TestShowPool(unittest.TestCase):
         ids = [pool.new()[0] for _ in range(ShowPool.MAX + 5)]
         self.assertLessEqual(len(pool.shows), ShowPool.MAX)
         self.assertIsNotNone(pool.get(ids[-1]))
+
+
+class TestCreditCap(unittest.TestCase):
+    def test_cap_returns_402_and_failed_starts_do_not_count(self):
+        from lotahead.clothsy import CreditCap, ApiResult
+        class Inner:
+            def __init__(self): self.n = 0; self.fail = False
+            def start(self, *a):
+                self.n += 1
+                return ApiResult(500, {}) if self.fail else ApiResult(202, {"id": f"t{self.n}"})
+        i = Inner(); c = CreditCap(i, 2)
+        i.fail = True
+        self.assertEqual(c.start("p", "g", "t", "k").http, 500)
+        i.fail = False
+        self.assertEqual(c.start("p", "g", "t", "k1").http, 202)
+        self.assertEqual(c.start("p", "g", "t", "k2").http, 202)
+        r = c.start("p", "g", "t", "k3")
+        self.assertEqual((r.http, r.code), (402, "INSUFFICIENT_CREDITS"))
+        self.assertEqual(i.n, 3)                     # the capped start never reached the API

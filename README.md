@@ -14,6 +14,11 @@ next to the seller's real photo and tape measurements.
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
 Open `http://localhost:8080/` (viewer) and `http://localhost:8080/seller#t=pick-one` (seller).
+
+Public test mode: `LA_POOL=1` gives every visitor a fresh copy of the show at `/try` (own seller token, 3 h),
+so one tester pressing End show never ends it for another. `LA_CREDIT_CAP=40` caps real try-on starts across all
+test shows; past it a start gets the API's own "insufficient credits" answer and the screens say so. `render.yaml`
+deploys exactly this.
 Without `CLOTHSY_API_KEY` the server runs on a fake API and says "demo" on every screen.
 With the key set, it calls the Clothsy API from the server; the key never reaches the browser.
 Python 3.9+, standard library only.
