@@ -234,6 +234,22 @@ function pv_url(lot) {
 }
 function dropPreviews() { for (const k in PV) { if (PV[k].url) URL.revokeObjectURL(PV[k].url); delete PV[k]; } }
 
+// r18: XMP packet (APP1) right after the JPEG's APP0, so any viewer that reads metadata sees "made with AI".
+const XESC = (t) => String(t).replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[ch]));
+async function withXmp(blob, lot) {
+  try {
+    const b = new Uint8Array(await blob.arrayBuffer());
+    if (b[0] !== 0xFF || b[1] !== 0xD8) return blob;
+    let at = 2;
+    if (b[2] === 0xFF && b[3] === 0xE0) at = 4 + ((b[4] << 8) | b[5]);   // keep JFIF first
+    const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" xmlns:dc="http://purl.org/dc/elements/1.1/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${XESC(`Lot ${lot.position} · ${lot.title}. Left: AI try-on preview made with Clothsy AI, look only; fit, colour and drape may differ. Right: the seller's real photo. Lot Ahead.`)}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`;
+    const body = new TextEncoder().encode("http://ns.adobe.com/xap/1.0/\0" + xmp), len = body.length + 2;
+    if (len > 65535) return blob;
+    const seg = new Uint8Array(4 + body.length); seg.set([0xFF, 0xE1, len >> 8, len & 255]); seg.set(body, 4);
+    return new Blob([b.slice(0, at), seg, b.slice(at)], { type: "image/jpeg" });
+  } catch (_) { return blob; }
+}
+
 // Save/share: real photo and preview side by side in one image, "AI · look only" painted into the pixels.
 async function saveWithLabel(lot) {
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -252,7 +268,11 @@ async function saveWithLabel(lot) {
     tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
     g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
     g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment. · Lot Ahead`, pad, H + 80);
-    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+    // r18 (13 r17 ADV-13-3): a square "AI" mark in the corner of the try-on half, and the file says what it is in its
+    // own metadata (IPTC digital source type in XMP: a composite with AI-made media). Not a signed C2PA manifest.
+    g.fillStyle = "#FF7A59"; g.fillRect(pad + W - 86, pad + 16, 70, 70); g.fillStyle = "#0E0E11"; g.font = "800 38px Archivo, sans-serif";
+    g.fillText("AI", pad + W - 51 - g.measureText("AI").width / 2, pad + 65);
+    const blob = await withXmp(await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), lot);
     const file = new File([blob], `lot-${lot.position}-ai-look-only.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: lot.title }); return; }
     const a2 = document.createElement("a"); a2.href = URL.createObjectURL(blob); a2.download = file.name; a2.click();
