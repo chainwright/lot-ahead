@@ -1014,7 +1014,7 @@ def main():
         if os.environ.get("LA_TRYON_CACHE"):      # 11.12: same photo + same garment -> reuse the finished try-on
             client = CachedClient(client, os.environ["LA_TRYON_CACHE"])
     else:
-        client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100), True
+        client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100, **({"render_s": float(os.environ["LA_DEMO_RENDER_S"])} if os.environ.get("LA_DEMO_RENDER_S") else {})), True
         # demo only: make these lots' renders fail, to show the failure state (LA_DEMO_FAIL_LOTS=lot3,lot5)
         client.fail_lots = {x for x in os.environ.get("LA_DEMO_FAIL_LOTS", "").split(",") if x}
     show = Show(spec, client, demo=demo)

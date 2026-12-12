@@ -673,3 +673,8 @@ body.tele .stage .st-in .nm { overflow:hidden; text-overflow:ellipsis; min-width
 body.tele .stage .st-in .nm-more { flex:none; }
 body.tele .stage .st-in .nm-rest { display:none; }
 body.tele .stage .st-in .nm-more { display:inline; }
+
+/* r19 (13 r18 ADV-13-9): a render past its estimate sweeps instead of sitting at "0 s left" */
+figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90deg, transparent 0, var(--acc) 40%, transparent 80%); background-size:50% 100%; background-repeat:no-repeat; animation:sweep 1.4s linear infinite; transition:none; }
+@keyframes sweep { from { background-position:-50% 0; } to { background-position:150% 0; } }
+@media (prefers-reduced-motion: reduce) { figure.ai.wait .prog.slow { animation:none; background:var(--acc); opacity:.5; } }

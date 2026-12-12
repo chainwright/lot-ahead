@@ -207,7 +207,9 @@ function statusOf(lot) {
     return { cls: "pending", text: (lot.ahead ? `In line · ${lot.ahead} ahead` : "Starting in a moment") + when + vs, pct: 0 };
   }
   if (m.state === "started") {
-    const left = Math.max(5, RENDER_S - (m.started_ago || 0));
+    const left = RENDER_S - (m.started_ago || 0);
+    // r19 (13 r18 ADV-13-9): past the estimate never count down to "0 s left"; say it's slow and sweep instead
+    if (left <= 5) return { cls: "pending", text: "Almost there · taking longer than usual", pct: 100, slow: true };
     return { cls: "pending", text: `Making yours · about ${left} s left`, pct: Math.min(95, Math.round(100 * (m.started_ago || 0) / RENDER_S)) };
   }
   return { cls: "none", text: m.message };
@@ -450,8 +452,8 @@ function piece(lot) {
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
-        ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`
-        : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog" style="width:${st.pct}%"></i></figure>`)
+        ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
+        : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
       : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
