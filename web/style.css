@@ -699,3 +699,7 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 
 /* r19: the usual-size row above the cards, four chips in one row */
 #usual-ask.usual { grid-template-columns:repeat(4, 1fr); margin:0 0 12px; }
+
+/* r19 (13 r19 ADV-13-2): the Real inset moves to the top-right, above the shoulder line, so hem, hips and cuffs
+   (where the fit line is checked) stay clear on every card */
+.mirror > figure.inset { top:10px; bottom:auto; width:24%; }
