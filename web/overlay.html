@@ -16,10 +16,13 @@ html, body { margin:0; background:transparent; font-family:"Instrument Sans", sy
 body.right .card { left:auto; right:32px; }
 .card.show { opacity:1; transform:none; }
 .card figure { margin:0; position:relative; border-radius:10px; overflow:hidden; height:100%; aspect-ratio:3/4; background:#26262E; flex:none; }
-.card img { width:100%; height:100%; object-fit:cover; object-position:50% 0%; display:block; }   /* r30 (03-4): the model's face is never cut at the mouth */
+.card img { width:100%; height:100%; object-fit:cover; object-position:50% 0%; display:block; }
+/* r31 list B2 (03-8, 13-7): the sample photo itself starts at the eyes, so a top crop cut the face at the nose under the
+   label. The try-on tile is framed neck-down on purpose, a fashion crop: the label sits on the neckline, no half face. */
+.card figure.ai img { object-position:50% 22%; }   /* r30 (03-4): the model's face is never cut at the mouth */
 .card figure.real { background:#fff; } .card figure.real img { object-fit:contain; object-position:50% 50%; }   /* its box takes the photo's own shape (set from the image), so the whole piece shows */
 .tag { position:absolute; left:8px; top:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
-.tag.ai { color:#C9A26B; background:#23161F; border:2px solid #C9A26B; } .tag.real { color:#111; background:#fff; border:1px solid #111; }
+.tag.ai { color:#C9A26B; background:#23161F; border:2px solid #C9A26B; } .tag.real { color:#23161F; background:#C9A26B; border:0; }
 .t { width:11.5vw; display:flex; flex-direction:column; justify-content:flex-start; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.45vw, 26px); padding:4px 6px 22px; box-sizing:border-box; }
 .t > span { font-family:"Young Serif", Georgia, serif; font-weight:400; }   /* r22: the piece name in the editorial serif */
 .t small { display:block; color:#A3A3AE; font-weight:600; font-size:.65em; }

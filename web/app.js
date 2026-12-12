@@ -398,6 +398,11 @@ const whyOpen = new Set();
 // r26 (13 r25 ADV-13-2): "Hold to see the real piece" is a one-time hint; after her first hold it never shows again
 function heldOnce() { try { return localStorage.getItem("la_held") === "1"; } catch (_) { return false; } }
 const onModel = new Set();   // r25 (13 r24 P0): lots she chose to see on our model while hers is made
+// r31 A9: what is printed on the stage tag: the price, then the fit verdict from inches (or her usual size)
+function stageMeta(lot) {
+  const f = fitVerdict(lot);
+  return `<figcaption class="st-meta"><b>${esc(lot.price || "")}</b>${f ? `<span class="fv ${f.ok ? "same" : ""}">${esc(f.v)}</span>${f.s ? `<span class="fs">${esc(f.s)} on you</span>` : ""}` : (lot.size ? `<span class="fs">${esc(lot.size)}</span>` : "")}</figcaption>`;
+}
 function fitChip(lot) {
   const f = fitVerdict(lot);
   if (!f) return "";
@@ -595,7 +600,9 @@ function piece(lot) {
   return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}${cd}" data-lot="${esc(lot.id)}"${isDeck ? ` style="--away:${Math.min(dk.away, 6)}"` : ""}>${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
-      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img class="bg" src="${esc(small(lot.photo, 360))}" alt="" aria-hidden="true"><img class="fg" src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`
+      // r31 list A9 (02 §12, 03 §10, 13 §18: all three top solutions): the bid moment is one object. Her try-on fills the
+      // frame; the real piece hangs on it as one large kraft tag, the photo whole (no blur bands), price and fit printed on it.
+      ? `<div class="stagetag">${ai}<figure class="real st-tag"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span>${stageMeta(lot)}</figure></div>`
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read

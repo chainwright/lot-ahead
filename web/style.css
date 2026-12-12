@@ -1030,3 +1030,28 @@ body.tele .stage .st-call.st-after { font-size:clamp(16px, 3.4vw, 22px); }
 .cmp-x { top:6px; background:var(--s1); }
 /* r31: the chip may break only at its middot, never inside "cuffs −1 in" (the widened wrap check found it) */
 .mirror .fitchip b, .mirror .fitchip .fs { white-space:nowrap; }
+
+/* r31 list A9 — the bid moment as one object ("The Tag", all three seats' top solution). The try-on fills the frame
+   down to the dock; the real piece hangs top-right as one large kraft tag with the photo whole and price + fit on it.
+   The dock keeps only "On now · Lot N" and the way to bid: the verdict lives on the tag. */
+.pc.onstage .stagetag { position:relative; aspect-ratio:4/5; overflow:hidden; background:#000; }
+body.has-dock .pc.onstage .stagetag { aspect-ratio:auto; height:calc(100dvh - 158px - var(--dock-h, 120px)); min-height:260px; }
+.pc.onstage .stagetag > figure.ai { position:absolute; inset:0; margin:0; width:auto; height:auto; aspect-ratio:auto; }
+.pc.onstage .stagetag > figure.ai img { width:100%; height:100%; object-fit:cover; object-position:50% 12%; }
+.pc.onstage .stagetag > figure.ai .tag { top:10px; left:10px; bottom:auto; }
+.pc.onstage .stagetag > figure.st-tag { position:absolute; top:26px; right:12px; width:41%; max-width:220px; margin:0; z-index:3; overflow:visible;
+  background:#C9A26B; padding:20px 7px 8px; border-radius:6px 6px 14px 14px; transform:rotate(-4deg); box-shadow:0 8px 18px rgba(0,0,0,.5); aspect-ratio:auto; height:auto; }
+.pc.onstage .stagetag > figure.st-tag::before { content:""; position:absolute; top:-30px; left:50%; width:1.5px; height:36px; background:#E9DCC5; transform:rotate(16deg); transform-origin:bottom; }
+.pc.onstage .stagetag > figure.st-tag::after { content:""; position:absolute; top:6px; left:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:var(--bg); }
+.pc.onstage .stagetag > figure.st-tag img { display:block; width:100%; aspect-ratio:3/4; height:auto; object-fit:contain; background:#3B2A3D; border-radius:3px; }
+.pc.onstage .stagetag > figure.st-tag .tag.real { top:24px; left:11px; bottom:auto; background:#C9A26B; color:#23161F; border:0; border-radius:3px; padding:1px 5px; font:700 11px "Instrument Sans", sans-serif; }
+.pc.onstage .st-meta { display:flex; flex-direction:column; gap:1px; padding:6px 2px 0; color:#23161F; line-height:1.2; }
+.pc.onstage .st-meta b { font:400 20px "Young Serif", Georgia, serif; }
+.pc.onstage .st-meta .fv { font-weight:700; font-size:14px; color:#23161F; } .pc.onstage .st-meta .fv.same { color:#1F4A2A; }
+.pc.onstage .st-meta .fs { font-size:12px; font-weight:600; color:#3B2A1C; }
+@media (max-height:480px) { .pc.onstage .stagetag > figure.st-tag { width:30%; top:18px; } .pc.onstage .st-meta b { font-size:16px; } }
+@media (prefers-reduced-motion: no-preference) { .pc.onstage.arrive .stagetag > figure.st-tag { animation:tagswing .5s ease-out; } }
+@keyframes tagswing { 0% { transform:rotate(6deg); } 60% { transform:rotate(-6deg); } 100% { transform:rotate(-4deg); } }
+@media (min-height:481px) {
+  body.dock-hero .dock .dock-strip .dock-pics, body.dock-hero .dock .dock-txt > b, body.dock-hero .dock .dock-vs { display:none; }
+  body.dock-hero .dock .dock-strip { margin-bottom:4px; } }

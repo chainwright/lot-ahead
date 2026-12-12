@@ -28,3 +28,10 @@ body.th-tag .deck.hot { color:#23161F; }
 body.th-tag .mirror > figure.inset .tag, body.th-tag .showcase .sc-pics figure.real .tag {
   top:8px; bottom:auto; left:10px; background:#C9A26B; color:#23161F; border:0; border-radius:3px; padding:1px 5px; font:700 11px "Instrument Sans", sans-serif; }
 body.th-tag .mirror > figure.inset::after, body.th-tag .showcase .sc-pics figure.real::after { top:4px; }
+/* r31 list A2 (02-9, 03-2, 13-9): one Real component. Every "Real" label is the kraft tag's label (kraft paper, ink
+   text), never a white box; small real-photo insets that cannot hang (seller check tiles, look card, split strip,
+   seller stand) get the kraft paper as their frame, so the same object reads at every size. */
+body.th-tag .tag.real { background:#C9A26B; color:#23161F; border:0; border-radius:3px; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+body.th-tag .dock-strip .dock-pics figure.real, body.th-tag .st-pics figure.real, body.th-tag .look-box figure.real,
+body.th-tag .chk figure.real, body.th-tag .check figure.real, body.th-tag .halves figure.real { box-shadow:inset 0 0 0 4px #C9A26B; border-radius:6px; }
+body.th-tag .dock-strip .dock-pics figure.real img, body.th-tag .st-pics figure.real img, body.th-tag .halves figure.real img { border-radius:6px; }
