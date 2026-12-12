@@ -166,7 +166,14 @@ $("#copy").addEventListener("click", async () => {
   catch (_) { prompt("Copy this link", link); }
   setTimeout(() => { $("#copy").textContent = "Copy viewer link"; }, 2000);
 });
-$("#next").addEventListener("click", async () => { await api("/api/next", {}); load(); });
+$("#next").addEventListener("click", async () => {
+  // r19 (13 r18 ADV-13-2): on a phone the first live screen is Big screen (SAY, names, Next), unless she chose Normal view
+  const starting = !lastLot;   // lastLot = the lot on stage at the last load(); empty before the show
+  await api("/api/next", {});
+  let pref = null; try { pref = localStorage.getItem("la_tele"); } catch (_) {}
+  if (starting && innerWidth < 700 && pref !== "0") setTele(true);
+  load();
+});
 // hands full on camera: on a laptop, Space (or a foot pedal mapped to Space) is "Next lot"
 document.addEventListener("keydown", (e) => {
   if (e.code !== "Space" || e.repeat || e.target.closest("input, textarea, button")) return;
@@ -209,10 +216,10 @@ function setTele(on) {
   document.body.classList.toggle("tele", on);
   teleBtn.setAttribute("aria-pressed", String(on));
   teleBtn.textContent = on ? "Normal view" : "Big screen";
-  try { localStorage.setItem("la_tele", on ? "1" : ""); } catch (_) {}
+  try { localStorage.setItem("la_tele", on ? "1" : "0"); } catch (_) {}
 }
 teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
-try { if (localStorage.getItem("la_tele")) setTele(true); } catch (_) {}
+try { if (localStorage.getItem("la_tele") === "1") setTele(true); } catch (_) {}
 
 // Before Start (r6, seat 03): the seller sees each piece on the sample model and can hold the ones the
 // render gets wrong (length, material). A held piece shows viewers the real photo and measurements only.
