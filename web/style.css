@@ -757,8 +757,11 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 20px); padding:5px
 @media (min-width:1100px) { .stage .st-pics { height:320px; } }
 /* r23: on a phone stand the pair needs the room; Next stays the biggest target (full width, ≥112 px) but no longer a quarter */
 @media (max-width:699px) {
-  body.tele .console-top { height:16vh; min-height:112px; }
-  body.tele main.wrap { padding-bottom:calc(16vh + 24px); }
+  /* r25 (13 r24 fact check: Next measured 85 px): the 112 px floor was on the panel, which also holds the "Next:" line
+     and padding; the floor now sits on the button itself */
+  body.tele .console-top { height:auto; min-height:0; }
+  body.tele .console-top .next { flex:none; height:max(112px, 14vh); }
+  body.tele main.wrap { padding-bottom:calc(max(112px, 14vh) + 64px); }
   body.tele .stage .st-call small { display:none; }
   body.tele .stage { padding-top:12px; padding-bottom:12px; }
 }
@@ -792,4 +795,11 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space
   body.viewer main.wrap.two { display:grid; grid-template-columns:minmax(0, 600px) minmax(340px, 420px); justify-content:center; column-gap:48px; max-width:1180px; align-items:start; }
   body.viewer .col-side { position:sticky; top:84px; max-height:calc(100vh - 100px); overflow:auto; padding-bottom:16px; }
   body.viewer .col-side #lots-h { margin-top:18px; }
+}
+/* r25: with Next at its true 112 px, a 360x640 stand had no room left; on short phones the "Next: <title>" line and the
+   camera line go (the call-out already names the next piece) so the card still ends above Next */
+@media (max-width:699px) and (max-height:700px) {
+  body.tele .console-top .upnext, body.tele .stage .st-cta { display:none; }
+  body.tele .end-zone { margin-top:4px; }
+  body.tele main.wrap { padding-bottom:calc(112px + 32px); }
 }

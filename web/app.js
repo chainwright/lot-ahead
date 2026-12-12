@@ -904,3 +904,18 @@ setInterval(load, 3000);
   }
   mq.addEventListener("change", lay); lay();
 })();
+
+// r25 (03 r24 ADV-03-4): on stage the try-on is letterboxed (object-fit: contain) on short phones, so a tag pinned to the
+// figure's corner sat on the grey band at 360x640. Pin each tag to the drawn image's own top-left corner instead.
+function pinTags() {
+  document.querySelectorAll("body.has-dock .pc.onstage .snap figure").forEach((fig) => {
+    const img = fig.querySelector("img"), tag = fig.querySelector(".tag");
+    if (!img || !tag || !img.naturalWidth) return;
+    const fw = fig.clientWidth, fh = fig.clientHeight, r = img.naturalWidth / img.naturalHeight;
+    const w = Math.min(fw, fh * r), h = Math.min(fh, fw / r);
+    tag.style.left = Math.round((fw - w) / 2 + 8) + "px"; tag.style.top = Math.round((fh - h) / 2 + 8) + "px";
+  });
+}
+addEventListener("resize", pinTags);
+document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") pinTags(); }, true);
+new MutationObserver(() => requestAnimationFrame(pinTags)).observe(document.body, { childList: true, subtree: true });
