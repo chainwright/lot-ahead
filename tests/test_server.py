@@ -218,6 +218,39 @@ class TestHttp(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())
 
+    def test_model_stand_in_while_her_own_is_made(self):
+        # r25 (13 r24 P0): a viewer with her own photo may see the shared model's checked render of a lot;
+        # never a held lot, never without a viewer cookie
+        c, f, show = make_show()
+        run(show, c, 60)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(show, "tok_seller"))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            def req(path, headers=None, method="GET", body=None):
+                conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+                conn.request(method, path, body=body, headers=headers or {})
+                r = conn.getresponse()
+                return r.status, r.getheader("Set-Cookie"), r.read()
+            _, cookie, _ = req("/api/photo", {"Content-Type": "image/jpeg"}, "POST", JPEG)
+            ck = cookie.split(";")[0]
+            lots = json.loads(req("/api/show", {"Cookie": ck})[2])["lots"]
+            self.assertTrue(all(l["model_ok"] for l in lots))
+            st, _, data = req("/api/onmodel?lot=lot2", {"Cookie": ck})
+            self.assertEqual(st, 200)
+            self.assertEqual(data, show.seller_preview("lot2")[0])
+            self.assertNotEqual(show.seller_preview("lot1")[0], show.seller_preview("lot2")[0])
+            self.assertEqual(show.seller_preview("lot1")[0], (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())   # seller stage too
+            st, _, data = req("/api/onmodel?lot=lot1", {"Cookie": ck})                  # demo: the saved real render
+            self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())
+            self.assertEqual([l["model_demo"] for l in lots if l["id"] in ("lot1", "lot2")], [False, True])
+            self.assertEqual(req("/api/onmodel?lot=lot2")[0], 404)                 # no viewer
+            show.hold_lot("lot2", True)
+            self.assertEqual(req("/api/onmodel?lot=lot2", {"Cookie": ck})[0], 404)  # held by the seller
+            lots = json.loads(req("/api/show", {"Cookie": ck})[2])["lots"]
+            self.assertFalse([l for l in lots if l["id"] == "lot2"][0]["model_ok"])
+        finally:
+            srv.shutdown()
+
     def test_seller_routes_need_token(self):
         self.assertEqual(self.req("GET", "/api/console")[0], 403)
         self.assertEqual(self.req("POST", "/api/end", "{}", {"X-Seller-Token": "nope"})[0], 403)

@@ -357,6 +357,7 @@ function fitVerdict(lot) {
 }
 // r25 (02/03/13 r24, checklist g): the source of the verdict is one tap on the chip, not a second grey line on every card
 const whyOpen = new Set();
+const onModel = new Set();   // r25 (13 r24 P0): lots she chose to see on our model while hers is made
 function fitChip(lot) {
   const f = fitVerdict(lot);
   if (!f) return "";
@@ -367,7 +368,7 @@ function fitChip(lot) {
 function fitLine(lot, chip, src) {
   if (!Object.keys(lot.measurements || {}).length) return "";
   const w = worst(lot);
-  if (w) return chip ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>` : `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
+  if (w) return chip ? "" : `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
   // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
   // the tape measure as the exact path.
   // r17 (03 r15 ADV-03-5, 13 r16 §16): one line under the image. The tape measure lives in the detail view only, and
@@ -378,7 +379,8 @@ function fitLine(lot, chip, src) {
   if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
   const [fv, ft] = d === 0 ? ["Your size", `fits like ${SIZES[ls]}`] : d > 0 ? ["Roomier", `fits like ${SIZES[ls]}, you're ${me}`] : ["Likely snug", `fits like ${SIZES[ls]}, you're ${me}`];   // r20 (03 ADV-03-4) one line; r23 verdict first
-  return `<p class="fit ${d === 0 ? "same" : ""}">${chip ? "" : `<b class="fv">${fv}</b> · `}${esc(ft)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
+  // r25 (02/03 r24 repeated lines): with the chip on the image the line only keeps the way to change her size
+  return chip ? `<p class="fit"><button class="link" data-act="usual" data-size="">Change your size (${esc(me)})</button></p>` : `<p class="fit ${d === 0 ? "same" : ""}"><b class="fv">${fv}</b> · ${esc(ft)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 function firstSizedId() { const l = state.lots.find((x) => !x.skipped && x.mine && x.mine.preview && sizeOf(x.size) >= 0); return l ? l.id : null; }
@@ -473,12 +475,17 @@ async function reactTo(lot, want) {
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
-  const ai = m && m.preview
+  const late = m && !m.preview && (m.state === "queued" || m.state === "started") && lot.ready_eta_s != null && lot.eta_s != null && lot.ready_eta_s > lot.eta_s;
+  const canModel = !!(m && !m.preview && (m.state === "queued" || m.state === "started") && lot.model_ok && !s.ended);
+  const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? "Back to yours" : "See it on our model now"}</button>` : "";
+  const ai = canModel && onModel.has(lot.id)
+    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">AI preview · our model${lot.model_demo ? " · demo" : ""}</span><p class="mcap">Yours: ${esc(st.text.replace(/^Making yours · /, ""))}</p>${modelBtn}</figure>`
+    : m && m.preview
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI preview${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
-        ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
-        : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
+        ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
+        : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
       : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
@@ -830,6 +837,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
+  if (b.dataset.act === "onmodel") { const id = b.closest("[data-lot]").dataset.lot; onModel.has(id) ? onModel.delete(id) : onModel.add(id); render(); return; }
   if (b.dataset.act === "fitwhy") { const id = b.closest("[data-lot]").dataset.lot; whyOpen.has(id) ? whyOpen.delete(id) : whyOpen.add(id); render(); return; }
   if (b.dataset.act === "noname") { nameSkipped = true; try { localStorage.setItem("la_noname", "1"); } catch (_) {} render(); return; }
   const lot = b.closest("[data-lot]").dataset.lot;

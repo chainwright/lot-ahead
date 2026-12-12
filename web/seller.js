@@ -37,6 +37,11 @@ async function load() {
   const upNext = s.current ? after[ci + 1] : after[0];
   const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
+  // r25 (13 r24 ADV-10): on a laptop the column under Next lists what comes after, with hearts, ready and calls,
+  // so the seller sees the next pieces without scrolling to the table
+  const coming = s.current && !s.ended ? after.slice(ci + 1, ci + 5) : [];
+  $("#side-order").hidden = !coming.length;
+  $("#side-order ol").innerHTML = coming.map((r) => `<li><div class="thumb">${r.photo ? `<img src="${esc(small(r.photo, 120))}" alt="">` : ""}</div><div><b>Lot ${c.rows.indexOf(r) + 1} · ${esc(r.title)}</b><span>${r.hearted + (r.sample_hearted || 0) ? `♥ ${r.hearted + (r.sample_hearted || 0)}` : "no hearts yet"}${r.hearted ? ` · ${r.ready} of ${r.hearted} ready` : ""}${r.want ? ` · ${BELL} ${r.want} called` : ""}</span></div></li>`).join("");
   const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
   document.body.classList.toggle("pre-show", !s.current && !s.ended);

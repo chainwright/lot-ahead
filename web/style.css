@@ -812,3 +812,20 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space
 /* r25 (13 r24 ADV-13-5): before the show Start sits pinned at the bottom from the first screen, where Next will be */
 body.seller.pre-show:not(.tele) .console-top { position:sticky; bottom:0; z-index:12; background:var(--bg); padding:10px 0 calc(10px + env(safe-area-inset-bottom)); margin:0; border-top:1px solid var(--line); }
 body.seller.pre-show:not(.tele) .console-top .next { width:100%; min-height:56px; }
+/* r25 (13 r24 P0): her own try-on is still in line; the shared model's render stands in, with the way back */
+figure.ai.model { position:relative; }
+figure.ai.model img { display:block; width:100%; height:100%; object-fit:cover; }
+figure.ai.model .mcap { position:absolute; left:10px; right:calc(27% + 20px); bottom:58px; margin:0; padding:6px 8px; border-radius:8px; background:rgba(12,12,14,.78); color:#fff; font-size:13px; line-height:1.3; }
+figure.ai.model .onmodel { position:absolute; left:10px; bottom:10px; }
+.pill.onmodel { min-height:44px; margin-top:6px; align-self:flex-start; }
+/* r25 (13 r24 ADV-13-10): laptop seller, the empty column under Next becomes "coming up" */
+.side-order { display:none; }
+@media (min-width:1024px) { body.seller:not(.tele) .console-top .side-order:not([hidden]) { display:block; margin:14px 0 0; padding:12px; background:var(--s1); border:1px solid var(--line); border-radius:14px; }
+  body.seller:not(.tele) .side-order > b { display:block; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--mut); margin:0 0 8px; }
+  body.seller:not(.tele) .side-order ol { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
+  body.seller:not(.tele) .side-order li { display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:center; }
+  body.seller:not(.tele) .side-order li div { display:grid; gap:2px; min-width:0; font-size:14px; }
+  body.seller:not(.tele) .side-order li span { color:var(--mut); font-size:13px; }
+  body.seller:not(.tele) .side-order li svg { width:12px; height:12px; vertical-align:-1px; }
+}
+@media (min-width:1024px) { body.seller:not(.tele) .side-order .thumb { width:44px; height:55px; border-radius:6px; overflow:hidden; background:var(--s2); } body.seller:not(.tele) .side-order .thumb img { width:100%; height:100%; object-fit:cover; display:block; } }
