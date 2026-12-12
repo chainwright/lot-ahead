@@ -760,3 +760,7 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 20px); padding:5px
   body.tele .stage .st-call small { display:none; }
   body.tele .stage { padding-top:12px; padding-bottom:12px; }
 }
+
+/* r23 (02 r22 ADV-02-1): the verdict word carries the colour (amber: check it, green: fits); the reason after it is plain */
+.pb .fit, .dock-vs .vs { color:var(--mut); font-weight:600; } .fit .fv, .vs .fv { color:var(--warn); font-weight:800; } .fit.same .fv, .vs.same .fv { color:var(--ok); }
+.dock-vs .vs .fv { display:block; } .dock-vs .vs .fr { display:block; font-size:12px; }   /* r23: verdict on its own row in the narrow strip */

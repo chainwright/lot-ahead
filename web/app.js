@@ -326,25 +326,25 @@ function worst(lot) {
     if (!best || d > best.d) best = { k, v, d };
   }
   if (!best) return null;
-  if (best.d <= 0.5) return { ok: true, text: "Fits like your own piece" };
-  // r9 (02 P0): say where it lands on her, from her own piece (we know no body shape, so no "mid-hip")
+  if (best.d <= 0.5) return { ok: true, v: "Fits like yours", text: "within half an inch of your own piece" };
+  // r23 (02 r22 ADV-02-1 P0): a verdict word first, then where it lands; she shouldn't have to judge "5 in lower" herself
   const signed = num(best.v) - num(mine[best.k]), n = Math.round(best.d * 10) / 10;
-  const unit = (String(best.v).match(/[a-z]+/i) || ["in"])[0], q = `${n} ${unit}`;
-  const lands = {
-    "length": signed > 0 ? `Hem lands ${q} lower than yours` : `Hem lands ${q} higher than yours`,
-    "sleeve": signed > 0 ? `Cuffs land ${q} past yours` : `Cuffs land ${q} short of yours`,
-    "shoulder": signed > 0 ? `Shoulders sit ${q} wider than yours` : `Shoulders sit ${q} narrower than yours`,
+  const unit = (String(best.v).match(/[a-z]+/i) || ["in"])[0], q = `${n} ${unit}`, small_ = best.d <= 1.5;
+  const vt = {
+    "length": signed > 0 ? [small_ ? "A bit longer" : "Longer on you", `hem ${q} below yours`] : [small_ ? "A bit shorter" : "Shorter on you", `hem ${q} above yours`],
+    "sleeve": signed > 0 ? [small_ ? "Sleeves a bit long" : "Long sleeves", `cuffs ${q} past yours`] : [small_ ? "Sleeves a bit short" : "Short sleeves", `cuffs ${q} short of yours`],
+    "shoulder": signed > 0 ? ["Wider shoulders", `${q} wider than yours`] : ["Narrower shoulders", `${q} narrower than yours`],
   }[best.k] || (["pit to pit", "chest", "bust"].includes(best.k)
-    ? (signed > 0 ? `${q} roomier across the chest than yours` : `${q} tighter across the chest than yours`)
-    : "");
-  if (lands) return { ok: false, text: lands };
+    ? (signed > 0 ? [small_ ? "A bit roomier" : "Roomier", `${q} more across the chest than yours`] : [small_ ? "A bit snug" : "Snug", `${q} tighter across the chest than yours`])
+    : null);
+  if (vt) return { ok: false, v: vt[0], text: vt[1].replace(/ (\S+) yours$/, "\u00a0$1\u00a0yours") };   // no lone "yours" on its own row
   const t = vsMine(best.k, best.v).replace(/<[^>]+>/g, "");
-  return { ok: false, text: `${t.charAt(0).toUpperCase()}${t.slice(1)}` };
+  return { ok: false, v: "Check it", text: t };
 }
 function fitLine(lot) {
   if (!Object.keys(lot.measurements || {}).length) return "";
   const w = worst(lot);
-  if (w) return `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>`;
+  if (w) return `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
   // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
   // the tape measure as the exact path.
   // r17 (03 r15 ADV-03-5, 13 r16 §16): one line under the image. The tape measure lives in the detail view only, and
@@ -354,8 +354,8 @@ function fitLine(lot) {
   if (ls < 0) return tape;
   if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
-  const txt = d === 0 ? `Fits like ${SIZES[ls]}, your size` : d > 0 ? `Roomier · fits like ${SIZES[ls]}, you're ${me}` : `Likely snug · fits like ${SIZES[ls]}, you're ${me}`;   // r20 (03 ADV-03-4): one line each under the image
-  return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
+  const [fv, ft] = d === 0 ? ["Your size", `fits like ${SIZES[ls]}`] : d > 0 ? ["Roomier", `fits like ${SIZES[ls]}, you're ${me}`] : ["Likely snug", `fits like ${SIZES[ls]}, you're ${me}`];   // r20 (03 ADV-03-4) one line; r23 verdict first
+  return `<p class="fit ${d === 0 ? "same" : ""}"><b class="fv">${fv}</b> · ${esc(ft)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 function firstSizedId() { const l = state.lots.find((x) => !x.skipped && x.mine && x.mine.preview && sizeOf(x.size) >= 0); return l ? l.id : null; }
@@ -669,7 +669,7 @@ function renderDock(cur) {
   const back = (txt) => su ? `<a class="bid-now out" href="${esc(su)}" target="_blank" rel="noopener">${txt} →</a>` : `<b class="bid-now">${txt}</b>`;
   dock.innerHTML = `<div class="dock-strip"><div class="dock-pics" data-lot="${esc(cur.id)}">${pv}<figure class="real"><img src="${esc(small(cur.photo, 300))}" alt="${esc(cur.title)}, seller's photo"><span class="tag real">Real</span></figure></div>
     <div class="dock-txt"><div class="dock-head"><span class="live sm">On now</span> Lot ${cur.position}</div><b>${esc(cur.title)}</b>
-    <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
+    <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}"><b class="fv">${esc(worst(cur).v)}</b><span class="fr">${esc(worst(cur).text)}</span></span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
       ? `<div class="dock-in">${back(su ? `${BELL} You asked · bid in Whatnot` : `${BELL} You asked for this one. Bid in Whatnot to win it`)}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
