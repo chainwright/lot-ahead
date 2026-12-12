@@ -156,7 +156,7 @@ function inRate(rows, ins) {
   const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
   const sawIn = sum("in_with_preview"), saw = sum("saw_preview"), modelIn = sum("in_model"), model = sum("sample_hearted");
   const noIn = Math.max(0, ins - sawIn - modelIn), no = sum("no_preview");
-  const part = (a, b, what, none) => b ? `<li><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : `<li class="zero"><b>0</b> ${none}</li>`;
+  const part = (a, b, what, none) => b ? `<li${a ? "" : ' class="nil"'}><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : `<li class="zero"><b>0</b> ${none}</li>`;
   return `<h3>Did seeing it on themselves help?</h3><p class="mut">Counted per try-on, on pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "try-ons on a viewer's own photo ended in an \u2018in\u2019", "try-ons on a viewer's own photo")}${part(modelIn, model, "try-ons on the model ended in an \u2018in\u2019", "try-ons on the model")}${part(noIn, no, "hearts without a preview ended in an \u2018in\u2019", "hearts without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
 }
 // r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"

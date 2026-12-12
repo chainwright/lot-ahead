@@ -355,15 +355,19 @@ function fitVerdict(lot) {
   const d = ls - SIZES.indexOf(me);
   return d === 0 ? { ok: true, v: "Your size", s: "" } : { ok: false, v: d > 0 ? "Roomier" : "Likely snug", s: `${SIZES[ls]} vs your ${me}` };
 }
+// r25 (02/03/13 r24, checklist g): the source of the verdict is one tap on the chip, not a second grey line on every card
+const whyOpen = new Set();
 function fitChip(lot) {
   const f = fitVerdict(lot);
-  return f ? `<span class="fitchip ${f.ok ? "same" : ""}"><b>${esc(f.v)}</b>${f.s ? ` · ${esc(f.s)}` : ""}</span>` : "";
+  if (!f) return "";
+  const why = whyOpen.has(lot.id) ? `<small>${worst(lot) ? "From your own piece's measurements, not the picture." : "From the size you gave, not the picture."}</small>` : "";
+  return `<button type="button" class="fitchip ${f.ok ? "same" : ""}" data-act="fitwhy" aria-expanded="${whyOpen.has(lot.id)}" aria-label="Fit: ${esc(f.v)}. Where this comes from"><b>${esc(f.v)}</b>${f.s ? ` · ${esc(f.s)}` : ""} <i aria-hidden="true">ⓘ</i>${why}</button>`;
 }
 // r24 (13 r23 ADV-13-1, KROMA's "comes from the measurement"): where she decides, the line says which to trust
 function fitLine(lot, chip, src) {
   if (!Object.keys(lot.measurements || {}).length) return "";
   const w = worst(lot);
-  if (w) return chip ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}${src && !w.ok ? ` <span class="src">· from the inches, not the picture</span>` : ""}</p>` : `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
+  if (w) return chip ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}</p>` : `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
   // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
   // the tape measure as the exact path.
   // r17 (03 r15 ADV-03-5, 13 r16 §16): one line under the image. The tape measure lives in the detail view only, and
@@ -374,7 +378,7 @@ function fitLine(lot, chip, src) {
   if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
   const [fv, ft] = d === 0 ? ["Your size", `fits like ${SIZES[ls]}`] : d > 0 ? ["Roomier", `fits like ${SIZES[ls]}, you're ${me}`] : ["Likely snug", `fits like ${SIZES[ls]}, you're ${me}`];   // r20 (03 ADV-03-4) one line; r23 verdict first
-  return `<p class="fit ${d === 0 ? "same" : ""}">${chip ? "" : `<b class="fv">${fv}</b> · `}${esc(ft)}${chip && src && d !== 0 ? ` <span class="src">· from the size, not the picture</span>` : ""} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
+  return `<p class="fit ${d === 0 ? "same" : ""}">${chip ? "" : `<b class="fv">${fv}</b> · `}${esc(ft)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 function firstSizedId() { const l = state.lots.find((x) => !x.skipped && x.mine && x.mine.preview && sizeOf(x.size) >= 0); return l ? l.id : null; }
@@ -494,7 +498,7 @@ function piece(lot) {
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
-        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}</div>`
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
     <div class="pb">${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
@@ -562,7 +566,8 @@ function render() {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
     $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview";   // r25 (03 r24 ADV-03-3): a fake image says so
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
-    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title} · ${Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${v}`).join(" · ")}${sc.size ? ` · ${sc.size}` : ""}. On the shop's sample model: AI shows the look, the inches show the fit, Real is the actual piece.`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
+    // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
+    $("#sc-cap").innerHTML = `<b>AI shows the look · the inches show the fit · Real is the piece</b><span>Lot ${sc.position} on the shop's sample model · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
@@ -825,6 +830,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
+  if (b.dataset.act === "fitwhy") { const id = b.closest("[data-lot]").dataset.lot; whyOpen.has(id) ? whyOpen.delete(id) : whyOpen.add(id); render(); return; }
   if (b.dataset.act === "noname") { nameSkipped = true; try { localStorage.setItem("la_noname", "1"); } catch (_) {} render(); return; }
   const lot = b.closest("[data-lot]").dataset.lot;
   if (b.dataset.act === "heart") toggle(lot);

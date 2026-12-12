@@ -803,3 +803,12 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space
   body.tele .end-zone { margin-top:4px; }
   body.tele main.wrap { padding-bottom:calc(112px + 32px); }
 }
+/* r25: the chip is the tap target for "where does this come from" (one line, on demand) */
+.mirror .fitchip { pointer-events:auto; cursor:pointer; font:inherit; font-size:14px; text-align:left; min-height:44px; }
+.mirror .fitchip i { font-style:normal; opacity:.7; margin-left:2px; }
+.mirror .fitchip small { display:block; margin-top:3px; font-size:12px; font-weight:500; color:#E9E6E1; max-width:230px; }
+#sc-cap b { display:block; color:var(--tx); font-weight:600; font-size:14px; } #sc-cap span { display:block; color:var(--mut); font-size:13px; margin-top:2px; }
+.inrate li.nil b { color:var(--mut); }   /* r25 (13 r24 ADV-13-11): "0 of 2" is not a success */
+/* r25 (13 r24 ADV-13-5): before the show Start sits pinned at the bottom from the first screen, where Next will be */
+body.seller.pre-show:not(.tele) .console-top { position:sticky; bottom:0; z-index:12; background:var(--bg); padding:10px 0 calc(10px + env(safe-area-inset-bottom)); margin:0; border-top:1px solid var(--line); }
+body.seller.pre-show:not(.tele) .console-top .next { width:100%; min-height:56px; }
