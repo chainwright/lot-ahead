@@ -633,9 +633,9 @@ body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next ope
 .checks details.why summary { display:inline-flex; align-items:center; min-height:44px; margin-left:4px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; list-style:none; }
 .checks details.why summary::-webkit-details-marker { display:none; }
 .checks details.why[open] { display:block; }
-/* r18 (13 r17 ADV-13-7): one label grammar on every surface: "AI" top-left, the Real inset bottom-right */
+/* r18 (13 r17 ADV-13-7): one label grammar on every surface: "AI" top-left. r20 (03 ADV-03-6, 13 ADV-13-7): the Real inset
+   moved top-right on the viewer cards in r19; the seller's check grid stayed bottom-right. Now top-right everywhere. */
 #compare .snap figure.ai .tag.ai { top:10px; left:10px; bottom:auto; }
-.ck-real { top:auto; bottom:5px; }
 /* r18 (13 r17 ADV-13-4): Big-screen slate = SAY line pinned in the top 30%, the piece on a body below it */
 #bodyview.with-say { align-items:flex-end; }
 #bodyview.with-say .bv-say { position:absolute; left:0; right:0; top:0; height:30%; margin:0; padding:16px 20px; z-index:2; display:flex; align-items:center; background:var(--bg); border-bottom:1px solid var(--line); color:var(--tx); font-size:clamp(24px, 5.2vw, 48px); font-weight:700; line-height:1.15; overflow:hidden; }
@@ -673,6 +673,9 @@ body.tele .stage .st-in .nm { overflow:hidden; text-overflow:ellipsis; min-width
 body.tele .stage .st-in .nm-more { flex:none; }
 body.tele .stage .st-in .nm-rest { display:none; }
 body.tele .stage .st-in .nm-more { display:inline; }
+/* r20 (13 ADV-13-6): with one name it is the only word she has to say: never cut it ("1 in: @maya.t…"); it wraps, fitStage shrinks */
+body.tele .stage .st-in.one { white-space:normal; flex-wrap:wrap; }
+body.tele .stage .st-in.one .nm { overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 
 /* r19 (13 r18 ADV-13-9): a render past its estimate sweeps instead of sitting at "0 s left" */
 figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90deg, transparent 0, var(--acc) 40%, transparent 80%); background-size:50% 100%; background-repeat:no-repeat; animation:sweep 1.4s linear infinite; transition:none; }
@@ -703,3 +706,6 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 /* r19 (13 r19 ADV-13-2): the Real inset moves to the top-right, above the shoulder line, so hem, hips and cuffs
    (where the fit line is checked) stay clear on every card */
 .mirror > figure.inset { top:10px; bottom:auto; width:24%; }
+
+/* r20 (03 ADV-03-3, 13 ADV-13-12): on a phone Big screen the header holds Live, Mirror and Normal; the role word goes */
+@media (max-width:430px) { body.tele .brand .role { display:none; } body.tele .bar .hd-r { gap:6px; } }

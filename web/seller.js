@@ -79,7 +79,7 @@ async function load() {
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   // r19: three real Whatnot usernames pushed SAY and the call-out under Next on a 390 px Big screen. On Big screen the
   // line is one row: the first name and "+N" (CSS); Normal view keeps the whole list.
-  const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: <span class="nm">${esc(cur.in[0])}</span><span class="nm-rest">${esc(cur.in.slice(1).map((n) => ", " + n).join(""))}</span>${cur.in.length > 1 ? `<span class="nm-more"> +${cur.in.length - 1}</span>` : ""}</p>` : `<p class="st-in none">Nobody in yet</p>`)
+  const who = (cur && cur.in.length ? `<p class="st-in${cur.in.length === 1 ? " one" : ""}">${cur.in.length} in: <span class="nm">${esc(cur.in[0])}</span><span class="nm-rest">${esc(cur.in.slice(1).map((n) => ", " + n).join(""))}</span>${cur.in.length > 1 ? `<span class="nm-more"> +${cur.in.length - 1}</span>` : ""}</p>` : `<p class="st-in none">Nobody in yet</p>`)
     + (holders.length ? `<p class="st-hold">Asked to be called: ${esc(holders.join(", "))}</p>` : "")
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
@@ -248,7 +248,7 @@ function setTele(on) {
   if (!on) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
   requestAnimationFrame(fitStage);
   teleBtn.setAttribute("aria-pressed", String(on));
-  teleBtn.textContent = on ? "Normal view" : "Big screen";
+  teleBtn.textContent = on ? (innerWidth < 430 ? "Normal" : "Normal view") : "Big screen";   // r20 (03-3, 13-12): at 390 "Normal view" ran to the edge
   try { localStorage.setItem("la_tele", on ? "1" : "0"); } catch (_) {}
 }
 teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
@@ -279,7 +279,7 @@ async function renderCheck(rows, s) {
     const busy = r.model_state === "queued" || r.model_state === "started";
     const pic = u ? `<img src="${u}" alt="${esc(r.title)} on the sample model">`
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
-    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}<span class="tag ai">AI</span>${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
+    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
       ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }));
