@@ -691,6 +691,24 @@ class TestR19CallMe(unittest.TestCase):
         self.s.next_lot()
         self.assertEqual(self.s.callme("vaaa", "lot1", True)[0], 409)    # gone up
 
+    def test_not_now_drops_her_name_and_says_passed(self):
+        """Film check 12.12: after "Not now" the seller's card still read "@maya asked for this one"."""
+        run(self.s, self.c, 60)
+        self.s.handles["vaaa"] = "@maya"
+        self.s.callme("vaaa", "lot1", True); self.s.callme("vaaa", "lot2", True)
+        self.s.next_lot()
+        row = lambda lot: [r for r in self.s.console()["rows"] if r["lot"] == lot][0]
+        self.assertEqual(row("lot1")["want_names"], ["@maya"])
+        self.assertEqual(self.s.tap_out("vaaa", "lot1")[0], 200)
+        self.assertEqual(row("lot1")["want_names"], [])
+        self.assertEqual(row("lot1")["in"], [])
+        self.assertTrue(self.mine("lot1")["passed"] and not self.mine("lot1")["want"])
+        self.assertTrue(self.mine("lot2")["want"])                       # her next piece is untouched
+        self.assertEqual(self.s.callme("vaaa", "lot1", True)[0], 200)    # Undo while it is still up
+        self.assertFalse(self.mine("lot1")["passed"])
+        self.s.next_lot()
+        self.assertEqual(len(row("lot2")["in"]), 1)                      # the bell on lot 2 still counts her in
+
 
 class TestR15Look(unittest.TestCase):
     """r15 (02 ADV-02-3): 'Wear it with' - one piece rendered over her try-on of another."""

@@ -483,6 +483,7 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
   // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
   // r12 (03 r11): when she was in, the status line above already says so; one line, not two
+  if (lot.mine.passed) return `<div class="react done"><span>You passed on this one.</span></div>`;
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in ${PF()} to win it.</span></div>`;
   // r19 (02 ADV-02-3, 13 ADV-13-6, 03 §17; all three r18): ONE word for "I want this one", the same before and
@@ -566,7 +567,7 @@ function lotClock(away) {
 }
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
-  const on = lot.id === s.current;
+  const on = lot.id === s.current && !(m && m.passed);
   const late = m && !m.preview && (m.state === "queued" || m.state === "started") && lot.ready_eta_s != null && lot.eta_s != null && lot.ready_eta_s > lot.eta_s;
   // r31 list B7 (13-8): a failed try-on also offers the seller's checked render on our model, so the card is not a dead end
   const failedMine = !!(m && !m.preview && ["failed", "rejected", "timed_out"].includes(m.state));
@@ -642,7 +643,7 @@ function render() {
   document.body.classList.toggle("is-ended", !!s.ended);
   const nx = cur && !s.ended ? nextMine(cur) : null;
   // r20 (02 ADV-02-9, 13 ADV-13-3): "● Live · Lot 1 of 5" alone repeats the header pill; the line stays only when it says more
-  const live = cur && !s.ended && (cur.mine || (nx && nx.away > 1)) ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : ` · your Lot ${nx.lot.position} is ${nx.away} away`}` : "";   // r19: "next" is said once, on her card
+  const live = cur && !s.ended && (mineCur(cur) || (nx && nx.away > 1)) ? `● Live · Lot ${cur.position} of ${state.lots.length}${mineCur(cur) ? " · this one is yours" : ` · your Lot ${nx.lot.position} is ${nx.away} away`}` : "";   // r19: "next" is said once, on her card
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
     : "";   // r20: live with nothing of hers near → no line (the header pill and the bottom bar already say it)   // r19 (02 r19 ADV-02-4): the third step says it now
   $("#rail").innerHTML = rail();
@@ -718,7 +719,7 @@ function render() {
   $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.want);   // r19: a called card already says it (${BELL} The seller calls …)
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
-  const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
+  const rank = (l) => l.id === s.current && !(l.mine && l.mine.passed) ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
   const cards = mine.sort((a, b) => rank(a) - rank(b) || a.position - b.position).map(piece);
   // r20 (03 ADV-03-2): a ready 2-piece look is the first page of the pre-show pager, not a picture under the measurements
   const lookCards = !cur && !s.ended ? (v.looks || []).filter((x) => x.state === "ready").map((x) => {
@@ -751,7 +752,7 @@ function render() {
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><img src="${esc(small(l.photo, 160))}" alt="${esc(l.title)}, real photo" loading="lazy"><div><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? `You were in. If you won it, it's in your ${PF()} orders.` : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></div></li>`).join("")}</ul>
+    l.mine.in ? `You were in. If you won it, it's in your ${PF()} orders.` : l.mine.passed ? "You passed on this one." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></div></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here, so only the real photos stay. The try-on service's copy stops working after 24&nbsp;h and is deleted within 35&nbsp;days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   if (!$("#compare").hidden && $("#cmp-look")) {
@@ -763,6 +764,8 @@ function render() {
 
 // On-stage dock: when her hearted lot is up, the decision lives at the bottom, under the thumb.
 // Her next hearted lot after the one on stage (for the status row and the between-lots bar).
+// Film check 12.12: after "Not now" on the lot that is up, that lot is no longer hers to watch; her next piece leads
+function mineCur(cur) { return !!(cur && cur.mine && !cur.mine.passed); }
 function nextMine(cur) {
   const pos = cur ? cur.position : 0;
   const ahead = state.lots.filter((l) => !l.skipped && l.position > pos);
@@ -773,7 +776,7 @@ function nextMine(cur) {
 // named for being one lot ahead; between lots it used to show a piece already gone and a grey disabled bar.
 function deck() {
   const s = state.show, cur = state.lots.find((l) => l.id === s.current);
-  if (!cur || s.ended || cur.mine) return null;
+  if (!cur || s.ended || mineCur(cur)) return null;
   const nx = nextMine(cur);
   return nx && nx.lot.mine ? nx : null;
 }
@@ -781,7 +784,7 @@ function deck() {
 // title says so; between her lots the bar stays, disabled, like Whatnot's "Awaiting Next Item".
 let lastCur = null;
 function cueIfMine(cur) {
-  const nx = cur && !cur.mine && !state.show.ended ? nextMine(cur) : null;
+  const nx = cur && !mineCur(cur) && !state.show.ended ? nextMine(cur) : null;
   // r20 (13 ADV-13-3): a late joiner hearts or takes the model AFTER the lot went up, so the lot did not change but
   // the next one became hers; key on both, or her "You're next" card stays halfway down (viewer_late_model.png y≈405)
   const id = cur ? `${cur.id}|${nx && nx.lot.mine ? nx.lot.id : ""}` : null;
@@ -791,7 +794,7 @@ function cueIfMine(cur) {
   // the seller's console calls her when her preview is ready and she gave a name; her card says "You're next" either way
   if (nx && nx.away === 1 && nx.lot.mine && nx.lot.mine.preview) requestAnimationFrame(() => callout(nx.lot));
   else if (nx && nx.lot.mine) requestAnimationFrame(() => { const c = document.querySelector(".pc.ondeck"); if (c) toTop(c); });
-  if (cur && cur.mine && !state.show.ended) {
+  if (mineCur(cur) && !state.show.ended) {
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (_) {}
     requestAnimationFrame(() => { const c = document.querySelector(".pc.onstage"); if (c) { c.classList.remove("arrive"); void c.offsetWidth; c.classList.add("arrive"); } });
     document.title = `● Lot ${cur.position} is up · Lot Ahead`;
@@ -801,7 +804,7 @@ function cueIfMine(cur) {
 }
 function renderDock(cur) {
   const dock = $("#dock");
-  const m = cur && cur.mine;
+  const m = mineCur(cur) ? cur.mine : null;
   cueIfMine(cur);
   if (state.show.ended || !cur) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
   if (!m) {
@@ -813,7 +816,7 @@ function renderDock(cur) {
     const sn = state.lots.find((l) => l.id === state.show.next);
     // r29 (02 ADV-02-1, 13 ADV-13-2 r28, P0): she sees the stream; if it is already on the next lot, one tap tells the seller
     const ahead = sn ? (streamTold.has(cur.id) ? `<small class="sa-done">Thanks · the seller sees it</small>` : `<button class="link sa" data-act="streamahead" data-lot="${esc(sn.id)}">${PF()} already on Lot ${sn.position}?</button>`) : "";
-    dock.innerHTML = `<div class="dock-next one"><span class="dn-l"><span>Lot ${cur.position} is on · not one of yours</span>${ahead}</span><a class="deck-jump" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}" aria-label="Back to your Lot ${nl.position}">Lot ${nl.position} ↑</a></div>`;
+    dock.innerHTML = `<div class="dock-next one"><span class="dn-l"><span>Lot ${cur.position} is on · ${cur.mine && cur.mine.passed ? `you passed <button class="link" data-act="unpass" data-lot="${esc(cur.id)}">Undo</button>` : "not one of yours"}</span>${ahead}</span><a class="deck-jump" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}" aria-label="Back to your Lot ${nl.position}">Lot ${nl.position} ↑</a></div>`;
     dock.hidden = false; document.body.classList.add("has-dock");
     requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
     return;
@@ -978,6 +981,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "ping") setPing(b.dataset.on === "1");
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
+  if (b.dataset.act === "unpass") callMe(lot, true).then(() => imIn(lot));
   if (b.dataset.act === "fit") { openCompare(lot); const d = document.querySelector("#compare details.mine"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
   // r18 (13 r17 ADV-13-8): the photos show the front only; the chat question viewers already type, ready to paste

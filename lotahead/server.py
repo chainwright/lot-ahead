@@ -337,6 +337,7 @@ class Show:
                 mine = {x["lot"]: x for x in s.viewer_view(viewer)} if viewer else {}
             for lid, x in mine.items():
                 x["want"] = self.reactions.get(lid, {}).get(viewer) == "want"
+                x["passed"] = self.reactions.get(lid, {}).get(viewer) == "passed"
                 x["pick"] = self.picks.get(viewer) == lid
                 if lid in self.held_lots:
                     x.update(preview=None, state="held", message=HELD_BY_SELLER)
@@ -799,13 +800,23 @@ class Show:
         return (200 if ok else 409), {"ok": ok}
 
     def tap_out(self, viewer, lot):
+        """Undo of "I'm in", and "Not now" on a piece she rang the bell for. Film check 12.12: after "Not now" the
+        seller's card still said "@maya.thrifts asked for this one" (the bell's want stayed), so the seller would call
+        her by name for a piece she had just declined. "Not now" on the lot that is up turns the want into "passed":
+        the seller's lists drop her name and her own screen moves on to her next piece."""
         with self.lock:
             if self.ended:
                 return 409, {"ok": False}
+            passed = False
+            if lot == self.sched.current_lot and self.reactions.get(lot, {}).get(viewer) == "want":
+                self.reactions[lot][viewer] = "passed"
+                if self.picks.get(viewer) == lot:
+                    self.picks.pop(viewer)
+                passed = True
             if self.person_ids.get(viewer) == SAMPLE_PERSON:
                 self.sample_in.get(lot, set()).discard(viewer)
                 return 200, {"ok": True}
-            ok = self.sched.tap_out(lot, viewer)
+            ok = self.sched.tap_out(lot, viewer) or passed
         return (200 if ok else 409), {"ok": ok}
 
     def report(self):
