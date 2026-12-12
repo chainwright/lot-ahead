@@ -408,7 +408,7 @@ document.addEventListener("scroll", (e) => {
   if (p && p.classList.contains("pager")) p.querySelectorAll("button").forEach((x, k) => x.classList.toggle("on", k === i));
 }, true);
 // After seeing it on herself: keep the piece or let it go. The seller's line-up counts these.
-function react(lot) {
+function react(lot, named) {   // named: on the two-lot look card, say which lot the bell is for (02/03/13 r22)
   const id = esc(lot.id);
   // r9 (02): after her lot had gone up the card still promised "the seller calls you when it's next".
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
@@ -425,8 +425,8 @@ function react(lot) {
       <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
-    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
-    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} I want this · call me</button></div>`;
+    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
+    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} ${named ? `I want Lot ${lot.position}` : "I want this"} · call me</button></div>`;
 }
 
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
@@ -456,7 +456,7 @@ function piece(lot) {
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
-      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
   const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">${BELL}</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
@@ -477,7 +477,7 @@ function piece(lot) {
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
         ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -542,7 +542,7 @@ function render() {
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
-    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. AI shows the look · the inches show the fit · Real is the actual piece.`;   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
+    $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title} · ${Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${v}`).join(" · ")}${sc.size ? ` · ${sc.size}` : ""}. On the shop's sample model: AI shows the look, the inches show the fit, Real is the actual piece.`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
@@ -571,10 +571,10 @@ function render() {
   const lookCards = !cur && !s.ended ? (v.looks || []).filter((x) => x.state === "ready").map((x) => {
     const t = state.lots.find((l) => l.id === x.top), b = state.lots.find((l) => l.id === x.base);
     if (!t || !b) return "";
-    return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over the ${esc(b.title)}</small></div></header>
+    return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over your Lot ${b.position} try-on</small></div></header>
       <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI preview · 2 pieces</span></figure>
       <div class="insets2"><figure><img src="${esc(small(t.photo, 240))}" alt="${esc(t.title)}, seller's photo"><span class="tag real">Real</span></figure><figure><img src="${esc(small(b.photo, 240))}" alt="${esc(b.title)}, seller's photo"><span class="tag real">Real</span></figure></div></div>
-      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p>${react(t)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
+      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p>${react(t, true)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
   }).filter(Boolean) : [];
   cards.unshift(...lookCards);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";

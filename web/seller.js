@@ -61,7 +61,8 @@ async function load() {
   // r19: the call-out names exactly the viewers who tapped "🔔 Call me when it's up" on the next piece. A ready
   // preview alone no longer gets a name read out, or the bell would promise nothing the heart didn't already do.
   const callNames = nextRow ? (nextRow.want_names || []) : [];
-  const callOut = callNames.length ? `${callNames.slice(0, 3).join(", ")}, your ${nextRow.title.toLowerCase()} is next.` : "";
+  // r23 (13 r22 ADV-13-6): said aloud on an open auction, "your bomber" sounded already sold
+  const callOut = callNames.length ? `${callNames.slice(0, 3).join(", ")}, the ${nextRow.title.toLowerCase()} you asked about is next.` : "";
   // r8 (seat 02): lines she can say without stumbling, aimed at the room, not at the viewer who is already in
   const holders = cur ? (cur.want_names || []).filter((n) => !cur.in.includes(n)) : [];
   // r15 (02 r14 §15): a viewer who picked this piece as her one bid before the show is the strongest line to say
