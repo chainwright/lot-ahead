@@ -354,7 +354,7 @@ function fitLine(lot) {
   if (ls < 0) return tape;
   if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
-  const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
+  const txt = d === 0 ? `Fits like ${SIZES[ls]}, your size` : d > 0 ? `Roomier · fits like ${SIZES[ls]}, you're ${me}` : `Likely snug · fits like ${SIZES[ls]}, you're ${me}`;   // r20 (03 ADV-03-4): one line each under the image
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -419,13 +419,13 @@ function react(lot) {
   // r20 (13 ADV-13-10): a failed card shows the garment photo dimmed, never her own photo. During the show: 🔔 I want this · call me (r20, 02 ADV-02-2: the heart is "try it on", the bell says "want"). Any number of pieces; Undo keeps the heart. The heart stays "try it on".
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
-    return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should she say?</span>
+    return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should the seller say?</span>
       <label class="ask-l" for="h-${id}">Your Whatnot username</label>
       <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.whatnot.name" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
       <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
-    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `The seller calls ${esc(state.viewer.handle)}` : "The seller calls you"} one lot before it's up.</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
+    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
     : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} I want this · call me</button></div>`;
 }
 
