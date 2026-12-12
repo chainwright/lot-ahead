@@ -2,6 +2,8 @@
 const $ = (s, el = document) => el.querySelector(s);
 const MAX = 3;
 let state = null;
+// r19 (03 ADV-03-9, 13 ADV-13-4 r19): a drawn bell in the stroke of the heart, not the system colour emoji
+const BELL = '<svg class="ic-bell" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 let picked = new Set();          // lots chosen before a photo exists
 let busy = false;
 
@@ -417,14 +419,14 @@ function react(lot) {
   // during the show: 🔔 Call me when it's up. Any number of pieces; Undo keeps the heart. The heart stays "try it on".
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
-    return `<form class="react ask-inline"><span class="ok-l">🔔 The seller calls you one lot before it's up. What name should she say?</span>
+    return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should she say?</span>
       <label class="ask-l" for="h-${id}">Your Whatnot username</label>
       <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.whatnot.name" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
       <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
-    ? `<div class="react done"><span>🔔 ${state.viewer.handle ? `The seller calls ${esc(state.viewer.handle)}` : "The seller calls you"} one lot before it's up.</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
-    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">🔔 Call me when it's up</button></div>`;
+    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `The seller calls ${esc(state.viewer.handle)}` : "The seller calls you"} one lot before it's up.</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
+    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} Call me when it's up</button></div>`;
 }
 
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
@@ -457,7 +459,7 @@ function piece(lot) {
       : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
-  const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">🔔</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
+  const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">${BELL}</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
   // r12 (03 ADV-03-3, 13 ADV-13-4): a preview on its way uses the ready card's 60/40 frame and folded
   // measurements, so the render lands in place instead of the card changing shape
   const coming = !!(m && !m.preview && (m.state === "queued" || m.state === "started"));
@@ -553,12 +555,12 @@ function render() {
   if (cand.length >= 2) $("#pick").innerHTML = `<h3>${pk ? "Your first choice" : "Which one would you bid on?"}</h3>
     <div class="pick-row">${cand.map((l) => `<button class="pick-t${l.mine.pick ? " on" : pk ? " dim" : ""}" data-act="pick" data-lot="${esc(l.id)}" aria-pressed="${l.mine.pick ? "true" : "false"}">
       <span class="pick-img"><img src="${esc(pv_url(l) ? small(pv_url(l), 320) : "")}" alt="You in ${esc(l.title)}"><span class="tag ai">AI</span><img class="pick-real" src="${esc(small(l.photo, 120))}" alt=""></span>
-      <b>${l.mine.want ? "🔔 " : ""}Lot ${l.position}</b><small>${esc(l.title)}${l.price ? " · " + esc(l.price) : ""}</small></button>`).join("")}</div>
+      <b>${l.mine.want ? BELL + " " : ""}Lot ${l.position}</b><small>${esc(l.title)}${l.price ? " · " + esc(l.price) : ""}</small></button>`).join("")}</div>
     <p class="mut">${pk ? "The others stay hearted." : "Tap the one you'd bid on first. The others stay hearted."}</p>`;
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = true;   // r16 (02 r16): the star asks for the name in place; a second ask under the cards was a duplicate
-  $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.want);   // r19: a called card already says it (🔔 The seller calls …)
+  $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.want);   // r19: a called card already says it (${BELL} The seller calls …)
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
   const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
@@ -656,7 +658,7 @@ function renderDock(cur) {
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in">${back(su ? "🔔 You asked · bid in Whatnot" : "🔔 You asked for this one. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in">${back(su ? `${BELL} You asked · bid in Whatnot` : `${BELL} You asked for this one. Bid in Whatnot to win it`)}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}</div>`)

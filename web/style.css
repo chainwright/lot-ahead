@@ -693,3 +693,6 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 #bodyview .bv-nav .bv-off { flex:none; min-height:44px; }
 #bodyview .bv-nav .bv-next { flex:1; min-height:64px; font-size:24px; }
 #bodyview .bv-nav .bv-next { min-width:0; }
+
+/* r19: drawn bell, sits on the text baseline */
+.ic-bell { display:inline-block; vertical-align:-0.15em; }
