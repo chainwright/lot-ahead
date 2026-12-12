@@ -196,6 +196,8 @@ $("#copy").addEventListener("click", async () => {
 $("#next").addEventListener("click", async () => {
   // r19 (13 r18 ADV-13-2): on a phone the first live screen is Big screen (SAY, names, Next), unless she chose Normal view
   const starting = !lastLot;   // lastLot = the lot on stage at the last load(); empty before the show
+  // r22 (02-6, 03-6, 13-4 r21): the body-shot rule is asked once, here, with pictures, not as words on the first screen
+  if (starting && !bodyChosen()) { const m = await askBody(); if (!m) return; }
   await api("/api/next", {});
   let pref = null; try { pref = localStorage.getItem("la_tele"); } catch (_) {}
   if (starting && innerWidth < 700 && pref !== "0") setTele(true);
@@ -339,7 +341,7 @@ window.onSmall = () => { if (typeof load === 'function') load(); };
 // including those who never uploaded a photo, sees the piece on a body in the stream. Tap anywhere to close.
 document.addEventListener("click", async (e) => {
   if (e.target.closest(".bv-off")) { setBodyMode("slate"); return; }
-  const bm = e.target.closest("[data-bodymode]"); if (bm) { setBodyMode(bm.dataset.bodymode); return; }
+  if (e.target.closest("#body-change")) { askBody(); return; }
   if (e.target.closest(".bv-next")) { $("#next").click(); return; }
   const o = e.target.closest("#bodyview"); if (o && !o.classList.contains("bv-mirror")) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
 });
@@ -354,8 +356,28 @@ document.addEventListener("click", async (e) => {
 function bodyMode() {
   try { const m = localStorage.getItem("la_body"); if (m) return m; return localStorage.getItem("la_mirror") === "1" ? "mirror" : "slate"; } catch (_) { return "slate"; }
 }
+function bodyChosen() { try { return !!(localStorage.getItem("la_body") || localStorage.getItem("la_mirror")); } catch (_) { return false; } }
+const BODY_WORDS = { slate: "4 seconds", mirror: "whole lot", off: "off" };
+// one sheet, three pictures made from lot 1's own try-on; resolves with the mode, or null if she backs out
+async function askBody() {
+  const d = $("#bodyask"), first = (lastRows || []).find((r) => !r.skipped);
+  const u = first && first.model_preview && !first.held_by_seller ? await modelUrl(first.lot) : null;
+  const src = u || (first ? await smallReady(first.photo, 480) : "");
+  d.querySelectorAll(".ba-ph img").forEach((i) => { i.src = src; });
+  d.querySelectorAll("[data-bodymode]").forEach((b) => b.setAttribute("aria-checked", "false"));
+  d.hidden = false; d.querySelector(".ba-t").focus();
+  return new Promise((res) => {
+    const done = (m) => { d.hidden = true; d.removeEventListener("click", on); document.removeEventListener("keydown", esc_); res(m); };
+    const on = (e) => { const b = e.target.closest("[data-bodymode]"); if (b) { setBodyMode(b.dataset.bodymode); done(b.dataset.bodymode); } else if (e.target === d) done(null); };
+    const esc_ = (e) => { if (e.key === "Escape") done(null); };
+    d.addEventListener("click", on); document.addEventListener("keydown", esc_);
+  });
+}
 function mirrorOn() { return bodyMode() === "mirror"; }
-function paintBodyPick() { document.querySelectorAll("[data-bodymode]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.bodymode === bodyMode()))); }
+function paintBodyPick() {
+  const p = $(".body-set"); if (!p) return;
+  p.hidden = !bodyChosen(); $("#body-now").textContent = BODY_WORDS[bodyMode()] || "4 seconds";
+}
 function setBodyMode(m) {
   try { localStorage.setItem("la_body", m); } catch (_) {}
   paintBodyPick();

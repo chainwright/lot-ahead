@@ -15,16 +15,24 @@
   <div class="hd-r"><span id="live" class="live" hidden><i></i>Live</span><button id="tele" class="btn small" aria-pressed="false" title="Big type to read from 1–2 m; Next fills the bottom of the screen">Big screen</button></div>
 </header>
 <main class="wrap">
+  <div id="bodyask" class="bodyask" role="dialog" aria-modal="true" aria-labelledby="ba-h" hidden>
+    <div class="ba-in">
+      <h2 id="ba-h">Each time you press Next, this phone can show the piece on a body</h2>
+      <p class="mut">Prop it where your camera sees it. Pick once; you can change it before any show.</p>
+      <div class="ba-tiles" role="radiogroup" aria-labelledby="ba-h">
+        <button type="button" role="radio" class="ba-t" data-bodymode="slate"><span class="ba-ph"><span class="ba-say"><i></i><i></i></span><img alt=""><i class="ba-bar"></i><em>4 s</em></span><b>4 seconds</b><small>Then back to your names</small></button>
+        <button type="button" role="radio" class="ba-t" data-bodymode="mirror"><span class="ba-ph"><span class="ba-say"><i></i><i></i></span><img alt=""><em class="ba-nx">Next lot →</em></span><b>Whole lot</b><small>Stays until you press Next</small></button>
+        <button type="button" role="radio" class="ba-t" data-bodymode="off"><span class="ba-ph ba-off"><i></i><i></i><i></i><em class="ba-nx">Next lot →</em></span><b>Off</b><small>Only names and Next</small></button>
+      </div>
+    </div>
+  </div>
   <p id="stopped" class="notice" data-kind="warn" hidden></p>
   <p id="demo" class="demo" hidden>Demo mode: fake try-on API.</p>
   <div id="share" class="share" hidden>
     <div><b>Before you go live, post the line-up link.</b> Viewers heart pieces now and see each one on their own photo before you hold it up. You get their names to read out, one lot ahead.</div>
     <button id="copy" class="btn small">Copy viewer link</button>
     <p class="mut share-where">Paste it in your show title and pinned chat.</p>
-    <div class="body-pick" role="radiogroup" aria-label="Show the piece on a body on this phone">
-      <span>Each time you press Next, show the piece on a body on this phone:</span>
-      <button type="button" role="radio" data-bodymode="slate">4 seconds</button><button type="button" role="radio" data-bodymode="mirror">Whole lot</button><button type="button" role="radio" data-bodymode="off">Off</button>
-    </div>
+    <p class="body-set mut share-where" hidden>Body shot on each Next: <b id="body-now"></b> · <button type="button" id="body-change" class="linkish">Change</button></p>
     <details class="mut share-where ov"><summary>Streaming from a computer?</summary>Add <b id="ov-link">/overlay</b> as a browser source in OBS or Streamlabs: each Next lot shows on a body in your stream for 6 s, no hands.</details>
     <button id="byhearts" class="btn small" hidden>Open with the most-wanted</button>
   </div>
