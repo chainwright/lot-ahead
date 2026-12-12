@@ -386,6 +386,12 @@ function react(lot) {
   // r12 (03 r11): when she was in, the status line above already says so; one line, not two
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
+  // r18 (13 r17 ADV-13-1 P0, 02 ADV-02-3): once the show is live there is no star. A card that isn't up yet has one
+  // action for the moment: "I'm in" (the seller says her name one lot ahead), or plain status if she already is.
+  if (s.current && !s.ended && lot.id !== s.current) {
+    if (!lot.mine.want) return `<div class="react one"><button class="pill acc" data-act="want" data-lot="${id}">I'm in${lot.price ? ` · ${esc(lot.price)}` : ""}</button></div>`;
+    if (state.viewer.handle || nameSkipped) return `<div class="react done"><span>${lot.mine.pick ? "★ Your pick" : "✓ You're in"} · nothing to tap. Bid in Whatnot when it's on.</span></div>`;
+  }
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     return `<form class="react ask-inline"><span class="ok-l">★ Your first choice. Want the seller to say your name on stream when it's next?</span>
       <div class="ask-row"><input name="h" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname" aria-label="Your Whatnot name"><button class="pill acc" type="submit">Save</button></div>
@@ -438,7 +444,7 @@ function piece(lot) {
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
         ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && m.preview && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
