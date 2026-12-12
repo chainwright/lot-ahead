@@ -1,0 +1,81 @@
+{
+ "id": "film_show_1",
+ "title": "Thursday vintage drop",
+ "seller": "Rae's Rack (demo shop)",
+ "where": "on stream · 8:00 PM",
+ "stream_url": "/stand-in-stream",
+ "budget": 60,
+ "lots": [
+  {
+   "id": "lot1",
+   "title": "Herringbone tweed blazer",
+   "price": "$64",
+   "size": "fits like M",
+   "measurements": {
+    "pit to pit": "21 in",
+    "length": "30 in",
+    "sleeve": "25 in"
+   },
+   "photo": "shows/demo/lot1.jpg",
+   "condition": "Excellent · light wear at the cuff edges · lining intact"
+  },
+  {
+   "id": "lot2",
+   "title": "Black leather bomber",
+   "price": "$58",
+   "size": "fits like M",
+   "measurements": {
+    "pit to pit": "21 in",
+    "length": "25 in",
+    "sleeve": "24 in"
+   },
+   "photo": "shows/demo/lot2.jpg",
+   "condition": "Good · creasing at the elbows, normal for leather · zip works"
+  },
+  {
+   "id": "lot3",
+   "title": "Embroidered denim jacket",
+   "price": "$42",
+   "size": "fits like S",
+   "measurements": {
+    "pit to pit": "19 in",
+    "length": "21 in",
+    "sleeve": "23 in"
+   },
+   "photo": "shows/demo/lot3.jpg",
+   "condition": "Good · faded wash, embroidery whole · one loose thread at the hem"
+  },
+  {
+   "id": "lot4",
+   "title": "Nordic knit sweater",
+   "price": "$28",
+   "size": "fits like M",
+   "measurements": {
+    "pit to pit": "20 in",
+    "length": "24 in",
+    "sleeve": "22 in"
+   },
+   "photo": "shows/demo/lot4.jpg",
+   "condition": "Excellent · no pilling · tiny pull near the left cuff"
+  },
+  {
+   "id": "lot5",
+   "title": "Shearling flight jacket",
+   "price": "$85",
+   "size": "fits like L",
+   "measurements": {
+    "pit to pit": "23 in",
+    "length": "26 in",
+    "sleeve": "25 in"
+   },
+   "photo": "shows/demo/lot5.jpg",
+   "condition": "Fair · shearling collar matted in one spot · priced for it"
+  }
+ ],
+ "saved_renders": {
+  "lot1": "shows/demo/lot1_on_model.jpg",
+  "lot4": "shows/demo/lot4_on_model.jpg"
+ },
+ "showcase": "lot1",
+ "platform": "Stream"
+}
