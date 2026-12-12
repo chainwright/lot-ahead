@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream · stand-in</title>
+<style>
+/* Film only (SCRIPT_v2 #18): the contest bans third-party marks in the video, so "bid in the stream" lands on this
+   neutral stand-in, not on a real marketplace. It reads the lot that is on stage from our own server, so the film
+   shows the same lot the seller's console has up. Plain system type and grey, on purpose: a different app. */
+:root { --bg:#0E0E10; --panel:#1B1B1F; --ink:#F2F2F4; --mut:#9A9AA3; --hot:#E5484D; --go:#3DD68C; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:-apple-system, "Helvetica Neue", Arial, sans-serif; }
+.app { max-width:480px; margin:0 auto; height:100%; display:flex; flex-direction:column; }
+.top { display:flex; align-items:center; gap:10px; padding:12px 16px; }
+.live { background:var(--hot); color:#fff; font-weight:700; font-size:12px; letter-spacing:.06em; padding:3px 8px; border-radius:4px; }
+.who { font-weight:600; font-size:15px; } .eyes { margin-left:auto; color:var(--mut); font-size:13px; }
+.cam { position:relative; flex:1; min-height:0; margin:0 12px; border-radius:14px; overflow:hidden; background:#202024; }
+.cam img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.9); }
+.cam::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 55%, rgba(0,0,0,.65)); }
+.chat { position:absolute; left:12px; bottom:12px; right:30%; z-index:1; font-size:13px; line-height:1.35; }
+.chat p { margin:4px 0; text-shadow:0 1px 2px #000; } .chat b { color:#C8C8CE; font-weight:600; margin-right:4px; }
+.panel { background:var(--panel); margin:12px; border-radius:14px; padding:14px 16px; display:grid; grid-template-columns:1fr auto; gap:6px 12px; align-items:center; }
+.lot { color:var(--mut); font-size:13px; } .ttl { font-size:17px; font-weight:700; grid-column:1; }
+.price { grid-column:1; font-size:15px; } .price b { font-size:22px; }
+.timer { grid-row:1 / span 3; grid-column:2; width:58px; height:58px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:20px;
+  background:conic-gradient(var(--go) calc(var(--p) * 1%), #2E2E34 0); position:relative; }
+.timer span { position:relative; z-index:1; } .timer::before { content:""; position:absolute; inset:5px; border-radius:50%; background:var(--panel); }
+.timer.low { background:conic-gradient(var(--hot) calc(var(--p) * 1%), #2E2E34 0); }
+button.bid { grid-column:1 / -1; margin-top:8px; border:0; border-radius:12px; padding:16px; font-size:18px; font-weight:800; background:var(--go); color:#06130C; cursor:pointer; }
+button.bid:disabled { background:#2E2E34; color:var(--mut); }
+.state { grid-column:1 / -1; font-size:14px; color:var(--go); font-weight:600; min-height:1.2em; }
+.fine { text-align:center; color:#6E6E76; font-size:11px; padding:0 16px 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><span class="live">LIVE</span><span class="who" id="seller">Demo shop</span><span class="eyes">👁 142</span></div>
+  <div class="cam"><img id="cam" alt="The seller's camera: the piece on stage"><div class="chat" id="chat"></div></div>
+  <div class="panel">
+    <div class="lot" id="lot">Lot –</div><div class="ttl" id="ttl">Waiting for the next lot</div>
+    <div class="price">Current bid <b id="bid">–</b></div>
+    <div class="timer" id="timer" style="--p:100"><span id="secs">15</span></div>
+    <div class="state" id="state"></div>
+    <button class="bid" id="go" disabled>Bid</button>
+  </div>
+  <div class="fine">Stand-in stream page made for the Lot Ahead demo film. Not a real marketplace; no money moves.</div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const LEN = 15;
+let lotId = null, price = 0, mine = false, t0 = 0, handle = "", tick = null;
+const money = (n) => "$" + n;
+function chat(lines) { $("#chat").innerHTML = lines.map(([n, m]) => `<p><b>${n}</b>${m}</p>`).join(""); }
+function render() {
+  const left = Math.max(0, LEN - (Date.now() - t0) / 1000);
+  $("#secs").textContent = Math.ceil(left);
+  $("#timer").style.setProperty("--p", (left / LEN) * 100);
+  $("#timer").classList.toggle("low", left <= 5);
+  if (left <= 0) {
+    clearInterval(tick); $("#go").disabled = true; $("#go").textContent = "Sold";
+    $("#state").textContent = mine ? `Won · ${money(price)} · ${handle || "you"}` : `Sold · ${money(price)}`;
+  }
+}
+async function load() {
+  let show; try { show = await (await fetch("/api/show")).json(); } catch (_) { return; }
+  handle = (show.viewer && show.viewer.handle) || "";
+  $("#seller").textContent = (show.show && show.show.seller) || "Demo shop";
+  const cur = show.show && show.show.current, lot = cur && show.lots.find((l) => l.id === cur);
+  if (!lot || lot.id === lotId) return;
+  lotId = lot.id; mine = false; price = parseInt(String(lot.price || "$0").replace(/\D/g, ""), 10) || 0;
+  $("#cam").src = lot.photo; $("#lot").textContent = `Lot ${lot.position}`; $("#ttl").textContent = lot.title;
+  $("#bid").textContent = money(price); $("#state").textContent = "";
+  $("#go").disabled = false; $("#go").textContent = `Bid ${money(price + 2)}`;
+  chat([["vintage_lou", "that tweed was so nice"], ["kd.finds", "what size is this one?"], ["Rae", `Lot ${lot.position}, bids are open`]]);
+  t0 = Date.now(); clearInterval(tick); tick = setInterval(render, 200); render();
+}
+$("#go").addEventListener("click", () => {
+  price += 2; mine = true;
+  $("#bid").textContent = money(price); $("#go").textContent = `Bid ${money(price + 2)}`;
+  $("#state").textContent = `You're the top bidder${handle ? " · " + handle : ""}`;
+});
+load(); setInterval(load, 2000);
+</script>
+</body>
+</html>

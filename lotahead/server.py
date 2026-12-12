@@ -1220,6 +1220,8 @@ def make_handler(show: Show, seller_token: str):
                 path = "/seller.html"
             elif path == "/overlay":
                 path = "/overlay.html"
+            elif path == "/stand-in-stream":       # film only: the neutral page "bid in the stream" opens (no third-party marks)
+                path = "/stand-in-stream.html"
             base = (ROOT / "shows") if path.startswith("/shows/") else WEB
             rel = path[len("/shows/"):] if base != WEB else path.lstrip("/")
             target = (base / rel).resolve()
