@@ -294,7 +294,7 @@ async function renderCheck(rows, s) {
     const busy = r.model_state === "queued" || r.model_state === "started";
     const pic = u ? `<img src="${u}" alt="${esc(r.title)} on the sample model">`
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
-    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
+    return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI preview</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
       ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }));
