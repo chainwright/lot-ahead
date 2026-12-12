@@ -721,21 +721,6 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 /* r20: one body-shot rule before the show (segmented, 44 px targets) */
 .body-set b { color:var(--tx); } .linkish { background:none; border:0; padding:6px 2px; color:var(--acc); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; min-height:32px; }
 /* r22: the one-time body-shot question at the first Start, three pictures of what the phone will show */
-.bodyask { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.72); display:flex; align-items:flex-end; justify-content:center; }
-.bodyask[hidden] { display:none; }
-.ba-in { width:100%; max-width:720px; background:var(--s1); border-radius:16px 16px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
-.ba-in h2 { margin:0 0 6px; font-size:19px; line-height:1.25; } .ba-in p { margin:0 0 14px; font-size:14px; }
-.ba-tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
-.ba-t { display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:8px; border-radius:14px; border:1px solid var(--line); background:var(--s2); color:var(--tx); font:inherit; text-align:left; cursor:pointer; min-height:44px; }
-.ba-t:focus-visible, .ba-t:hover { border-color:var(--acc); }
-.ba-t b { font-size:15px; } .ba-t small { color:var(--mut); font-size:12px; line-height:1.25; }
-.ba-ph { position:relative; display:block; aspect-ratio:9/16; border-radius:10px; overflow:hidden; background:#000; border:2px solid #2a2a33; }
-.ba-ph .ba-say { position:absolute; left:0; right:0; top:0; height:26%; background:var(--bg); padding:10px 8px 0; border-bottom:1px solid var(--line); z-index:1; } .ba-ph .ba-say i { display:block; height:7px; margin:0 0 6px; border-radius:3px; background:#F5F5F7; opacity:.85; } .ba-ph .ba-say i + i { width:60%; }
-.ba-ph img { position:absolute; top:26%; left:0; width:100%; height:74%; object-fit:cover; object-position:50% 15%; display:block; }
-.ba-ph em { position:absolute; z-index:2; right:6px; top:calc(26% + 6px); font-style:normal; font-weight:800; font-size:12px; color:#fff; background:rgba(0,0,0,.7); border-radius:6px; padding:2px 6px; }
-.ba-ph .ba-bar { position:absolute; z-index:2; left:0; top:0; height:4px; width:62%; background:var(--acc); }
-.ba-ph em.ba-nx { top:auto; right:6px; left:6px; bottom:6px; text-align:center; background:var(--acc); color:#140A06; }
-.ba-ph.ba-off { background:var(--bg); padding:14px 8px; } .ba-ph.ba-off i { display:block; height:10px; margin:0 0 10px; border-radius:4px; background:var(--s2); } .ba-ph.ba-off i:nth-child(2) { width:70%; } .ba-ph.ba-off i:nth-child(3) { width:55%; }
 /* r20 (13 ADV-13-11): the live running order says why a piece has no previews */
 .held-chip { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:6px; font-size:12px; font-weight:700; color:#ff8a8f; border:1px solid #ff8a8f; }
 /* r20 (03 ADV-03-2): the 2-piece look as a pager card; both real pieces stacked top-right */
@@ -755,3 +740,23 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 /* r21 (02 ADV-02-1): the stand phone faces the camera, so the stream sees the invite under the piece */
 #bodyview .bv-cta { position:absolute; left:50%; transform:translateX(-50%); bottom:108px; margin:0; padding:6px 14px; border-radius:10px; background:var(--acc); color:var(--acc-ink, #140A06); font-weight:800; font-size:16px; white-space:nowrap; z-index:3; }
 .stage > .st-in { margin-top:8px; }   /* r21 (02-5, 03-4, 13): full width under the piece, so "1 in: @name" stays one row */
+
+/* r23: one scene. AI and Real side by side at the same height in the stage card (labels top-left, as on every viewer card);
+   on Big screen fitStage() sizes the pair into the space above Next */
+.stage .st-pics { display:grid; grid-template-columns:3fr 2fr; gap:6px; margin:12px 0 0; height:220px; }
+.stage .st-pics.one { grid-template-columns:1fr; }
+.stage .st-pics figure { margin:0; position:relative; border-radius:12px; overflow:hidden; background:#000; min-height:0; }
+.stage .st-pics img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
+.stage .st-pics figure.real img { position:relative; object-fit:contain; object-position:50% 50%; }
+.stage .st-pics figure.real img.bg { position:absolute; inset:0; object-fit:cover; filter:blur(16px) brightness(.75); transform:scale(1.15); }
+.stage .st-pics .tag { position:absolute; top:8px; left:8px; bottom:auto; z-index:1; font-size:13px; }
+.stage .st-cta { margin:8px 0 0; padding:5px 12px; border-radius:8px; background:var(--acc); color:var(--acc-ink, #140A06); font-weight:800; font-size:14px; width:max-content; max-width:100%; }
+body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 20px); padding:5px 10px; }
+@media (min-width:1100px) { .stage .st-pics { height:320px; } }
+/* r23: on a phone stand the pair needs the room; Next stays the biggest target (full width, ≥112 px) but no longer a quarter */
+@media (max-width:699px) {
+  body.tele .console-top { height:16vh; min-height:112px; }
+  body.tele main.wrap { padding-bottom:calc(16vh + 24px); }
+  body.tele .stage .st-call small { display:none; }
+  body.tele .stage { padding-top:12px; padding-bottom:12px; }
+}

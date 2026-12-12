@@ -15,7 +15,7 @@ html, body { margin:0; background:transparent; font-family:Archivo, system-ui, s
 .card img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
 /* r19 (13 r18 ADV-13-11): Real is as tall as AI (no empty block under it); cropped to the same height */
 .card figure.real { background:#0E0E11; aspect-ratio:auto; align-self:stretch; position:relative; overflow:hidden; } .card figure.real img { object-fit:contain; object-position:50% 50%; position:relative; } .card figure.real img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(.8); transform:scale(1.15); }   /* r21 (02-3, 03-2): no white bands: the photo's own blur fills the box */   /* r20 (02-8, 03-5, 13-9): Real shows the whole piece, never a cut sleeve */
-.tag { position:absolute; left:8px; bottom:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
+.tag { position:absolute; left:8px; top:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
 .tag.ai { color:#FF7A59; background:rgba(0,0,0,.8); border:2px solid #FF7A59; } .tag.real { color:#111; background:#fff; border:1px solid #111; }
 .t { grid-column:1 / -1; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.6vw, 26px); padding:4px 4px 0; }
 .t > span { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.2px; }   /* r22: the piece name in the editorial serif */

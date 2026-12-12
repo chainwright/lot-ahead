@@ -39,7 +39,6 @@ async function load() {
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
   const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
-  paintBodyPick();
   document.body.classList.toggle("pre-show", !s.current && !s.ended);
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
@@ -84,22 +83,23 @@ async function load() {
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
   if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });
-  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top">${mu ? `<div class="thumb ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI</span></div>` : ""}<div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}${mu ? `<span class="tag real">Real</span>` : ""}</div>
-    <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
+  // r23 (03 r22 ADV-03-3/-6/-7, 13 r22 ADV-13-7 + top solution, 02 checklist d): one scene. The piece on a body and the
+  // real piece sit side by side in the stage card, the same height, labels top-left, on every screen: the stand phone
+  // (Big screen), Normal view and the laptop. No 4 s slate, no Whole-lot overlay, no choice at Start.
+  const rp = cur && cur.photo ? small(cur.photo, 480) : "";
+  const pics = !cur || !cur.photo ? "" : `<div class="st-pics${mu ? "" : " one"}">${mu ? `<figure class="ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI preview</span></figure>` : ""}<figure class="real"><img class="bg" src="${esc(rp)}" alt="" aria-hidden="true"><img src="${esc(rp)}" alt="${esc(cur.title)}, real photo"><span class="tag real">Real</span></figure></div>${mu ? `<p class="st-cta">See it on YOU · link in the show title</p>` : ""}`;
+  $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
     ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
 
+    ${pics}
     <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
   fitStage();
   lastRows = c.rows; renderCheck(c.rows, s);
   if (s.current !== lastLot) {
     if (lastLot !== undefined) scrollTo(0, 0);
-    // r13 (02 ADV-02-1): on Big screen, every new lot opens with 4 s of the piece on a body, then the say line
-    // comes back by itself, so the try-on is part of the show for the whole stream, hands-free
-    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) { if (bodyMode() !== "off") showBody(cur, mirrorOn() ? 0 : 4000, true); }
-    else if (!cur || !cur.model_preview || cur.held_by_seller) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
     lastLot = s.current;
   }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
@@ -124,8 +124,16 @@ function fitStage() {
     const top = nx.getBoundingClientRect().top;
     return [...st.querySelectorAll("*")].some((e) => e.offsetParent && e.getBoundingClientRect().bottom > top + 1);
   };
+  const pics = st.querySelector(".st-pics"), MIN = innerHeight < 700 ? 110 : 150;   // 360x640: 150 ran the card 30 px under Next
+  if (pics) pics.style.height = MIN + "px";
   const base = parts.map((e) => parseFloat(getComputedStyle(e).fontSize));
   for (let k = 0.94; k >= 0.6 && over(); k -= 0.06) parts.forEach((e, i) => { e.style.fontSize = Math.round(base[i] * k) + "px"; });
+  // r23: then the pictures grow into the space left between the card's last line and Next (never past 62% of the screen)
+  if (pics) {
+    const last = Math.max(...[...st.querySelectorAll("*")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom));
+    const room = nx.getBoundingClientRect().top - 10 - last;
+    pics.style.height = Math.round(Math.max(MIN, Math.min(MIN + room, innerHeight * 0.62))) + "px";
+  }
 }
 addEventListener("resize", fitStage);
 
@@ -196,8 +204,6 @@ $("#copy").addEventListener("click", async () => {
 $("#next").addEventListener("click", async () => {
   // r19 (13 r18 ADV-13-2): on a phone the first live screen is Big screen (SAY, names, Next), unless she chose Normal view
   const starting = !lastLot;   // lastLot = the lot on stage at the last load(); empty before the show
-  // r22 (02-6, 03-6, 13-4 r21): the body-shot rule is asked once, here, with pictures, not as words on the first screen
-  if (starting && !bodyChosen()) { const m = await askBody(); if (!m) return; }
   await api("/api/next", {});
   let pref = null; try { pref = localStorage.getItem("la_tele"); } catch (_) {}
   if (starting && innerWidth < 700 && pref !== "0") setTele(true);
@@ -247,7 +253,6 @@ setInterval(load, 2000);
 const teleBtn = $("#tele");
 function setTele(on) {
   document.body.classList.toggle("tele", on);
-  if (!on) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
   requestAnimationFrame(fitStage);
   teleBtn.setAttribute("aria-pressed", String(on));
   teleBtn.textContent = on ? (innerWidth < 430 ? "Normal" : "Normal view") : "Big screen";   // r20 (03-3, 13-12): at 390 "Normal view" ran to the edge
@@ -337,74 +342,8 @@ document.addEventListener("click", async (e) => {
 
 window.onSmall = () => { if (typeof load === 'function') load(); };
 
-// r9 (13 P0): the try-on for the whole room. The seller holds this screen up to the camera, so every viewer,
-// including those who never uploaded a photo, sees the piece on a body in the stream. Tap anywhere to close.
-document.addEventListener("click", async (e) => {
-  if (e.target.closest(".bv-off")) { setBodyMode("slate"); return; }
-  if (e.target.closest("#body-change")) { askBody(); return; }
-  if (e.target.closest(".bv-next")) { $("#next").click(); return; }
-  const o = e.target.closest("#bodyview"); if (o && !o.classList.contains("bv-mirror")) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
-});
-// Her hands hold the garment: the card closes by itself (a draining bar shows how long is left); a tap still closes it.
-// r18 (13 r17 ADV-13-4): on Big screen the slate after Next keeps her SAY line on top (she opens bids while it shows)
-// r19 (03 r19 ADV-03-1 P0): "Mirror". A phone seller's hands hold the garment, so the stand phone next to the camera
-// keeps the piece on a body for the whole lot (ms = 0): SAY on top, the try-on in the middle, Next at the bottom.
-// The camera sees the real piece in her hands and the same piece on a body, in one frame, with no hands.
-// r20 (02 ADV-02-6, 13 ADV-13-5, 03 checklist d): one rule, set once before the show, instead of a header Mirror button,
-// a "Show it on a body" button and the slate: on each Next the stand phone shows the piece on a body for 4 s, for the
-// whole lot (Mirror), or not at all. OBS stays its own thing (a computer, "Streaming from a computer?").
-function bodyMode() {
-  try { const m = localStorage.getItem("la_body"); if (m) return m; return localStorage.getItem("la_mirror") === "1" ? "mirror" : "slate"; } catch (_) { return "slate"; }
-}
-function bodyChosen() { try { return !!(localStorage.getItem("la_body") || localStorage.getItem("la_mirror")); } catch (_) { return false; } }
-const BODY_WORDS = { slate: "4 seconds", mirror: "whole lot", off: "off" };
-// one sheet, three pictures made from lot 1's own try-on; resolves with the mode, or null if she backs out
-async function askBody() {
-  const d = $("#bodyask"), first = (lastRows || []).find((r) => !r.skipped);
-  const u = first && first.model_preview && !first.held_by_seller ? await modelUrl(first.lot) : null;
-  const src = u || (first ? await smallReady(first.photo, 480) : "");
-  d.querySelectorAll(".ba-ph img").forEach((i) => { i.src = src; });
-  d.querySelectorAll("[data-bodymode]").forEach((b) => b.setAttribute("aria-checked", "false"));
-  d.hidden = false; d.querySelector(".ba-t").focus();
-  return new Promise((res) => {
-    const done = (m) => { d.hidden = true; d.removeEventListener("click", on); document.removeEventListener("keydown", esc_); res(m); };
-    const on = (e) => { const b = e.target.closest("[data-bodymode]"); if (b) { setBodyMode(b.dataset.bodymode); done(b.dataset.bodymode); } else if (e.target === d) done(null); };
-    const esc_ = (e) => { if (e.key === "Escape") done(null); };
-    d.addEventListener("click", on); document.addEventListener("keydown", esc_);
-  });
-}
-function mirrorOn() { return bodyMode() === "mirror"; }
-function paintBodyPick() {
-  const p = $(".body-set"); if (!p) return;
-  p.hidden = !bodyChosen(); $("#body-now").textContent = BODY_WORDS[bodyMode()] || "4 seconds";
-}
-function setBodyMode(m) {
-  try { localStorage.setItem("la_body", m); } catch (_) {}
-  paintBodyPick();
-  const on = m === "mirror";
-  const o = $("#bodyview"); if (o) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
-  const cur = (lastRows || []).find((r) => r.lot === lastLot);
-  if (on && cur && cur.model_preview && !cur.held_by_seller) showBody(cur, 0, true);
-}
-async function showBody(row, ms, say) {
-  const u = await modelUrl(row.lot);
-  if (!u) return;
-  const real = await smallReady(row.photo, 480);       // drawn once: wait for the clean copy, never the raw photo
-  const old = $("#bodyview"); if (old) { clearTimeout(old._t); clearInterval(old._s); old.remove(); }
-  const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
-  o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI preview</span>
-    <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
-    ${ms ? `<p class="bv-t">${esc(row.title)}</p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`
-         : `<p class="bv-cta">See it on YOU · link in the show title</p><div class="bv-nav"><button class="btn bv-off" type="button">Back to 4 seconds</button><button class="next bv-next" type="button">Next lot →</button></div>`}`;
-  if (!ms) o.classList.add("bv-mirror");
-  if (say) {
-    o.classList.add("with-say"); const p = document.createElement("p"); p.className = "bv-say"; o.prepend(p);
-    const sync = () => { const t = $("#stage .st-say"); p.textContent = t ? t.textContent.replace(/^Say/, "") : ""; p.hidden = !p.textContent; };
-    sync(); o._s = setInterval(sync, 300);
-  }
-  document.body.appendChild(o);
-  if (ms) o._t = setTimeout(() => { clearInterval(o._s); o.remove(); }, ms);
-}
+// r23: the full-screen body overlay (r9 slate, r19 Mirror, r20 one rule, r22 picture sheet) is gone; the stage card
+// carries the try-on next to the real piece at all times (see the stage render above).
 
 // r15 (03 r14 ADV-03-10): a percent only from 3 up, as the "Did seeing it help?" lines already do; below that "2 of 2"
 function share(x, n) { return n && n[1] != null && n[1] < 3 ? `${n[0]} of ${n[1]}` : `${Math.round(x * 100)}%`; }
