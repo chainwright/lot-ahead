@@ -141,10 +141,14 @@ function inRate(rows, ins) {
   return `<h3>Did seeing it on themselves help?</h3><p class="mut">Pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "who saw it on themselves went in", "saw it on themselves")}${part(modelIn, model, "who saw it on the model went in", "used the model instead of a photo")}${part(noIn, no, "who hearted it without a preview went in", "hearted it without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
 }
 // r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"
+// r20 (02 ADV-02-4): every heart number on the recap is the same total as the ♥ column (own photo + model);
+// the tie line used own-photo hearts only and read "1 hearted" next to a ♥ 2.
+const allHearts = (r) => r.hearted + (r.sample_hearted || 0);
 function strongest(opened, best) {
-  const tied = opened.filter((r) => r.in.length === best.in.length && r.hearted === best.hearted);
-  if (tied.length > 1) return `<p><b>Tied:</b> ${tied.map((r) => esc(r.title)).join(" and ")} (${best.hearted} hearted, ${best.in.length} in each).</p>`;
-  return `<p><b>Strongest piece:</b> ${esc(best.title)}, ${best.hearted} hearted, ${best.in.length} in.</p>`;
+  const tied = opened.filter((r) => r.in.length === best.in.length && allHearts(r) === allHearts(best));
+  const h = allHearts(best), hw = `${h} ${h === 1 ? "heart" : "hearts"}`;
+  if (tied.length > 1) return `<p><b>Tied:</b> ${tied.map((r) => esc(r.title)).join(" and ")} (${hw}, ${best.in.length} in each).</p>`;
+  return `<p><b>Strongest piece:</b> ${esc(best.title)}, ${hw}, ${best.in.length} in.</p>`;
 }
 let recapDone = false;
 async function renderRecap(rows) {
@@ -157,7 +161,7 @@ async function renderRecap(rows) {
   const inPieces = upRows.filter((r) => r.in.length).length, inPeople = new Set(upRows.flatMap((r) => r.in)).size;
   const preIn = upRows.reduce((a, r) => a + (r.in_wanted || 0), 0);
   const pct = rep.ready_before_open_share == null ? "—" : share(rep.ready_before_open_share, [rep.ready_before_open_n, rep.hearted_opened_n]);
-  const best = [...opened].sort((a, b) => b.in.length - a.in.length || b.hearted - a.hearted)[0];
+  const best = [...opened].sort((a, b) => b.in.length - a.in.length || allHearts(b) - allHearts(a))[0];
   const relist = rows.filter((r) => r.ready_before_open == null && (r.hearted + (r.sample_hearted || 0)) > 0);
   const cold = opened.filter((r) => r.hearted > 0 && !r.in.length);
   // r18 (02 r17 ADV-02-10): the pieces nobody hearted, named as a group (she bundles them next week)
@@ -171,7 +175,7 @@ async function renderRecap(rows) {
       <div><b>${inPieces}</b>${inPieces === 1 ? "piece" : "pieces"} with someone in (${inPeople} ${inPeople === 1 ? "viewer" : "viewers"})${ins ? `<small>${preIn === ins ? (ins === 1 ? "asked to be called before the show" : "all asked to be called before the show") : `${preIn} asked to be called · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
     </div>
     ${ins ? inRate(rows, ins) : ""}
-    ${best && (best.in.length || best.hearted) ? strongest(opened, best) : ""}
+    ${best && (best.in.length || allHearts(best)) ? strongest(opened, best) : ""}
     ${relist.length ? `<h3>Bring these back next show</h3><p class="mut">Hearted, but never went up.</p>${list(relist, (r) => `${r.hearted + (r.sample_hearted || 0)} hearted`)}` : ""}
     ${heldRows.length ? `<h3>Previews you held</h3>${list(heldRows, () => "held")}` : ""}
     ${quiet.length ? `<h3>Nobody hearted</h3><p class="mut">Bundle these or reshoot them for next week.</p>${list(quiet, () => "0 hearts")}` : ""}
