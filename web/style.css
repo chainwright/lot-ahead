@@ -293,8 +293,9 @@ body.tele .end-zone { margin-bottom:24px; }
 @media (min-width:1024px) { body.seller:not(.tele) main.wrap { display:grid; grid-template-columns:1fr 320px; column-gap:20px; align-items:start; }
   body.seller:not(.tele) main.wrap > * { grid-column:1 / -1; }
   body.seller:not(.tele) #stage:not([hidden]) { grid-column:1; grid-row:span 1; }
-  body.seller:not(.tele) #stage:not([hidden]) + .console-top { grid-column:2; align-self:stretch; display:flex; flex-direction:column; }
-  body.seller:not(.tele) #stage:not([hidden]) + .console-top .next { flex:1; min-height:160px; font-size:28px; }
+  body.seller:not(.tele) #stage:not([hidden]) + .console-top { grid-column:2; align-self:start; position:sticky; top:84px; display:flex; flex-direction:column; }
+  /* r24 (03 r23 ADV-03-4, 13 ADV-13-8): a 320x700 coral slab for one button read as unfinished; Next is a 160 px block */
+  body.seller:not(.tele) #stage:not([hidden]) + .console-top .next { flex:none; height:160px; font-size:28px; }
 }
 
 /* r6: seller header stays one row on a phone; the on-time share moved into the stage card */
