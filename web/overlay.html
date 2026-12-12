@@ -49,6 +49,15 @@ async function tick() {
       const cta = document.createElement("em"); cta.className = "cta"; cta.textContent = "See it on YOU · link in the show title";
       document.getElementById("t").append(b, sm, cta);
       await ai.decode().catch(() => {});
+      // r25 (13 r24 ADV-13-9): the blurred fill above and below Real read as a loading glitch on stream. The Real column
+      // takes the photo's own shape (AI is 3:4, so Real gets 4*w/h parts to AI's 3), so the whole piece fills its box;
+      // only a photo wider than square keeps a thin blurred fill.
+      const re = document.getElementById("real"); await re.decode().catch(() => {});
+      const r = re.naturalWidth && re.naturalHeight ? Math.min(1, re.naturalWidth / re.naturalHeight) : 0.75;
+      card.style.gridTemplateColumns = `3fr ${(4 * r).toFixed(3)}fr`;
+      // the try-on keeps the width it had at 3fr:2fr (60% of the 36vw card); the card grows for a wider Real, at most 25%
+      const f = Math.max(1, Math.min(1.25, 0.6 * (1 + 4 * r / 3)));
+      card.style.width = `min(${(36 * f).toFixed(1)}vw, ${Math.round(690 * f)}px)`;
       card.classList.remove("show"); void card.offsetWidth; card.classList.add("show");
       clearTimeout(t); t = setTimeout(() => card.classList.remove("show"), 6000);
     }
