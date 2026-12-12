@@ -211,6 +211,13 @@ class TestHttp(unittest.TestCase):
         self.assertEqual(body["viewer"]["hearts"], 1)
         self.assertTrue(body["show"]["demo"])
 
+    def test_cold_showcase_bytes_are_the_saved_render_in_demo(self):
+        # r25 (03 r24 ADV-03-3): after the fake check passed, /api/showcase served the garment photo as "AI preview"
+        run(self.show, self.c, 60)
+        st, _, data = self.req("GET", "/api/showcase?lot=lot1")
+        self.assertEqual(st, 200)
+        self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())
+
     def test_seller_routes_need_token(self):
         self.assertEqual(self.req("GET", "/api/console")[0], 403)
         self.assertEqual(self.req("POST", "/api/end", "{}", {"X-Seller-Token": "nope"})[0], 403)
@@ -488,6 +495,16 @@ class TestR13(unittest.TestCase):
         self.assertEqual(s.showcase_lot(), "lot2")                     # a hidden piece is never the showcase
         s.end()
         self.assertIsNone(s.showcase_lot())
+
+    def test_demo_keeps_the_saved_render_after_the_fake_check(self):
+        # r25 (03 r24 ADV-03-3): on the fake API the check "render" is the garment photo; the cold screen showed it as "AI preview"
+        c, f, s = make_show()
+        run(s, c, 60)
+        self.assertEqual(s.showcase_lot(), "lot1")
+        self.assertFalse(s.view(None)["show"]["showcase_demo"])
+        bare = {k: v for k, v in SPEC.items() if k != "showcase_still"}
+        c2, f2, s2 = make_show(bare); run(s2, c2, 60)
+        self.assertTrue(s2.view(None)["show"]["showcase_demo"])
 
     def test_recap_keeps_model_hearts_after_end(self):
         # r19 (02/03 r19): live console 1/2/-/2 vs recap 1/1/-/1, "0 used the model": End wiped them first

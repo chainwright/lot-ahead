@@ -560,6 +560,7 @@ function render() {
   $("#showcase").hidden = !sc;
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
+    $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview";   // r25 (03 r24 ADV-03-3): a fake image says so
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
     $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title} · ${Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${v}`).join(" · ")}${sc.size ? ` · ${sc.size}` : ""}. On the shop's sample model: AI shows the look, the inches show the fit, Real is the actual piece.`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }

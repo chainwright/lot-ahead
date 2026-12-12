@@ -333,7 +333,7 @@ class Show:
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
-                             "ended": self.ended, "demo": self.demo, "showcase": showcase,
+                             "ended": self.ended, "demo": self.demo, "showcase": showcase, "showcase_demo": bool(showcase and self.demo and not (self.showcase_still and self.showcase_still[0] == showcase)),
                              "stream_url": self.stream_url},
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
                                "sample": sample,
@@ -481,18 +481,28 @@ class Show:
         with self.lock:
             if self.ended:
                 return None
+            still = self._still_ok()
+            # r25 (03 r24 ADV-03-3): on the fake API the "check render" is the garment photo itself, so the shipped
+            # live render leads; a fake image is never the cold-screen showcase while the real one can be shown
+            if self.demo and still:
+                return still
             for lid in self.sched.order:
                 if lid in self.held_lots or lid in self.sched.skipped:
                     continue
                 j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
                 if j and j.state in ("check_passed", "shown") and j.result_url:
                     return lid
-            if self.showcase_still:
-                lid = self.showcase_still[0]
-                j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
-                if lid in self.lots and lid not in self.held_lots and lid not in self.sched.skipped \
-                        and not (j and j.state in ("failed", "rejected", "timed_out", "dropped")):
-                    return lid
+            return still
+
+    def _still_ok(self):
+        """The saved render's lot, if it may be shown now (caller holds the lock)."""
+        if not self.showcase_still:
+            return None
+        lid = self.showcase_still[0]
+        j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
+        if lid in self.lots and lid not in self.held_lots and lid not in self.sched.skipped \
+                and not (j and j.state in ("failed", "rejected", "timed_out", "dropped")):
+            return lid
         return None
 
     def seller_preview(self, lot):
@@ -880,7 +890,7 @@ def make_handler(show: Show, seller_token: str):
                 return self._send(200, body=got[0], ctype=got[1])
             if path == "/api/showcase":
                 lid = show.showcase_lot()
-                got = show.seller_preview(lid) if lid else None
+                got = show.seller_preview(lid) if lid and not (show.demo and show.showcase_still and show.showcase_still[0] == lid) else None
                 if not got and lid and show.showcase_still and show.showcase_still[0] == lid:
                     got = (show.showcase_still[1].read_bytes(), "image/jpeg")
                 if not got:
