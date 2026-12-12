@@ -664,3 +664,12 @@ figure.ai.wait.inline .prog { width:100% !important; height:0; background:transp
 .late .late-go { display:block; width:100%; min-height:52px; margin:12px 0 6px; font-size:16px; }
 .late .late-own { display:block; margin:4px auto 0; min-height:44px; }
 body.is-late .hero, body.is-late .steps, body.is-late #now { display:none; }
+
+/* r19: who is in, on Big screen one row (first name +N); in Normal view the whole list */
+.stage .st-in .nm-more { display:none; }
+body.tele .stage .st-top > div { min-width:0; }
+body.tele .stage .st-in { display:flex; gap:.25em; white-space:nowrap; min-width:0; }
+body.tele .stage .st-in .nm { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+body.tele .stage .st-in .nm-more { flex:none; }
+body.tele .stage .st-in .nm-rest { display:none; }
+body.tele .stage .st-in .nm-more { display:inline; }

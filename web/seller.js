@@ -74,7 +74,9 @@ async function load() {
     : cur.want ? "Someone here asked for this one. Bids are open."
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
-  const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
+  // r19: three real Whatnot usernames pushed SAY and the call-out under Next on a 390 px Big screen. On Big screen the
+  // line is one row: the first name and "+N" (CSS); Normal view keeps the whole list.
+  const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: <span class="nm">${esc(cur.in[0])}</span><span class="nm-rest">${esc(cur.in.slice(1).map((n) => ", " + n).join(""))}</span>${cur.in.length > 1 ? `<span class="nm-more"> +${cur.in.length - 1}</span>` : ""}</p>` : `<p class="st-in none">Nobody in yet</p>`)
     + (holders.length ? `<p class="st-hold">Asked to be called: ${esc(holders.join(", "))}</p>` : "")
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
@@ -87,6 +89,7 @@ async function load() {
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
     <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
+  fitStage();
   lastRows = c.rows; renderCheck(c.rows, s);
   if (s.current !== lastLot) {
     if (lastLot !== undefined) scrollTo(0, 0);
@@ -105,6 +108,22 @@ async function load() {
     <td class="names">${r.in.length ? r.in.map((n) => `<span title="${esc(n)}">${esc(n)}</span>`).join("") : (noneYet ? "" : "—")}</td>
     <td>${s.ended ? "" : r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
 }
+
+// r19: on Big screen the stage card must end above Next, however long tonight's usernames are. Shrink the SAY line
+// and the call-out step by step (never below 60% of their size) until the card's last line clears the Next panel.
+function fitStage() {
+  const st = $("#stage"), nx = $(".console-top");
+  const parts = [...st.querySelectorAll(".st-say, .st-call b, .st-in")];
+  parts.forEach((e) => { e.style.fontSize = ""; });
+  if (!document.body.classList.contains("tele") || st.hidden || !nx) return;
+  const over = () => {
+    const top = nx.getBoundingClientRect().top;
+    return [...st.querySelectorAll("*")].some((e) => e.offsetParent && e.getBoundingClientRect().bottom > top + 1);
+  };
+  const base = parts.map((e) => parseFloat(getComputedStyle(e).fontSize));
+  for (let k = 0.94; k >= 0.6 && over(); k -= 0.06) parts.forEach((e, i) => { e.style.fontSize = Math.round(base[i] * k) + "px"; });
+}
+addEventListener("resize", fitStage);
 
 // After End show: what the seller takes away (what sold itself, what to bring back next time).
 // r12 (02 ADV-02-2): the try-on's effect as a number the seller can act on: of the people who saw a piece
@@ -214,6 +233,7 @@ setInterval(load, 2000);
 const teleBtn = $("#tele");
 function setTele(on) {
   document.body.classList.toggle("tele", on);
+  requestAnimationFrame(fitStage);
   teleBtn.setAttribute("aria-pressed", String(on));
   teleBtn.textContent = on ? "Normal view" : "Big screen";
   try { localStorage.setItem("la_tele", on ? "1" : "0"); } catch (_) {}
