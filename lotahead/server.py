@@ -321,7 +321,7 @@ class Show:
                 lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead, "ready_eta_s": ready_eta,
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
-                             "skipped": lid in s.skipped, "opened": lid in s.lot_opened,
+                             "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
                              "mine": mine.get(lid), "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,

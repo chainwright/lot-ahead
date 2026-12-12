@@ -649,3 +649,18 @@ figure.ai.wait.inline .prog { width:100% !important; height:0; background:transp
 .frame-guide .gk .dot { width:8px; height:8px; border-radius:50%; background:var(--acc); flex:none; }
 .frame-guide .gk .dash { width:16px; border-top:2px dashed var(--acc); flex:none; }
 .ask-inline .ask-l { display:block; margin:8px 0 4px; font-size:13px; font-weight:600; color:var(--tx); } .ask-inline .ask-echo { display:block; margin-top:6px; font-size:13px; color:var(--mut); }
+
+/* r19 (02 r18 ADV-02-1 P0): she opens the link while the show is already live and has nothing yet */
+.late[hidden] { display:none; }
+.late { margin:4px 0 14px; }
+.late .late-h { font-size:22px; line-height:1.15; font-weight:800; margin:4px 0 4px; }
+.late .late-s { font-size:14px; color:var(--mut); margin:0 0 10px; }
+.late .late-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.late .lt { position:relative; border-radius:12px; overflow:hidden; background:var(--s2); }
+.late .lt img { display:block; width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; }   /* the global img rule sets height:100%, which hid the caption */
+.late .lt .lt-t { padding:8px 10px 10px; font-size:13px; line-height:1.3; }
+.late .lt .lt-t b { display:block; font-size:14px; }
+.late .lt button { position:absolute; top:8px; right:8px; min-width:44px; min-height:44px; }
+.late .late-go { display:block; width:100%; min-height:52px; margin:12px 0 6px; font-size:16px; }
+.late .late-own { display:block; margin:4px auto 0; min-height:44px; }
+body.is-late .hero, body.is-late .steps, body.is-late #now { display:none; }

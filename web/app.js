@@ -515,6 +515,21 @@ function render() {
   // r9 (03 P1, ADV-03-4): before the show and before her first heart, the first screen has one action, not a strip
   // that repeats the grid. The strip comes back once she has hearted (it carries her count) and during the show.
   const cold = !cur && !s.ended && n === 0 && !mine.length;
+  // r19 (02 r18 ADV-02-1 P0): late joiner. The show is live, she has no photo and no hearts. The first screen says
+  // where the show is and offers the next two pieces on our model in one tap (no upload); her own photo is second.
+  const upNext = cur && !s.ended ? state.lots.filter((l) => !l.skipped && !l.held && !l.opened && l.id !== cur.id).sort((a, b) => a.position - b.position).slice(0, 2) : [];
+  const late = !!cur && !s.ended && !v.has_photo && !mine.length && upNext.length > 0;
+  document.body.classList.toggle("is-late", late);
+  $("#late").hidden = !late;
+  if (late) {
+    const chosen = upNext.filter((l) => picked.has(l.id));
+    $("#late").innerHTML = `<p class="late-h">Lot ${cur.position} of ${state.lots.length} is on now.</p>
+      <p class="late-s">Next up for try-on. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.</p>
+      <div class="late-row">${upNext.map((l) => `<div class="lt" data-lot="${esc(l.id)}"><img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo"><button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
+        <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
+      <button class="pill acc late-go" data-late="model">See ${chosen.length === 1 ? "it" : "them"} on our model</button>
+      <button class="link late-own" data-late="own">Use my own photo instead</button>`;
+  }
   document.body.classList.toggle("is-cold", cold);
   $("#go-lots").hidden = !cold;
   const sc = cold && s.showcase ? state.lots.find((l) => l.id === s.showcase) : null;
@@ -802,6 +817,17 @@ $("#file").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.t
 $("#file2").addEventListener("change", (e) => { pickPhoto(e.target.files[0]); e.target.value = ""; });
 $("#pc-use").addEventListener("click", () => { const f = pendingPhoto; pendingPhoto = null; onPhoto(f); });
 $("#sample").addEventListener("click", onSample);
+// r19: late joiner's one default action. Nothing hearted yet → the next two pieces; then the sample model, no upload.
+$("#late").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-late]");
+  if (!b) return;
+  e.stopPropagation();
+  const cur = state.lots.find((l) => l.id === state.show.current);
+  const upNext = state.lots.filter((l) => !l.skipped && !l.held && !l.opened && (!cur || l.id !== cur.id)).sort((a, b) => a.position - b.position).slice(0, 2);
+  if (!upNext.some((l) => picked.has(l.id))) upNext.forEach((l) => picked.size < MAX && picked.add(l.id));
+  if (b.dataset.late === "model") onSample();
+  else render();   // picked → the photo sheet opens
+});
 $("#forget").addEventListener("click", async () => {
   const smp = state && state.viewer && state.viewer.sample;
   if (!confirm(smp ? "Stop using the sample model? Your hearts are cleared, so you can add your own photo." : "Delete your photo now? Previews not made yet are cancelled.")) return;

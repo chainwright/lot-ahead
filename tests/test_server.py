@@ -477,6 +477,13 @@ class TestR13(unittest.TestCase):
         s.end()
         self.assertIsNone(s.showcase_lot())
 
+    def test_view_marks_held_lots_for_the_late_joiner_screen(self):
+        # r19: the late-joiner screen must not offer a piece the seller held previews for
+        c, f, s = make_show()
+        s.hold_lot("lot2", True)
+        held = {l["id"]: l["held"] for l in s.view(None)["lots"]}
+        self.assertTrue(held["lot2"]); self.assertFalse(held["lot1"])
+
     def test_stream_url_only_https(self):
         c = Clock()
         bad = dict(SPEC, stream_url="javascript:alert(1)")
