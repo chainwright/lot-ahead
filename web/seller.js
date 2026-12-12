@@ -48,7 +48,7 @@ async function load() {
   const hearts = (r) => r.hearted + (r.sample_hearted || 0);
   const byHearts = [...c.rows].sort((a, b) => (b.want || 0) - (a.want || 0) || hearts(b) - hearts(a));
   const top = byHearts[0];
-  const wants = (n) => `${n} still ${n === 1 ? "wants" : "want"} it`;
+  const wants = (n) => `${n} asked to be called`;   // r19: the same word viewers tap
   $("#byhearts").textContent = top && hearts(top) ? `Open with the ${top.title.toLowerCase()} · ${top.want ? wants(top.want) : `${hearts(top)} hearted`}` : "Open with the most-wanted";
   $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot);
   $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
@@ -56,8 +56,10 @@ async function load() {
   // the line follows the room: who is in > how many already see it on themselves; and one lot ahead,
   // the viewers with a ready preview are named, so the cue reaches them through the stream's own audio
   const nextRow = cur ? c.rows.filter((r) => !r.skipped)[c.rows.filter((r) => !r.skipped).indexOf(cur) + 1] : null;
-  const callOut = nextRow && nextRow.ready_names && nextRow.ready_names.length
-    ? `${nextRow.ready_names.slice(0, 3).join(", ")}: your preview of the ${nextRow.title.toLowerCase()} is ready, it's next.` : "";
+  // r19: the call-out names exactly the viewers who tapped "🔔 Call me when it's up" on the next piece. A ready
+  // preview alone no longer gets a name read out, or the bell would promise nothing the heart didn't already do.
+  const callNames = nextRow ? (nextRow.want_names || []) : [];
+  const callOut = callNames.length ? `${callNames.slice(0, 3).join(", ")}, your ${nextRow.title.toLowerCase()} is next.` : "";
   // r8 (seat 02): lines she can say without stumbling, aimed at the room, not at the viewer who is already in
   const holders = cur ? (cur.want_names || []).filter((n) => !cur.in.includes(n)) : [];
   // r15 (02 r14 §15): a viewer who picked this piece as her one bid before the show is the strongest line to say
@@ -65,11 +67,11 @@ async function load() {
   // r19: one word on both sides. Viewers tap "Call me when it's up"; she reads out who asked (13 r18 ADV-13-5: name them)
   const called = cur ? [...new Set([...pickers, ...(cur.want_names || [])])] : [];
   const sayLine = !cur ? "" : (called.length
-    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked to be called for this one. Bids are open.`
+    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked for this one. Bids are open.`
     : cur.in.length
     ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
-    : holders.length ? `${holders.slice(0, 2).join(" and ")}, you tried this on and wanted it. Bids are open.`
-    : cur.want ? "Someone here tried this on and wants it. Bids are open."
+    : holders.length ? `${holders.slice(0, 2).join(" and ")}, you asked for this one. Bids are open.`
+    : cur.want ? "Someone here asked for this one. Bids are open."
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
@@ -81,7 +83,7 @@ async function load() {
     <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
     ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
-    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
+    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
     <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
@@ -98,7 +100,7 @@ async function load() {
   const noneYet = !s.current && !s.ended && !c.rows.some((r) => hearts(r));
   $("#rows").innerHTML = (noneYet ? `<tr class="hint"><td colspan="7">Hearts and ready previews show here as viewers join.</td></tr>` : "") + c.rows.map((r, i) => `<tr class="${r.lot === s.current && !s.ended ? "up" : ""} ${r.skipped ? "skipped" : ""}">
     <td>${i + 1}</td><td><div class="thumb">${r.photo ? `<img src="${esc(small(r.photo, 120))}" alt="">` : ""}</div></td>
-    <td>${esc(r.title)}${r.lot === s.current && !s.ended ? ' <span class="live sm">On now</span>' : ""}${r.in.length ? `<div class="in-sm">In: ${esc(r.in.join(", "))}</div>` : ""}${r.want ? `<div class="in-sm want">♥ ${r.want} want${r.want === 1 ? "s" : ""}</div>` : ""}</td>
+    <td>${esc(r.title)}${r.lot === s.current && !s.ended ? ' <span class="live sm">On now</span>' : ""}${r.in.length ? `<div class="in-sm">In: ${esc(r.in.join(", "))}</div>` : ""}${r.want ? `<div class="in-sm want">🔔 ${r.want} called</div>` : ""}</td>
     <td>${r.hearted + (r.sample_hearted || 0) || (noneYet ? "" : "—")}</td><td>${r.hearted ? `${r.ready} of ${r.hearted}` : (noneYet ? "" : "—")}${r.held ? ` · ${r.held} held` : ""}</td>
     <td class="names">${r.in.length ? r.in.map((n) => `<span title="${esc(n)}">${esc(n)}</span>`).join("") : (noneYet ? "" : "—")}</td>
     <td>${s.ended ? "" : r.skipped ? `<button class="btn small" data-unskip="${esc(r.lot)}">Bring back</button>` : `<button class="btn small" data-skip="${esc(r.lot)}">Skip</button>`}</td></tr>`).join("");
@@ -143,7 +145,7 @@ async function renderRecap(rows) {
     <div class="recap-nums">
       <div><b>${pct}</b>previews ready before the lot went up${rep.hearted_opened_n >= 3 ? ` (${rep.ready_before_open_n} of ${rep.hearted_opened_n})` : ""}</div>
       <div><b>${hearts}</b>hearts on ${rows.filter((r) => r.hearted + (r.sample_hearted || 0)).length} of ${rows.length} pieces</div>
-      <div><b>${inPieces}</b>${inPieces === 1 ? "piece" : "pieces"} with someone in (${inPeople} ${inPeople === 1 ? "viewer" : "viewers"})${ins ? `<small>${preIn === ins ? (ins === 1 ? "wanted it before the show" : "all wanted it before the show") : `${preIn} wanted before · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
+      <div><b>${inPieces}</b>${inPieces === 1 ? "piece" : "pieces"} with someone in (${inPeople} ${inPeople === 1 ? "viewer" : "viewers"})${ins ? `<small>${preIn === ins ? (ins === 1 ? "asked to be called before the show" : "all asked to be called before the show") : `${preIn} asked to be called · ${ins - preIn} tapped "I'm in"`}</small>` : ""}</div>
     </div>
     ${ins ? inRate(rows, ins) : ""}
     ${best && (best.in.length || best.hearted) ? strongest(opened, best) : ""}

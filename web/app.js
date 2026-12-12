@@ -461,7 +461,8 @@ function piece(lot) {
   const coming = !!(m && !m.preview && (m.state === "queued" || m.state === "started"));
   const dk = deck(), isDeck = !!(dk && dk.lot.id === lot.id);
   const strip = isDeck ? (dk.away === 1
-    ? `<div class="deck hot" role="status"><b>You're next</b> · listen for ${state.viewer.handle ? esc(state.viewer.handle) : "your piece"} in Whatnot</div>`
+    // r19: only a called piece promises her name; otherwise it just says it's next
+    ? `<div class="deck hot" role="status"><b>You're next</b> · ${m && m.want && state.viewer.handle ? `listen for ${esc(state.viewer.handle)} in Whatnot` : "your piece is up after this one"}</div>`
     : `<div class="deck">On deck · ${dk.away} lots away${"<i></i>".repeat(Math.min(dk.away, 5))}</div>`) : "";
   return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}" data-lot="${esc(lot.id)}">${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
@@ -540,7 +541,7 @@ function render() {
   $("#yours").hidden = mine.length === 0;
   $("#me").hidden = !v.has_photo || v.sample || !$("#me").getAttribute("src");
   $("#ask-name").hidden = true;   // r16 (02 r16): the star asks for the name in place; a second ask under the cards was a duplicate
-  $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.pick);   // r17: the starred card already says it
+  $("#name-ok").hidden = s.ended || !v.handle || !mine.length || mine.some((l) => l.mine.want);   // r19: a called card already says it (🔔 The seller calls …)
   $("#name-ok").textContent = v.handle ? `✓ The seller sees ${v.handle} and says it on stream one lot before your piece.` : "";
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
   const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
@@ -636,7 +637,7 @@ function renderDock(cur) {
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}">${esc(worst(cur).text)}</span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in">${back(m.pick ? (su ? "★ First choice · bid in Whatnot" : "★ First choice. Bid in Whatnot to win it") : su ? "✓ On the list · bid in Whatnot" : "✓ On the list. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in">${back(su ? "🔔 You asked · bid in Whatnot" : "🔔 You asked for this one. Bid in Whatnot to win it")}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
              ? `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
              : `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}</div>`)
