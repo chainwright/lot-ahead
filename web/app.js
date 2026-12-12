@@ -470,7 +470,7 @@ function pingRow(lot) {
   if (state.viewer.push) return `<div class="ping on"><span>Ping on · your phone buzzes one lot before Lot ${lot.position}</span><button class="link" data-act="ping" data-on="0">Turn off</button></div>`;
   if (isIOS() && !standalone()) return `<div class="ping ios"><b>Stay in Whatnot, get a ping one lot before</b><span>On iPhone: tap Share <svg class="ic-share" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → Add to Home Screen, open Lot Ahead from there, then tap the ping here.</span></div>`;
   if (!pushOk() || Notification.permission === "denied") return "";
-  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping my phone one lot before it's up</button><small>So you can stay in Whatnot until then.</small></div>`;
+  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping me one lot ahead</button><small>So you can stay in Whatnot until then.</small></div>`;
 }
 const b64uBytes = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 async function setPing(on) {
@@ -529,7 +529,10 @@ function piece(lot) {
     // r19: only a called piece promises her name; otherwise it just says it's next
     ? `<div class="deck hot" role="status"><b>You're next</b> · ${m && m.want && state.viewer.handle ? `listen for ${esc(state.viewer.handle)} in Whatnot` : "your piece is up after this one"}</div>`
     : `<div class="deck">On deck · ${dk.away} lots away${"<i></i>".repeat(Math.min(dk.away, 5))}</div>`) : "";
-  return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}" data-lot="${esc(lot.id)}">${strip}
+  // r27 (03 r26 top solution, "countdown frame"): one frame around her try-on tells time in every live state:
+  // grey segments = lots to go, coral filling = she is next, solid red = on now
+  const cd = on && m && m.preview && !s.ended ? " cd-now" : isDeck && m && m.preview ? (dk.away === 1 ? " cd-next" : " cd-deck") : "";
+  return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}${cd}" data-lot="${esc(lot.id)}"${isDeck ? ` style="--away:${Math.min(dk.away, 6)}"` : ""}>${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
       ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`

@@ -882,3 +882,17 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
 /* r27 (13 r26 ADV-13-3): everything under the image shares the title's 12 px inset (the inch line, the bell row and
    the ping sat flush to the card's border while the title was inset) */
 .pb > .react, .pb > .ping, .pb > details.mx, .pb > form.react { margin-inline:12px; }
+
+/* r27 (03 r26 top solution): the countdown frame. Lots to go are grey segments around her try-on; when she is next
+   the frame fills coral once (0.6 s, none under reduced motion); on now it is solid live red. Same frame, three states. */
+@property --cdp { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+.pc.cd-deck .mirror::after, .pc.cd-next .mirror::after, .pc.cd-now .snap figure.ai::after {
+  content:""; position:absolute; inset:0; padding:4px; pointer-events:none; z-index:5; border-radius:inherit;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.pc.cd-deck .mirror::after { background:repeating-conic-gradient(from 0deg, #8A8A96 0 calc(360deg / var(--away, 2) - 10deg), transparent 0 calc(360deg / var(--away, 2))); }
+.pc.cd-next .mirror::after { padding:6px; background:conic-gradient(var(--acc) var(--cdp), rgba(255,122,89,.22) 0); animation:cdfill .6s ease-out forwards; }
+.pc.cd-now .snap figure.ai { position:relative; }
+.pc.cd-now .snap figure.ai::after { padding:5px; background:var(--live); }
+@keyframes cdfill { to { --cdp:360deg; } }
+@media (prefers-reduced-motion: reduce) { .pc.cd-next .mirror::after { animation:none; --cdp:360deg; } }
