@@ -4,9 +4,11 @@ services:
     name: lot-ahead
     runtime: python
     plan: free
-    buildCommand: "true"
+    buildCommand: pip install -r requirements.txt   # cryptography for Web Push (lotahead/webpush.py)
     startCommand: python3 -m lotahead.server shows/demo.json
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
       - key: LA_POOL
         value: "1"
       - key: LA_CREDIT_CAP          # real try-on starts across all test shows; cache hits are free
