@@ -717,3 +717,11 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .body-pick button[aria-checked="true"] { border-color:var(--acc); background:rgba(255,122,89,.14); color:var(--acc); }
 /* r20 (13 ADV-13-11): the live running order says why a piece has no previews */
 .held-chip { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:6px; font-size:12px; font-weight:700; color:#ff8a8f; border:1px solid #ff8a8f; }
+/* r20 (03 ADV-03-2): the 2-piece look as a pager card; both real pieces stacked top-right */
+.look-card .mirror { position:relative; }
+.look-card .mirror figure.ai img { width:100%; height:100%; object-fit:cover; }
+.look-card .insets2 { position:absolute; top:10px; right:10px; width:22%; display:flex; flex-direction:column; gap:6px; }
+.look-card .insets2 figure { position:relative; margin:0; aspect-ratio:3/4; border:2px solid #fff; border-radius:8px; overflow:hidden; background:#fff; }
+.look-card .insets2 img { width:100%; height:100%; object-fit:cover; }
+.look-card .insets2 .tag { top:auto; bottom:3px; left:3px; font-size:10px; padding:1px 5px; }
+.look-card .look-note { margin:8px 0 0; font-size:13px; }

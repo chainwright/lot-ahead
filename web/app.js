@@ -567,6 +567,16 @@ function render() {
   const dk = deck(), gone = (l) => l.skipped || (l.opened && l.id !== s.current);
   const rank = (l) => l.id === s.current ? 0 : dk && l.id === dk.lot.id ? 1 : gone(l) ? 3 : 2;
   const cards = mine.sort((a, b) => rank(a) - rank(b) || a.position - b.position).map(piece);
+  // r20 (03 ADV-03-2): a ready 2-piece look is the first page of the pre-show pager, not a picture under the measurements
+  const lookCards = !cur && !s.ended ? (v.looks || []).filter((x) => x.state === "ready").map((x) => {
+    const t = state.lots.find((l) => l.id === x.top), b = state.lots.find((l) => l.id === x.base);
+    if (!t || !b) return "";
+    return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over the ${esc(b.title)}</small></div></header>
+      <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span></figure>
+      <div class="insets2"><figure><img src="${esc(small(t.photo, 240))}" alt="${esc(t.title)}, seller's photo"><span class="tag real">Real</span></figure><figure><img src="${esc(small(b.photo, 240))}" alt="${esc(b.title)}, seller's photo"><span class="tag real">Real</span></figure></div></div>
+      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p></div></article>`;
+  }).filter(Boolean) : [];
+  cards.unshift(...lookCards);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
   // r13: the name ask can be typed into inside a card; don't redraw the cards under her thumb while she types
   const typing = document.activeElement && document.activeElement.matches("#pieces input, #pieces-rest input");
