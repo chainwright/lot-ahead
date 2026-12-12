@@ -597,9 +597,9 @@ function render() {
   }
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
-  $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? "You were in. If you won it, it's in your Whatnot orders." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></li>`).join("")}</ul>
-    <p class="mut">Your photo and previews are deleted here. The try-on service's copy stops working after 24 h and is deleted within 35 days.</p>` : "";
+  $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><img src="${esc(small(l.photo, 160))}" alt="${esc(l.title)}, real photo" loading="lazy"><div><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
+    l.mine.in ? "You were in. If you won it, it's in your Whatnot orders." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></div></li>`).join("")}</ul>
+    <p class="mut">Your photo and previews are deleted here, so only the real photos stay. The try-on service's copy stops working after 24&nbsp;h and is deleted within 35&nbsp;days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   if (!$("#compare").hidden && $("#cmp-look")) {
     const cl = state.lots.find((l) => l.id === $("#compare").dataset.lot), html = cl ? lookBlock(cl) : "";

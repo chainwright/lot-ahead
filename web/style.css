@@ -215,7 +215,8 @@ figure.ai.trying .free { margin-top:8px; min-height:44px; font-size:13px; flex:n
 @media (prefers-reduced-motion: reduce) { .btn.small.undo i { animation:none; display:none; } }
 .night { background:var(--s1); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:12px 0; }
 .night .sec { margin-top:0; } .night ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
-.night li { display:grid; gap:2px; font-size:14px; } .night li span { color:var(--mut); } .night li span.ok { color:var(--ok); font-weight:700; }
+/* r22 (03-1 r21): Your night shows each piece (the real photo; her previews were deleted at End show) */
+.night li { display:grid; grid-template-columns:64px 1fr; gap:12px; align-items:center; font-size:14px; } .night li img { width:64px; height:80px; object-fit:cover; border-radius:10px; background:var(--s2); display:block; } .night li div { display:grid; gap:2px; min-width:0; } .night li span { color:var(--mut); } .night li span.ok { color:var(--ok); font-weight:700; }
 .night .mut { font-size:12px; color:var(--mut); margin:12px 0 0; }
 .ask { margin:12px 0; }
 .dock-vs .vs { display:inline; color:var(--warn); font-weight:600; } .dock-vs .vs.same { color:var(--ok); }
