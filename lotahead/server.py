@@ -1238,7 +1238,7 @@ def make_handler(show: Show, seller_token: str):
 
 def main():
     spec = json.loads(Path(sys.argv[1]).read_text())
-    port = int(sys.argv[2]) if len(sys.argv) > 2 else 8080
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else int(os.environ.get("PORT", "8080"))   # PORT: hosts like Render set it
     key = os.environ.get("CLOTHSY_API_KEY")
     seller_token = os.environ.get("SELLER_TOKEN") or secrets.token_urlsafe(12)
     if key:
