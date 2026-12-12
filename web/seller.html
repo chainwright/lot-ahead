@@ -37,9 +37,17 @@
     <div class="add-row"><label><span>Price, $</span><input id="add-price" type="text" inputmode="decimal" maxlength="10" placeholder="48"></label>
       <label><span>Fits like</span><select id="add-size"><option value="">—</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></label></div>
     <div class="add-row"><label><span>Pit to pit, in</span><input id="add-pit" type="text" inputmode="decimal" placeholder="21"></label><label><span>Length, in</span><input id="add-length" type="text" inputmode="decimal" placeholder="30"></label><label><span>Sleeve, in</span><input id="add-sleeve" type="text" inputmode="decimal" placeholder="25"></label></div>
+    <label class="add-cond"><span>Condition (optional)</span><input id="add-cond" type="text" maxlength="90" placeholder="e.g. Good · small mark on left cuff"></label>
     <button class="btn" type="submit">Add and try it on the model</button>
     <p id="add-msg" class="add-msg" role="status"></p>
     <small class="mut">Measured flat, in inches. Each new piece is tried on the test model once (1 try-on).</small>
+    <details class="bulk"><summary>Adding many? Paste the list</summary>
+      <p class="mut">One piece per line: name, price, size, pit, length, sleeve, condition (optional). Then pick the photos in the same order.</p>
+      <textarea id="bulk-text" rows="5" placeholder="Wool car coat, 48, L, 22, 34, 25, Good · small mark on left cuff&#10;Denim chore jacket, 36, M, 21, 27, 24"></textarea>
+      <label class="bulk-photos"><span>Photos, in the same order</span><input id="bulk-photos" type="file" accept="image/*" multiple></label>
+      <button type="button" class="btn" id="bulk-go">Add all and try them on the model</button>
+      <p id="bulk-msg" class="add-msg" role="status"></p>
+    </details>
   </form>
   <section id="stage" class="stage" hidden aria-live="polite"></section>
   <div class="console-top">

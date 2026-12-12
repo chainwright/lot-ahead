@@ -976,3 +976,17 @@ class TestNothingKeptAfterEnd(unittest.TestCase):
         self.assertEqual(s.use_sample("v9")[0], 409)
         self.assertNotIn("v9", s.person_ids)
         self.assertEqual(len(getattr(f, "_images", {}) or {}), n)
+
+
+class TestCondition(unittest.TestCase):
+    """r30 (02 r30 ADV-02-2): a lot carries the seller's condition line to the viewer."""
+    def test_demo_and_added_condition_reach_the_viewer(self):
+        c, f, s = make_show()
+        lots = {l["id"]: l for l in s.view(None)["lots"]}
+        self.assertIn("tiny pull", lots["lot4"]["condition"])
+        PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+        code, body = s.add_lot({"title": "Wool coat", "price": "40", "size": "M", "pit": "22", "length": "40", "sleeve": "25",
+                                "condition": "  Good ·  moth hole   on hem  "}, PNG)
+        self.assertEqual(code, 200, body)
+        lots = {l["title"]: l for l in s.view(None)["lots"]}
+        self.assertEqual(lots["Wool coat"]["condition"], "Good · moth hole on hem")

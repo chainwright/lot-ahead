@@ -16,7 +16,8 @@
     "length": "30 in",
     "sleeve": "25 in"
    },
-   "photo": "shows/demo/lot1.jpg"
+   "photo": "shows/demo/lot1.jpg",
+   "condition": "Excellent · light wear at the cuff edges · lining intact"
   },
   {
    "id": "lot2",
@@ -28,7 +29,8 @@
     "length": "25 in",
     "sleeve": "24 in"
    },
-   "photo": "shows/demo/lot2.jpg"
+   "photo": "shows/demo/lot2.jpg",
+   "condition": "Good · creasing at the elbows, normal for leather · zip works"
   },
   {
    "id": "lot3",
@@ -40,7 +42,8 @@
     "length": "21 in",
     "sleeve": "23 in"
    },
-   "photo": "shows/demo/lot3.jpg"
+   "photo": "shows/demo/lot3.jpg",
+   "condition": "Good · faded wash, embroidery whole · one loose thread at the hem"
   },
   {
    "id": "lot4",
@@ -52,7 +55,8 @@
     "length": "24 in",
     "sleeve": "22 in"
    },
-   "photo": "shows/demo/lot4.jpg"
+   "photo": "shows/demo/lot4.jpg",
+   "condition": "Excellent · no pilling · tiny pull near the left cuff"
   },
   {
    "id": "lot5",
@@ -64,7 +68,8 @@
     "length": "26 in",
     "sleeve": "25 in"
    },
-   "photo": "shows/demo/lot5.jpg"
+   "photo": "shows/demo/lot5.jpg",
+   "condition": "Fair · shearling collar matted in one spot · priced for it"
   }
  ],
  "saved_renders": {

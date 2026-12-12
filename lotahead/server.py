@@ -217,7 +217,8 @@ class Show:
         if price and price[0].isdigit():
             price = "$" + price
         size = str(fields.get("size", "")).strip()[:16]
-        lot = {"id": lid, "title": title, "price": price, "size": f"fits like {size}" if size and not size.startswith("fits") else size,
+        cond = " ".join(str(fields.get("condition", "")).split())[:90]   # r30 (02 r30 ADV-02-2): the seller's own words on wear and flaws
+        lot = {"id": lid, "title": title, "price": price, **({"condition": cond} if cond else {}), "size": f"fits like {size}" if size and not size.startswith("fits") else size,
                "measurements": meas, "photo": f"shows/added/{self.id}_{lid}.{ext}", "added": True,
                **({"added_live": True} if live else {})}
         with self.lock:
@@ -371,7 +372,7 @@ class Show:
                 model_demo = bool(model_ok and self.demo and lid not in self.saved_renders)
                 ready_eta = s.ready_in(j.idem) if j else None
                 lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead, "ready_eta_s": ready_eta,
-                             "size": lot.get("size"), "measurements": lot.get("measurements", {}),
+                             "size": lot.get("size"), "measurements": lot.get("measurements", {}), "condition": lot.get("condition"),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
                              "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,

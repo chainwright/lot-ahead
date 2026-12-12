@@ -1,0 +1,5 @@
+/* Shared by the three trial directions (12.12): sentence case instead of tracked-out caps labels */
+body[class*="th-"] .show, body[class*="th-"] .rail-h, body[class*="th-"] .say-k, body[class*="th-"] figure.ai.trying .tk,
+body[class*="th-"] .stage small, body[class*="th-"] .deck, body[class*="th-"] .deck.hot b, body[class*="th-"] .lclock small,
+body[class*="th-"] .order th { text-transform:none; letter-spacing:0; }
+body[class*="th-"] p.hero em { font-style:normal; color:inherit; }

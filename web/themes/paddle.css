@@ -1,0 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap");
+/* B. Paddle: auction-room green and brass; every lot number is a bidding paddle */
+body.th-paddle { --bg:#12302A; --s1:#1C4438; --s2:#245244; --line:#2F5E50; --tx:#F1E8D6; --mut:#C3CDBF; --acc:#D2A448; --acc-ink:#1A1408; --live:#C2412D; --ok:#9FE0B3; --warn:#E9C27A;
+  font-family:"Atkinson Hyperlegible", system-ui, sans-serif; }
+body.th-paddle p.hero, body.th-paddle .sec, body.th-paddle .stage h2, body.th-paddle .late .late-h, body.th-paddle .ph b, body.th-paddle .recap h2 { font-family:"Bricolage Grotesque", sans-serif; font-weight:700; font-stretch:80%; letter-spacing:-.01em; }
+body.th-paddle p.hero { font-size:34px; line-height:1.02; }
+body.th-paddle .lclock { width:66px; height:66px; border-radius:50%; right:14px; bottom:40px; background:#D2A448; color:#1A1408; display:grid; place-items:center; align-content:center; box-shadow:0 4px 12px rgba(0,0,0,.45); overflow:visible; }
+body.th-paddle .lclock::after { content:""; position:absolute; left:calc(50% - 6px); top:62px; width:12px; height:30px; background:#7A5A22; border-radius:0 0 5px 5px; }
+body.th-paddle .lclock svg { display:none; } body.th-paddle .lclock b { font:800 30px/1 "Bricolage Grotesque", sans-serif; } body.th-paddle .lclock b.w { font-size:14px; letter-spacing:0; }
+body.th-paddle .lclock small { color:#1A1408; font-size:10px; }
+body.th-paddle .lclock.nx { background:#C2412D; color:#fff; } body.th-paddle .lclock.nx small { color:#fff; }
+body.th-paddle .tile .lotno, body.th-paddle .rail .rt span { background:#D2A448; color:#1A1408; border-radius:999px; font-family:"Bricolage Grotesque", sans-serif; font-weight:800; }
+body.th-paddle .tag.ai { background:#12302A; color:#D2A448; border:1px solid #D2A448; }
+body.th-paddle .ph b { font-size:19px; }
+body.th-paddle .tile .lotno { width:30px; height:30px; display:grid; place-items:center; padding:0; font-size:15px; }

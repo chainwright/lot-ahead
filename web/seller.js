@@ -1,3 +1,7 @@
+// 12.12 trial directions: ?theme=tag|paddle|tape loads one visual layer over the build (not a product setting)
+(() => { const th = new URLSearchParams(location.search).get("theme"); if (!th || !/^(tag|paddle|tape)$/.test(th)) return;
+  for (const f of ["_base", th]) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `/themes/${f}.css`; document.head.appendChild(l); }
+  document.body.classList.add("th-" + th); })();
 let lastRows = [];
 // Seller console. The token arrives once in the link (#t=...), then lives in this tab only.
 const $ = (s) => document.querySelector(s);
@@ -95,7 +99,7 @@ async function load() {
     ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you asked for this one. Bids are open.`
     : cur.want ? "Someone here asked for this one. Bids are open."
-    : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
+    : cur.ready ? "Who wants this one? Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   // r19: three real Whatnot usernames pushed SAY and the call-out under Next on a 390 px Big screen. On Big screen the
   // line is one row: the first name and "+N" (CSS); Normal view keeps the whole list.
@@ -372,7 +376,7 @@ $("#add").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = $("#add-photo").files[0]; if (!f) return;
   const btn = $("#add button[type=submit]"); btn.disabled = true; btn.textContent = "Adding…";
-  const q = new URLSearchParams({ title: $("#add-title").value, price: $("#add-price").value, size: $("#add-size").value,
+  const q = new URLSearchParams({ title: $("#add-title").value, price: $("#add-price").value, size: $("#add-size").value, condition: $("#add-cond").value,
     pit: $("#add-pit").value, length: $("#add-length").value, sleeve: $("#add-sleeve").value });
   let r;
   try { r = await fetch(`/api/lot_add?${q}`, { method: "POST", headers: { "X-Seller-Token": token || "", "Content-Type": "application/octet-stream" }, body: await shrinkPhoto(f) }); }
@@ -386,6 +390,28 @@ $("#add").addEventListener("submit", async (e) => {
   if ($("#add").parentElement === $("#late-add")) $("#late-msg").textContent = $("#add-msg").textContent;
   $("#add").reset(); $("#add-photo-t").textContent = ADD_T; addOpen = false;
   load();
+});
+// r30 list U2 (02 r30 ADV-02-1, P0): a whole line-up from one pasted list and one multi-photo pick, matched by order;
+// each line goes through the same /api/lot_add as the form, so it gets the same checks and its own check render
+$("#bulk-go").addEventListener("click", async () => {
+  const lines = $("#bulk-text").value.split("\n").map((l) => l.trim()).filter(Boolean);
+  const files = [...$("#bulk-photos").files];
+  const msg = $("#bulk-msg");
+  if (!lines.length) { msg.textContent = "Paste at least one line."; msg.classList.add("bad"); return; }
+  if (files.length !== lines.length) { msg.textContent = `${lines.length} ${lines.length === 1 ? "line" : "lines"} but ${files.length} ${files.length === 1 ? "photo" : "photos"}: pick one photo per line, in the same order.`; msg.classList.add("bad"); return; }
+  const btn = $("#bulk-go"); btn.disabled = true; let ok = 0; const bad = [];
+  for (let i = 0; i < lines.length; i++) {
+    const [title, price, size, pit, length, sleeve, ...rest] = lines[i].split(",").map((x) => x.trim());
+    btn.textContent = `Adding ${i + 1} of ${lines.length}…`;
+    const q = new URLSearchParams({ title: title || "", price: price || "", size: (size || "").toUpperCase(), pit: pit || "", length: length || "", sleeve: sleeve || "", condition: rest.join(", ") });
+    let r = null; try { r = await fetch(`/api/lot_add?${q}`, { method: "POST", headers: { "X-Seller-Token": token || "", "Content-Type": "application/octet-stream" }, body: await shrinkPhoto(files[i]) }); } catch (_) {}
+    const body = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok) ok++; else bad.push(`line ${i + 1}: ${body.message || "couldn't add it"}`);
+  }
+  btn.disabled = false; btn.textContent = "Add all and try them on the model";
+  msg.classList.toggle("bad", bad.length > 0);
+  msg.textContent = `✓ Added ${ok} of ${lines.length}.` + (bad.length ? " " + bad.join("; ") : " Their try-ons on the test model are on their way.");
+  if (ok) { $("#bulk-text").value = ""; $("#bulk-photos").value = ""; load(); }
 });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-remove]"); if (!b) return;

@@ -16,14 +16,14 @@ html, body { margin:0; background:transparent; font-family:Archivo, system-ui, s
 body.right .card { left:auto; right:32px; }
 .card.show { opacity:1; transform:none; }
 .card figure { margin:0; position:relative; border-radius:10px; overflow:hidden; height:100%; aspect-ratio:3/4; background:#26262E; flex:none; }
-.card img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
+.card img { width:100%; height:100%; object-fit:cover; object-position:50% 0%; display:block; }   /* r30 (03-4): the model's face is never cut at the mouth */
 .card figure.real { background:#fff; } .card figure.real img { object-fit:contain; object-position:50% 50%; }   /* its box takes the photo's own shape (set from the image), so the whole piece shows */
 .tag { position:absolute; left:8px; top:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
 .tag.ai { color:#FF7A59; background:rgba(0,0,0,.8); border:2px solid #FF7A59; } .tag.real { color:#111; background:#fff; border:1px solid #111; }
-.t { width:11.5vw; display:flex; flex-direction:column; justify-content:flex-end; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.45vw, 26px); padding:4px 6px 22px; box-sizing:border-box; }
+.t { width:11.5vw; display:flex; flex-direction:column; justify-content:flex-start; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.45vw, 26px); padding:4px 6px 22px; box-sizing:border-box; }
 .t > span { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.2px; }   /* r22: the piece name in the editorial serif */
 .t small { display:block; color:#A3A3AE; font-weight:600; font-size:.65em; }
-.t .cta { display:block; margin-top:8px; line-height:1.2; font-style:normal; color:#140A06; background:#FF7A59; border-radius:8px; padding:4px 10px; font-size:.75em; width:auto; max-width:100%; box-sizing:border-box; }
+.t .cta { display:block; margin-top:auto; line-height:1.2; font-style:normal; color:#140A06; background:#FF7A59; border-radius:8px; padding:4px 10px; font-size:.75em; width:auto; max-width:100%; box-sizing:border-box; }
 .bar { position:absolute; left:8px; right:8px; bottom:8px; height:4px; border-radius:2px; background:#FF7A59; transform-origin:left; }
 .card.show .bar { animation:drain 6s linear forwards; }
 @keyframes drain { from { transform:scaleX(1); } to { transform:scaleX(0); } }

@@ -1,3 +1,7 @@
+// 12.12 trial directions: ?theme=tag|paddle|tape loads one visual layer over the build (not a product setting)
+(() => { const th = new URLSearchParams(location.search).get("theme"); if (!th || !/^(tag|paddle|tape)$/.test(th)) return;
+  for (const f of ["_base", th]) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `/themes/${f}.css`; document.head.appendChild(l); }
+  document.body.classList.add("th-" + th); })();
 // Lot Ahead viewer page. Logic only; the look lives in style.css.
 const $ = (s, el = document) => el.querySelector(s);
 const MAX = 3;
@@ -560,7 +564,7 @@ function piece(lot) {
   return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}${cd}" data-lot="${esc(lot.id)}"${isDeck ? ` style="--away:${Math.min(dk.away, 6)}"` : ""}>${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
-      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`
+      ? `<div class="snap" aria-label="Swipe for the real photo">${ai}<figure class="real"><img class="bg" src="${esc(small(lot.photo, 360))}" alt="" aria-hidden="true"><img class="fg" src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>${pager()}`
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
@@ -831,6 +835,7 @@ function openCompare(lotId) {
   $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
+    ${lot.condition ? `<p class="cond"><b>Condition</b>${esc(lot.condition)}<small>In the seller's words</small></p>` : ""}
     ${state.show.ended ? "" : `<button class="link ask-back" data-act="askback" data-lot="${esc(lot.id)}">Only the front here? Ask for the back in ${PF()} chat</button>`}
     <div id="cmp-look">${lookBlock(lot)}</div>
     ${mineForm(lot)}
