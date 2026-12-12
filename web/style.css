@@ -696,3 +696,6 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 
 /* r19: drawn bell, sits on the text baseline */
 .ic-bell { display:inline-block; vertical-align:-0.15em; }
+
+/* r19: the usual-size row above the cards, four chips in one row */
+#usual-ask.usual { grid-template-columns:repeat(4, 1fr); margin:0 0 12px; }

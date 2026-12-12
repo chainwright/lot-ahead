@@ -352,7 +352,7 @@ function fitLine(lot) {
   const tape = "";
   const ls = sizeOf(lot.size), me = usualSize();
   if (ls < 0) return tape;
-  if (!me) return `<p class="fit ask"><span>Your usual size?</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</p>`;
+  if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
   const txt = d === 0 ? `Fits like ${SIZES[ls]}, your usual size` : d > 0 ? `Fits like ${SIZES[ls]}, ${d === 1 ? "one size" : d + " sizes"} up from your ${me}: roomier` : `Fits like ${SIZES[ls]}, ${d === -1 ? "one size" : -d + " sizes"} down from your ${me}: likely snug`;
   return `<p class="fit ${d === 0 ? "same" : ""}">${esc(txt)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
@@ -544,8 +544,9 @@ function render() {
     $("#sc-cap").textContent = `Lot ${sc.position} · ${sc.title}, on our model. AI shows the look · the inches show the fit · Real is the actual piece.`;   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
-  $("#usual-ask").hidden = true;   // r17: asked inside the first card's fit line
-  if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual jacket size? Each card then says how it fits.</span>${SIZES.map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
+  // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
+  $("#usual-ask").hidden = !sizedLot || !mine.some((l) => l.mine.preview);
+  if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual size? Each card then says how it fits.</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
   // r15 (02 r14 ADV-02-2 "Which one?"): her budget is usually one piece. With two or more try-ons ready, the
   // three renders side by side answer the question only they can: which one looks right on her. The tape stays
   // for fit; the pick tells the seller whose name to call first.
