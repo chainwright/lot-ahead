@@ -392,7 +392,7 @@ async function showBody(row, ms, say) {
   const real = await smallReady(row.photo, 480);       // drawn once: wait for the clean copy, never the raw photo
   const old = $("#bodyview"); if (old) { clearTimeout(old._t); clearInterval(old._s); old.remove(); }
   const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
-  o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
+  o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI preview</span>
     <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
     ${ms ? `<p class="bv-t">${esc(row.title)}</p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`
          : `<p class="bv-cta">See it on YOU · link in the show title</p><div class="bv-nav"><button class="btn bv-off" type="button">Back to 4 seconds</button><button class="next bv-next" type="button">Next lot →</button></div>`}`;

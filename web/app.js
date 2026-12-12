@@ -246,7 +246,7 @@ async function withXmp(blob, lot) {
     if (b[0] !== 0xFF || b[1] !== 0xD8) return blob;
     let at = 2;
     if (b[2] === 0xFF && b[3] === 0xE0) at = 4 + ((b[4] << 8) | b[5]);   // keep JFIF first
-    const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" xmlns:dc="http://purl.org/dc/elements/1.1/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${XESC(`Lot ${lot.position} · ${lot.title}. Left: AI try-on preview made with Clothsy AI, look only; fit, colour and drape may differ. Right: the seller's real photo. Lot Ahead.`)}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`;
+    const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" xmlns:dc="http://purl.org/dc/elements/1.1/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${XESC(`Lot ${lot.position} · ${lot.title}. Left: AI try-on preview made with Clothsy AI; fit, colour and drape may differ. Right: the seller's real photo. Lot Ahead.`)}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`;
     const body = new TextEncoder().encode("http://ns.adobe.com/xap/1.0/\0" + xmp), len = body.length + 2;
     if (len > 65535) return blob;
     const seg = new Uint8Array(4 + body.length); seg.set([0xFF, 0xE1, len >> 8, len & 255]); seg.set(body, 4);
@@ -254,7 +254,7 @@ async function withXmp(blob, lot) {
   } catch (_) { return blob; }
 }
 
-// Save/share: real photo and preview side by side in one image, "AI · look only" painted into the pixels.
+// Save/share: real photo and preview side by side in one image, "AI preview" painted into the pixels.
 async function saveWithLabel(lot) {
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   try {
@@ -268,7 +268,7 @@ async function saveWithLabel(lot) {
     draw(b, pad); draw(a, pad * 2 + W);            // same order as on the page: preview left, real photo right
     const tag = (txt, x, bg, fg) => { g.font = "700 34px Archivo, sans-serif"; const tw = g.measureText(txt).width;
       g.fillStyle = bg; g.fillRect(x + 16, pad + 16, tw + 28, 54); g.fillStyle = fg; g.fillText(txt, x + 30, pad + 55); };
-    tag("AI · look only", pad, "rgba(0,0,0,.78)", "#FF7A59");
+    tag("AI preview", pad, "rgba(0,0,0,.78)", "#FF7A59");
     tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
     g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
     g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment. · Lot Ahead`, pad, H + 80);
@@ -451,7 +451,7 @@ function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
   const ai = m && m.preview
-    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI preview${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
@@ -572,7 +572,7 @@ function render() {
     const t = state.lots.find((l) => l.id === x.top), b = state.lots.find((l) => l.id === x.base);
     if (!t || !b) return "";
     return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over the ${esc(b.title)}</small></div></header>
-      <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span></figure>
+      <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI preview · 2 pieces</span></figure>
       <div class="insets2"><figure><img src="${esc(small(t.photo, 240))}" alt="${esc(t.title)}, seller's photo"><span class="tag real">Real</span></figure><figure><img src="${esc(small(b.photo, 240))}" alt="${esc(b.title)}, seller's photo"><span class="tag real">Real</span></figure></div></div>
       <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p>${react(t)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
   }).filter(Boolean) : [];
@@ -663,7 +663,7 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai" title="AI · look only">AI</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai" title="AI preview">AI</span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
   const su = state.show.stream_url;
   const back = (txt) => su ? `<a class="bid-now out" href="${esc(su)}" target="_blank" rel="noopener">${txt} →</a>` : `<b class="bid-now">${txt}</b>`;
@@ -698,7 +698,7 @@ function lookBlock(top) {
   const looks = v.looks || [], used = looks.filter((x) => x.state !== "failed").length;
   const row = (b) => {
     const x = looks.find((k) => k.base === b.id && k.top === top.id);
-    if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span><figcaption>${esc(top.title)} over your Lot ${b.position} try-on</figcaption></figure>`;
+    if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI preview · 2 pieces</span><figcaption>${esc(top.title)} over your Lot ${b.position} try-on</figcaption></figure>`;
     if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your Lot ${b.position} try-on · about a minute</p>`;
     if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
     return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position}</button>`;   // r21 (03-3): one line; the section names the piece underneath
@@ -715,7 +715,7 @@ function openCompare(lotId) {
   if (!lot) return;
   const m = lot.mine;
   const pv = m && m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI · look only${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI preview${m.demo ? " · demo" : ""}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>`;
   const hero = m && m.preview
@@ -773,7 +773,7 @@ function toTop(card, smooth) {
 }
 function callout(lot) {
   // r15 (03 r14 ADV-03-2): the moment lives in her card's own strip (coral "You're next"), not in a banner over the
-  // image, so the "AI · look only" label is never covered and nothing slides over the header
+  // image, so the "AI preview" label is never covered and nothing slides over the header
   const card = document.querySelector(`.pc[data-lot="${lot.id}"]`);
   if (card) {
     toTop(card);

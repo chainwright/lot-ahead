@@ -30,7 +30,7 @@ Python 3.9+, standard library only.
 
 What a viewer gets: her preview next to the seller's real photo at the same size, the tape measurements, and,
 if she measured a piece she owns that fits, the difference on every lot ("+0.5 in vs yours"; kept on her phone only).
-A saved or shared preview carries "AI · look only" in the pixels. She can delete her photo at any time.
+A saved or shared preview carries "AI preview" in the pixels. She can delete her photo at any time.
 
 What the seller gets: a line-up link to post before going live, a running order that shows who hearted what and who
 said "I'm in", and after "End show" a recap: share of previews ready before each lot went up, the strongest piece,
