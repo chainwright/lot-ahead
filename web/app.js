@@ -568,17 +568,19 @@ function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
   const late = m && !m.preview && (m.state === "queued" || m.state === "started") && lot.ready_eta_s != null && lot.eta_s != null && lot.ready_eta_s > lot.eta_s;
-  const canModel = !!(m && !m.preview && (m.state === "queued" || m.state === "started") && lot.model_ok && !s.ended);
-  const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? "Back to yours" : "See it on our model now"}</button>` : "";
+  // r31 list B7 (13-8): a failed try-on also offers the seller's checked render on our model, so the card is not a dead end
+  const failedMine = !!(m && !m.preview && ["failed", "rejected", "timed_out"].includes(m.state));
+  const canModel = !!(m && !m.preview && (m.state === "queued" || m.state === "started" || failedMine) && lot.model_ok && !s.ended);
+  const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? (failedMine ? "Back" : "Back to yours") : "See it on our model now"}</button>` : "";
   const ai = canModel && onModel.has(lot.id)
-    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">${lot.model_demo ? "Demo · not a try-on" : "AI preview · our model"}</span><p class="mcap">Yours: ${esc(st.text.replace(/^Making yours · /, ""))}</p>${modelBtn}</figure>`
+    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">${lot.model_demo ? "Demo · not a try-on" : "AI preview · our model"}</span><p class="mcap">${failedMine ? "Yours couldn't be made · no credit used" : `Yours: ${esc(st.text.replace(/^Making yours · /, ""))}`}</p>${modelBtn}</figure>`
     : m && m.preview
     ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · our model" : ""}`}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
-      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>The try-on couldn't place this piece on your photo.${m && ["failed", "rejected", "timed_out"].includes(m.state) ? " No credit used." : ""}</p>${canModel ? `<button class="pill acc onmodel" data-act="onmodel">See it on our model</button>` : ""}${m && !s.ended ? `<button class="${canModel ? "link" : "pill ghost"} free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
   const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">${BELL}</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");

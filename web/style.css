@@ -1055,3 +1055,6 @@ body.has-dock .pc.onstage .stagetag { aspect-ratio:auto; height:calc(100dvh - 15
 @media (min-height:481px) {
   body.dock-hero .dock .dock-strip .dock-pics, body.dock-hero .dock .dock-txt > b, body.dock-hero .dock .dock-vs { display:none; }
   body.dock-hero .dock .dock-strip { margin-bottom:4px; } }
+/* r31 list B7 (13-8): the failure text sat white on a busy dimmed denim photo; it gets a solid aubergine panel */
+figure.ai.trying.failed .tc { background:rgba(43,29,44,.94); border-radius:12px; margin:12px; }
+figure.ai.trying.failed .tc .link.free { align-self:flex-start; min-height:44px; color:var(--mut); text-decoration:underline; text-underline-offset:3px; background:none; border:0; padding:0; }
