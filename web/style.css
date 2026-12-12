@@ -948,3 +948,6 @@ body.has-mine .hero, body.has-mine .steps { display:none; }
 .lclock.nx { background:rgba(14,14,17,.86); color:#fff; }
 .lclock.nx svg { stroke:var(--acc); stroke-width:4; }
 .pc.cd-next .react .pill.acc { background:#F5F5F7; color:#16161A; }
+
+/* r29: the failed card's one action never breaks (live capture wrapped it while the web font loaded) */
+.tc .pill.free { white-space:nowrap; }
