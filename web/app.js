@@ -380,7 +380,7 @@ function tile(lot) {
   const cls = s.ended ? "" : lot.id === s.current ? "on" : lot.id === s.next ? "nx" : "";
   return `<article class="tile ${cls} ${lot.skipped || lot.opened && (s.ended || lot.id !== s.current) ? "past" : ""}" data-lot="${esc(lot.id)}">
     <figure class="real"><img src="${esc(small(lot.photo, 400))}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
-      ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Hearted" : "Heart"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
+      ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Trying on" : "Try on"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
     <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl">${measLine(lot.measurements)}</div>
       <div class="tp"><b>${esc(lot.price)}</b><small>${esc(eta(lot))}</small></div></div>
   </article>`;
@@ -416,7 +416,7 @@ function react(lot) {
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
   // r19 (02 ADV-02-3, 13 ADV-13-6, 03 §17; all three r18): ONE word for "I want this one", the same before and
-  // during the show: 🔔 Call me when it's up. Any number of pieces; Undo keeps the heart. The heart stays "try it on".
+  // during the show: 🔔 I want this · call me (r20, 02 ADV-02-2: the heart is "try it on", the bell says "want"). Any number of pieces; Undo keeps the heart. The heart stays "try it on".
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
     return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should she say?</span>
@@ -426,7 +426,7 @@ function react(lot) {
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `The seller calls ${esc(state.viewer.handle)}` : "The seller calls you"} one lot before it's up.</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
-    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} Call me when it's up</button></div>`;
+    : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} I want this · call me</button></div>`;
 }
 
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
