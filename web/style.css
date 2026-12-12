@@ -678,3 +678,7 @@ body.tele .stage .st-in .nm-more { display:inline; }
 figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90deg, transparent 0, var(--acc) 40%, transparent 80%); background-size:50% 100%; background-repeat:no-repeat; animation:sweep 1.4s linear infinite; transition:none; }
 @keyframes sweep { from { background-position:-50% 0; } to { background-position:150% 0; } }
 @media (prefers-reduced-motion: reduce) { figure.ai.wait .prog.slow { animation:none; background:var(--acc); opacity:.5; } }
+
+/* r19 (03 r19 ADV-03-2): one-row dock while someone else's lot is on */
+.dock-next.one { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dock-next.one .deck-jump { flex:none; min-height:44px; display:inline-flex; align-items:center; padding:0 14px; border-radius:22px; border:1px solid var(--line); color:var(--fg); text-decoration:none; font-weight:700; font-size:14px; }

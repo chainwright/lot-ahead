@@ -502,9 +502,9 @@ function render() {
   document.body.classList.toggle("is-live", !!cur && !s.ended);
   document.body.classList.toggle("is-ended", !!s.ended);
   const nx = cur && !s.ended ? nextMine(cur) : null;
-  const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx ? ` · your Lot ${nx.lot.position} is ${nx.away === 1 ? "next" : nx.away + " away"}` : ""}` : "";
+  const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx && nx.away > 1 ? ` · your Lot ${nx.lot.position} is ${nx.away} away` : ""}` : "";   // r19: "next" is said once, on her card
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : state.lots.some((l) => l.mine) || picked.size ? "" : "Then watch in Whatnot: the seller says your @name one lot before your piece.";
+    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "";   // r19 (02 r19 ADV-02-4): the third step says it now
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -638,8 +638,10 @@ function renderDock(cur) {
   if (!m) {
     const nx = nextMine(cur);
     if (!nx) { dock.hidden = true; document.body.classList.remove("has-dock"); return; }
-    const nl = nx.lot, th = nl.mine && nl.mine.preview && pv_url(nl) ? small(pv_url(nl), 120) : small(nl.photo, 120);
-    dock.innerHTML = `<div class="dock-next"><span>Lot ${cur.position} is on · not one of yours</span><a class="deck-mini" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}"><img src="${esc(th)}" alt=""><span><b>Lot ${nl.position} · ${esc(nl.title)}</b><small>${nx.away === 1 ? "Yours is next" : `Yours in ${nx.away} lots`}</small></span></a></div>`;
+    const nl = nx.lot;
+    // r19 (03 r19 ADV-03-2): her card's coral strip already says "You're next"; the dock no longer repeats it with a
+    // second card. One row: what's on, and a small jump back to her card if she scrolled away.
+    dock.innerHTML = `<div class="dock-next one"><span>Lot ${cur.position} is on · not one of yours</span><a class="deck-jump" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}" aria-label="Back to your Lot ${nl.position}">Lot ${nl.position} ↑</a></div>`;
     dock.hidden = false; document.body.classList.add("has-dock");
     requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
     return;
