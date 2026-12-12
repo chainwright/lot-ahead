@@ -832,3 +832,9 @@ figure.ai.model .onmodel { position:absolute; left:10px; bottom:10px; }
 /* r25: Start is pinned before the show; anything scrolled or focused into view stops above it, not under it
    (the add-piece shot had "Add and try it on the model" under Start) */
 body.seller.pre-show:not(.tele) main.wrap * { scroll-margin-bottom:120px; }
+/* r26 (02 r24 P0): adding a piece mid-show, under the running order */
+.late-add { margin:14px 0 0; display:grid; gap:10px; }
+.late-add #add { margin:0; }
+.late-add #late-check:empty { display:none; }
+body.tele #late-add { display:none; }
+.late-add #late-msg:empty { display:none; } .late-add #late-msg { margin:0; color:var(--ok); }

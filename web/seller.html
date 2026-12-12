@@ -51,6 +51,12 @@
     <thead><tr><th>#</th><th></th><th>Lot</th><th title="Hearted">♥</th><th title="Previews ready on viewers' own photos (model hearts are in ♥)">Ready · own photo</th><th>In</th><th></th></tr></thead>
     <tbody id="rows"><tr><td colspan="7" class="loading">Loading tonight's line-up…</td></tr></tbody>
   </table>
+  <!-- r26 (02 r24 P0): a piece found mid-show goes to the end of the line-up; the add form moves here once live -->
+  <section id="late-add" class="late-add" hidden>
+    <button id="add-late" class="btn small" type="button">+ Add a piece to the end of tonight's line-up</button>
+    <p id="late-msg" class="add-msg" role="status"></p>
+    <div id="late-check" class="check-row"></div>
+  </section>
   <p id="undo" class="notice" hidden></p>
   <div class="end-zone"><button id="end" class="btn hold"><span class="fill"></span><span class="lbl">Hold to end show · deletes viewer photos</span></button></div>
   <p id="login" class="notice" hidden>Open this page with the link you got when the show was set up.</p>

@@ -174,8 +174,10 @@ class Show:
                     return 400, {"message": f"{label.capitalize()} looks wrong: {v} in."}
                 meas[label] = f"{x:g} in"
         with self.lock:
-            if self.ended or self.sched.current_idx >= 0:
-                return 409, {"message": "Add pieces before you start the show."}
+            # r26 (02 r24 P0): a piece found mid-show joins the end of the line-up; viewers can heart it at once
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            live = self.sched.current_idx >= 0
             if len(self.lots) >= 40:
                 return 409, {"message": "40 pieces a show at most."}
             # bench_r15: a removed piece's id came back for the next one, and its old render key blocked the new
@@ -196,7 +198,8 @@ class Show:
             price = "$" + price
         size = str(fields.get("size", "")).strip()[:16]
         lot = {"id": lid, "title": title, "price": price, "size": f"fits like {size}" if size and not size.startswith("fits") else size,
-               "measurements": meas, "photo": f"shows/added/{self.id}_{lid}.{ext}", "added": True}
+               "measurements": meas, "photo": f"shows/added/{self.id}_{lid}.{ext}", "added": True,
+               **({"added_live": True} if live else {})}
         with self.lock:
             self.lots[lid] = lot
             self.sched.order.append(lid)
@@ -207,6 +210,9 @@ class Show:
                     self.sched.heart(lid, SAMPLE_VIEWER, self.sample_id, r.body["id"], max_hearts=len(self.lots))
                 except ValueError:
                     note = "Added. Its test try-on couldn't start tonight; viewers who heart it still get their own."
+            pos = len(self.sched.order)
+        if live and not note:
+            note = f"Added as lot {pos}, last in tonight's line-up. Its test try-on is on its way below."
         return 200, {"ok": True, "lot": lid, **({"message": note} if note else {})}
 
     def remove_lot(self, lid):
@@ -214,10 +220,15 @@ class Show:
             lot = self.lots.get(lid)
             if not lot or not lot.get("added"):
                 return 400, {"message": "Only pieces added here can be removed here."}
-            if self.ended or self.sched.current_idx >= 0:
-                return 409, {"message": "The show has started."}
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            if lid in self.sched.lot_opened or lid == self.sched.current_lot:
+                return 409, {"message": "It has already been on stage."}
             del self.lots[lid]
+            cur = self.sched.current_lot
             self.sched.order.remove(lid)
+            if cur:                                   # a skipped piece before the one on stage shifts the index
+                self.sched.current_idx = self.sched.order.index(cur)
             try:
                 (ROOT / lot["photo"]).unlink()           # her photo of a piece she took back: not kept
             except OSError:
@@ -366,7 +377,8 @@ class Show:
     def _row(self, lot):
         s = self.sched
         r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped,
-                 photo="/" + self.lots[lot]["photo"], added=bool(self.lots[lot].get("added")))
+                 photo="/" + self.lots[lot]["photo"], added=bool(self.lots[lot].get("added")),
+                 added_live=bool(self.lots[lot].get("added_live")), opened=lot in s.lot_opened)
         n_sample = (self.sample_hearted_at_end.get(lot, 0) if self.sample_hearted_at_end is not None else
                     sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON))
         r["sample_hearted"] = n_sample

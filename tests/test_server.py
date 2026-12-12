@@ -744,11 +744,44 @@ class TestR15AddLot(unittest.TestCase):
         self.assertIn(f"{self.s.id}-{body['lot']}-{SAMPLE_VIEWER}", self.s.sched.jobs)   # model check started
         self.assertIn(body["lot"], [l["id"] for l in self.s.view(None)["lots"]])
 
-    def test_rejects_bad_input_and_after_start(self):
+    def test_rejects_bad_input(self):
         self.assertEqual(self.add(title="")[0], 400)
         self.assertEqual(self.add(pit="twenty")[0], 400)
         self.assertEqual(self.s.add_lot({"title": "x"}, b"not an image")[0], 400)
+
+    def test_added_mid_show_goes_last_and_can_be_hearted(self):
+        # r26 (02 r24 P0): a piece found mid-show joins the end of the line-up
         self.s.next_lot()
+        cur = self.s.sched.current_lot
+        code, body = self.add()
+        self.assertEqual(code, 200)
+        self.assertEqual(self.s.sched.order[-1], body["lot"])
+        self.assertEqual(self.s.sched.current_lot, cur)
+        self.assertIn(f"lot {len(self.s.sched.order)}, last", body["message"])
+        row = [r for r in self.s.console()["rows"] if r["lot"] == body["lot"]][0]
+        self.assertTrue(row["added_live"])
+        self.assertEqual(self.s.set_photo("v1", JPEG)[0], 200)
+        self.assertEqual(self.s.heart("v1", body["lot"])[0], 200)
+
+    def test_remove_mid_show_only_before_it_was_on_stage(self):
+        self.s.next_lot()
+        _, a = self.add(); _, b = self.add(title="Second coat")
+        self.assertEqual(self.s.remove_lot(a["lot"])[0], 200)             # not on stage yet
+        while self.s.sched.current_lot != b["lot"]:
+            self.s.next_lot()
+        self.assertEqual(self.s.remove_lot(b["lot"])[0], 409)             # on stage now
+
+    def test_removing_a_skipped_piece_keeps_the_one_on_stage(self):
+        _, a = self.add()
+        self.s.sched.order.remove(a["lot"]); self.s.sched.order.insert(0, a["lot"])   # added piece first
+        self.s.sched.skip_lot(a["lot"])
+        self.s.next_lot()
+        cur = self.s.sched.current_lot
+        self.assertEqual(self.s.remove_lot(a["lot"])[0], 200)
+        self.assertEqual(self.s.sched.current_lot, cur)
+
+    def test_no_adding_after_the_end(self):
+        self.s.next_lot(); self.s.end()
         self.assertEqual(self.add()[0], 409)
 
     def test_remove_only_added_and_before_start(self):

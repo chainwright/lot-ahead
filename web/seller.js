@@ -19,6 +19,7 @@ async function api(path, body) {
   try { j = await r.json(); } catch (_) {}
   return { ok: r.ok, status: r.status, body: j };
 }
+let addOpen = false;   // r26: the live add form is open under the running order
 const BELL = '<svg class="ic-bell" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -293,10 +294,24 @@ async function renderCheck(rows, s) {
   const waiting = rows.filter((r) => r.model_state === "queued" || r.model_state === "started").length;
   // r15 (02/03/13): 30 words of process cut to one line
   $("#check-sub").textContent = waiting ? `Trying ${waiting === rows.length ? `all ${waiting}` : `${waiting} of ${rows.length}`} on a test model · about a minute. Hide any that look wrong.` : "Each piece on a test model. Hide any that look wrong; viewers then see the real photo only.";
-  $("#add").hidden = !!(s.current || s.ended);
+  // r26 (02 r24 P0): once live, adding is one button under the running order; the form opens there, and a piece
+  // added mid-show gets its own check tile there (hide it if the test try-on looks wrong) until it goes on stage
+  const live = !!(s.current && !s.ended);
+  if (live && $("#add").parentElement !== $("#late-add")) $("#add-late").after($("#add"));
+  if (!live && !s.ended && $("#add").parentElement === $("#late-add")) $("#check").after($("#add"));
+  $("#late-add").hidden = !live;
+  $("#add-late").hidden = live && addOpen;
+  $("#add").hidden = s.ended || (live && !addOpen);
+  const lateRows = live ? rows.filter((r) => r.added_live && !r.opened && r.lot !== s.current) : [];
+  $("#late-check").innerHTML = lateRows.length ? (await Promise.all(lateRows.map(ckCell))).join("") : "";
   box.hidden = !show;
   if (!show) return;
-  const cells = await Promise.all(rows.map(async (r) => {
+  const cells = await Promise.all(rows.map(ckCell));
+  $("#check-row").innerHTML = cells.join("");
+}
+$("#add-late").addEventListener("click", () => { addOpen = true; $("#add-late").hidden = true; $("#add").hidden = false; $("#add-title").focus(); });
+async function ckCell(r) {
+  {
     const u = r.model_preview ? await modelUrl(r.lot) : null;
     const busy = r.model_state === "queued" || r.model_state === "started";
     const pic = u ? `<img src="${u}" alt="${esc(r.title)} on the sample model">`
@@ -304,8 +319,7 @@ async function renderCheck(rows, s) {
     return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI preview</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
       ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
-  }));
-  $("#check-row").innerHTML = cells.join("");
+  }
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-hold]");
@@ -343,10 +357,12 @@ $("#add").addEventListener("submit", async (e) => {
   catch (_) { r = null; }
   const body = r ? await r.json().catch(() => ({})) : {};
   btn.disabled = false; btn.textContent = "Add and try it on the model";
-  $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : (body.message || "✓ Added. Its try-on on the test model is on its way above.");
+  $("#add-msg").textContent = !r || !r.ok ? (body.message || "Couldn't add it. Try again.") : (body.message ? "✓ " + body.message : "✓ Added. Its try-on on the test model is on its way above.");
   $("#add-msg").classList.toggle("bad", !r || !r.ok);
   if (!r || !r.ok) return;
-  $("#add").reset(); $("#add-photo-t").textContent = ADD_T;
+  // r26: mid-show the form closes after adding, so its message moves next to the button
+  if ($("#add").parentElement === $("#late-add")) $("#late-msg").textContent = $("#add-msg").textContent;
+  $("#add").reset(); $("#add-photo-t").textContent = ADD_T; addOpen = false;
   load();
 });
 document.addEventListener("click", async (e) => {
