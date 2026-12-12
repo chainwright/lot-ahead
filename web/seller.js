@@ -51,7 +51,8 @@ async function load() {
   const byHearts = [...c.rows].sort((a, b) => (b.want || 0) - (a.want || 0) || hearts(b) - hearts(a));
   const top = byHearts[0];
   const wants = (n) => `${n} asked to be called`;   // r19: the same word viewers tap
-  $("#byhearts").textContent = top && hearts(top) ? `Open with the ${top.title.toLowerCase()} · ${top.want ? wants(top.want) : `${hearts(top)} hearted`}` : "Open with the most-wanted";
+  // r21 (02 ADV-02-8, 03 ADV-03-3): two lines by design, never a pill that breaks after "· 1"
+  $("#byhearts").innerHTML = top && hearts(top) ? `<b>Open with the ${esc(top.title.toLowerCase())}</b><small>${esc(top.want ? wants(top.want) : `${hearts(top)} hearted`)}</small>` : "Open with the most-wanted";
   $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot);
   $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
@@ -84,7 +85,7 @@ async function load() {
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
   if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top">${mu ? `<div class="thumb ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI</span></div>` : ""}<div class="thumb">${cur.photo ? `<img src="${esc(small(cur.photo, 200))}" alt="">` : ""}${mu ? `<span class="tag real">Real</span>` : ""}</div>
-    <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2>${who}</div></div>
+    <div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
     ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
@@ -371,8 +372,8 @@ async function showBody(row, ms, say) {
   const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
   o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
     <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
-    ${ms ? `<p class="bv-t">${esc(row.title)}<small>Closes by itself · tap to close now</small></p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`
-         : `<div class="bv-nav"><button class="btn bv-off" type="button">Mirror off</button><button class="next bv-next" type="button">Next lot →</button></div>`}`;
+    ${ms ? `<p class="bv-t">${esc(row.title)}</p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`
+         : `<p class="bv-cta">See it on YOU · link in the show title</p><div class="bv-nav"><button class="btn bv-off" type="button">Back to 4 seconds</button><button class="next bv-next" type="button">Next lot →</button></div>`}`;
   if (!ms) o.classList.add("bv-mirror");
   if (say) {
     o.classList.add("with-say"); const p = document.createElement("p"); p.className = "bv-say"; o.prepend(p);

@@ -574,7 +574,7 @@ function render() {
     return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over the ${esc(b.title)}</small></div></header>
       <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span></figure>
       <div class="insets2"><figure><img src="${esc(small(t.photo, 240))}" alt="${esc(t.title)}, seller's photo"><span class="tag real">Real</span></figure><figure><img src="${esc(small(b.photo, 240))}" alt="${esc(b.title)}, seller's photo"><span class="tag real">Real</span></figure></div></div>
-      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p></div></article>`;
+      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p>${react(t)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
   }).filter(Boolean) : [];
   cards.unshift(...lookCards);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
@@ -701,7 +701,7 @@ function lookBlock(top) {
     if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI · look only · 2 pieces</span><figcaption>${esc(top.title)} over your Lot ${b.position} try-on</figcaption></figure>`;
     if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your Lot ${b.position} try-on · about a minute</p>`;
     if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
-    return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position} · ${esc(b.title)}</button>`;
+    return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position}</button>`;   // r21 (03-3): one line; the section names the piece underneath
   };
   return `<section class="look-box"><h3>Wear it with</h3><p class="mut">On over another of your try-ons. The piece underneath may change · 2 per show.</p>${bases.map(row).join("")}</section>`;
 }

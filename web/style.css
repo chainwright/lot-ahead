@@ -674,7 +674,7 @@ body.tele .stage .st-in .nm-more { flex:none; }
 body.tele .stage .st-in .nm-rest { display:none; }
 body.tele .stage .st-in .nm-more { display:inline; }
 /* r20 (13 ADV-13-6): with one name it is the only word she has to say: never cut it ("1 in: @maya.t…"); it wraps, fitStage shrinks */
-body.tele .stage .st-in.one { white-space:normal; flex-wrap:wrap; }
+body.tele .stage .st-in.one { display:block; white-space:normal; }   /* r21 (03 ADV-03-4): one run of text, "1 in: @name", wraps as text */
 body.tele .stage .st-in.one .nm { overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 
 /* r19 (13 r18 ADV-13-9): a render past its estimate sweeps instead of sitting at "0 s left" */
@@ -725,3 +725,12 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .look-card .insets2 img { width:100%; height:100%; object-fit:cover; }
 .look-card .insets2 .tag { top:auto; bottom:3px; left:3px; font-size:10px; padding:1px 5px; }
 .look-card .look-note { margin:8px 0 0; font-size:13px; }
+/* r21 seams (02 r21, 03 r21) */
+.inrate li { display:grid; grid-template-columns:4.2em 1fr; gap:8px; align-items:baseline; text-align:left; }
+#byhearts { display:flex; flex-direction:column; align-items:flex-start; gap:2px; border-radius:12px; text-align:left; padding:10px 14px; }
+#byhearts small { font-weight:500; color:var(--mut); font-size:13px; }
+.pc.failed-card .free, .tc .free { border-radius:12px; }
+.look-card .pb { padding-bottom:12px; } .look-card .look-note { padding:10px 12px 0; margin:0; }
+/* r21 (02 ADV-02-1): the stand phone faces the camera, so the stream sees the invite under the piece */
+#bodyview .bv-cta { position:absolute; left:50%; transform:translateX(-50%); bottom:108px; margin:0; padding:6px 14px; border-radius:10px; background:var(--acc); color:var(--acc-ink, #140A06); font-weight:800; font-size:16px; white-space:nowrap; z-index:3; }
+.stage > .st-in { margin-top:8px; }   /* r21 (02-5, 03-4, 13): full width under the piece, so "1 in: @name" stays one row */

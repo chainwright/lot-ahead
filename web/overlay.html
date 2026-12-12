@@ -9,16 +9,17 @@
 /* r14 (13 ADV-13-3): add this page as a browser source in OBS / Streamlabs (1920x1080, transparent).
    Each time the seller taps Next, the new lot shows on a body for 6 s, then the overlay clears. No hands. */
 html, body { margin:0; background:transparent; font-family:Archivo, system-ui, sans-serif; overflow:hidden; }
-.card { position:fixed; right:3vw; bottom:5vh; width:min(36vw, 520px); display:grid; grid-template-columns:3fr 2fr; gap:6px; background:#0E0E11; border-radius:18px; padding:10px; box-shadow:0 10px 40px rgba(0,0,0,.5); opacity:0; transform:translateY(20px); transition:opacity .35s, transform .35s; }
+.card { position:fixed; right:3vw; bottom:5vh; width:min(36vw, 690px);   /* r21 (03-2): ~36% of a 1080p frame so face and fabric read on a phone-watched stream */ display:grid; grid-template-columns:3fr 2fr; gap:6px; background:#0E0E11; border-radius:18px; padding:10px; box-shadow:0 10px 40px rgba(0,0,0,.5); opacity:0; transform:translateY(20px); transition:opacity .35s, transform .35s; }
 .card.show { opacity:1; transform:none; }
 .card figure { margin:0; position:relative; border-radius:12px; overflow:hidden; aspect-ratio:3/4; background:#26262E; }
 .card img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
 /* r19 (13 r18 ADV-13-11): Real is as tall as AI (no empty block under it); cropped to the same height */
-.card figure.real { background:#fff; aspect-ratio:auto; align-self:stretch; } .card figure.real img { object-fit:contain; object-position:50% 50%; }   /* r20 (02-8, 03-5, 13-9): Real shows the whole piece, never a cut sleeve */
+.card figure.real { background:#0E0E11; aspect-ratio:auto; align-self:stretch; position:relative; overflow:hidden; } .card figure.real img { object-fit:contain; object-position:50% 50%; position:relative; } .card figure.real img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(18px) brightness(.8); transform:scale(1.15); }   /* r21 (02-3, 03-2): no white bands: the photo's own blur fills the box */   /* r20 (02-8, 03-5, 13-9): Real shows the whole piece, never a cut sleeve */
 .tag { position:absolute; left:8px; bottom:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
 .tag.ai { color:#FF7A59; background:rgba(0,0,0,.8); border:2px solid #FF7A59; } .tag.real { color:#111; background:#fff; border:1px solid #111; }
 .t { grid-column:1 / -1; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.6vw, 26px); padding:4px 4px 0; }
 .t small { display:block; color:#A3A3AE; font-weight:600; font-size:.65em; }
+.t .cta { display:block; margin-top:6px; font-style:normal; color:#140A06; background:#FF7A59; border-radius:8px; padding:4px 10px; font-size:.75em; width:max-content; max-width:100%; }
 .bar { grid-column:1 / -1; height:4px; background:#FF7A59; transform-origin:left; }
 .card.show .bar { animation:drain 6s linear forwards; }
 @keyframes drain { from { transform:scaleX(1); } to { transform:scaleX(0); } }
@@ -26,7 +27,7 @@ html, body { margin:0; background:transparent; font-family:Archivo, system-ui, s
 </style>
 </head>
 <body>
-<div id="card" class="card" aria-live="polite"><figure class="ai"><img id="ai" alt=""><span class="tag ai">AI · look only</span></figure><figure class="real"><img id="real" alt=""><span class="tag real">Real</span></figure><div id="t" class="t"></div><i class="bar"></i></div>
+<div id="card" class="card" aria-live="polite"><figure class="ai"><img id="ai" alt=""><span class="tag ai">AI · look only</span></figure><figure class="real"><img id="realbg" class="bg" alt="" aria-hidden="true"><img id="real" alt=""><span class="tag real">Real</span></figure><div id="t" class="t"></div><i class="bar"></i></div>
 <script src="/small.js"></script>
 <script>
 let last = null, t = null;
@@ -38,12 +39,14 @@ async function tick() {
       const ai = document.getElementById("ai");
       ai.src = "/api/stage_image?lot=" + encodeURIComponent(s.lot);
       // r19: the browser's own one-step shrink turned the herringbone into moiré on stream; use the high-quality copy
-      document.getElementById("real").src = await smallReady(s.photo, 480);
+      const rs = await smallReady(s.photo, 480); document.getElementById("real").src = rs; document.getElementById("realbg").src = rs;
       const m = Object.entries(s.measurements || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
       document.getElementById("t").innerHTML = "";
       const b = document.createElement("span"); b.textContent = s.title || "";
       const sm = document.createElement("small"); sm.textContent = [m, s.size].filter(Boolean).join(" · ");
-      document.getElementById("t").append(b, sm);
+      // r21 (02 r21 ADV-02-1 P0): the stream frame is where every viewer is; it invites them to their own preview
+      const cta = document.createElement("em"); cta.className = "cta"; cta.textContent = "See it on YOU · link in the show title";
+      document.getElementById("t").append(b, sm, cta);
       await ai.decode().catch(() => {});
       card.classList.remove("show"); void card.offsetWidth; card.classList.add("show");
       clearTimeout(t); t = setTimeout(() => card.classList.remove("show"), 6000);
