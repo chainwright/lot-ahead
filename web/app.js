@@ -574,7 +574,7 @@ function render() {
     $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview";   // r25 (03 r24 ADV-03-3): a fake image says so
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
-    $("#sc-cap").innerHTML = `<b>AI shows the look · the inches show the fit · Real is the piece</b><span>Lot ${sc.position} on the shop's sample model · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
+    $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} on the shop's sample model · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card

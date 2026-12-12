@@ -829,3 +829,6 @@ figure.ai.model .onmodel { position:absolute; left:10px; bottom:10px; }
   body.seller:not(.tele) .side-order li svg { width:12px; height:12px; vertical-align:-1px; }
 }
 @media (min-width:1024px) { body.seller:not(.tele) .side-order .thumb { width:44px; height:55px; border-radius:6px; overflow:hidden; background:var(--s2); } body.seller:not(.tele) .side-order .thumb img { width:100%; height:100%; object-fit:cover; display:block; } }
+/* r25: Start is pinned before the show; anything scrolled or focused into view stops above it, not under it
+   (the add-piece shot had "Add and try it on the model" under Start) */
+body.seller.pre-show:not(.tele) main.wrap * { scroll-margin-bottom:120px; }
