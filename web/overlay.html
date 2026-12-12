@@ -13,7 +13,8 @@ html, body { margin:0; background:transparent; font-family:Archivo, system-ui, s
 .card.show { opacity:1; transform:none; }
 .card figure { margin:0; position:relative; border-radius:12px; overflow:hidden; aspect-ratio:3/4; background:#26262E; }
 .card img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
-.card figure.real { background:#fff; } .card figure.real img { object-position:50% 30%; }
+/* r19 (13 r18 ADV-13-11): Real is as tall as AI (no empty block under it); cropped to the same height */
+.card figure.real { background:#fff; aspect-ratio:auto; align-self:stretch; } .card figure.real img { object-fit:cover; object-position:50% 30%; }
 .tag { position:absolute; left:8px; bottom:8px; font-weight:800; font-size:clamp(12px, 1.3vw, 20px); padding:4px 10px; border-radius:8px; }
 .tag.ai { color:#FF7A59; background:rgba(0,0,0,.8); border:2px solid #FF7A59; } .tag.real { color:#111; background:#fff; border:1px solid #111; }
 .t { grid-column:1 / -1; color:#F5F5F7; font-weight:800; font-size:clamp(14px, 1.6vw, 26px); padding:4px 4px 0; }
@@ -26,6 +27,7 @@ html, body { margin:0; background:transparent; font-family:Archivo, system-ui, s
 </head>
 <body>
 <div id="card" class="card" aria-live="polite"><figure class="ai"><img id="ai" alt=""><span class="tag ai">AI · look only</span></figure><figure class="real"><img id="real" alt=""><span class="tag real">Real</span></figure><div id="t" class="t"></div><i class="bar"></i></div>
+<script src="/small.js"></script>
 <script>
 let last = null, t = null;
 const card = document.getElementById("card");
@@ -35,7 +37,8 @@ async function tick() {
     if (s.lot && s.lot !== last) {
       const ai = document.getElementById("ai");
       ai.src = "/api/stage_image?lot=" + encodeURIComponent(s.lot);
-      document.getElementById("real").src = s.photo;
+      // r19: the browser's own one-step shrink turned the herringbone into moiré on stream; use the high-quality copy
+      document.getElementById("real").src = await smallReady(s.photo, 480);
       const m = Object.entries(s.measurements || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
       document.getElementById("t").innerHTML = "";
       const b = document.createElement("span"); b.textContent = s.title || "";
