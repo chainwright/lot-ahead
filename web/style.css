@@ -643,3 +643,4 @@ body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next ope
 #bodyview.with-say .bv-real { top:calc(30% + 12px); width:22%; }   /* smaller: it covered the face under the SAY band */
 /* r18 (13 r17 ADV-13-5): "In line" looks different from "making": a hollow dashed line, no fill yet */
 figure.ai.wait.inline .prog { width:100% !important; height:0; background:transparent; border-top:3px dashed var(--acc); opacity:.7; }
+.ask-back { margin:4px 0 8px; font-size:14px; color:var(--acc); text-decoration:underline; text-underline-offset:3px; background:none; border:0; padding:0; cursor:pointer; text-align:left; }

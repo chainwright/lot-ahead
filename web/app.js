@@ -680,6 +680,7 @@ function openCompare(lotId) {
   $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
+    ${state.show.ended ? "" : `<button class="link ask-back" data-act="askback" data-lot="${esc(lot.id)}">Only the front here? Ask for the back in Whatnot chat</button>`}
     <div id="cmp-look">${lookBlock(lot)}</div>
     ${mineForm(lot)}
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
@@ -764,6 +765,11 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "out") imOut(lot);
   if (b.dataset.act === "fit") { openCompare(lot); const d = document.querySelector("#compare details.mine"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }
   if (b.dataset.act === "save") saveWithLabel(state.lots.find((l) => l.id === lot));
+  // r18 (13 r17 ADV-13-8): the photos show the front only; the chat question viewers already type, ready to paste
+  if (b.dataset.act === "askback") {
+    const l = state.lots.find((x) => x.id === lot), q = `Can you show the back of lot ${l.position}, the ${l.title.toLowerCase()}?`;
+    (navigator.clipboard ? navigator.clipboard.writeText(q) : Promise.reject()).then(() => say(`Copied: "${q}" Paste it in Whatnot chat.`, "ok"), () => say(`Ask in Whatnot chat: "${q}"`, "info"));
+  }
 });
 document.addEventListener("input", (e) => {
   const f = e.target.closest("[data-mine]");
