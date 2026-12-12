@@ -261,6 +261,10 @@ class Show:
 
     # ---- viewer -------------------------------------------------------------------------
     def set_photo(self, viewer: str, blob: bytes):
+        # r29 bench (class F): after End a photo was still uploaded to the try-on service and kept here, against
+        # "deleted when the show ends". Nothing is sent or kept once the show has ended.
+        if self.ended:
+            return 409, {"message": "This show has ended."}
         if len(blob) > MAX_PHOTO:
             return 413, {"code": "IMAGE_TOO_LARGE", "message": ERROR_TEXT["IMAGE_TOO_LARGE"]}
         ctype = sniff(blob)
@@ -271,6 +275,8 @@ class Show:
             code = r.code or "IMAGE_REJECTED"
             return 422, {"code": code, "message": ERROR_TEXT.get(code, ERROR_TEXT["IMAGE_REJECTED"])}
         with self.lock:
+            if self.ended:                     # ended while the upload ran
+                return 409, {"message": "This show has ended."}
             self.person_ids[viewer] = r.body["id"]
         return 200, {"ok": True}
 
@@ -278,6 +284,8 @@ class Show:
         if not self.sample_id:
             return 503, {"message": "The sample model isn't set up for this show."}
         with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
             self.person_ids[viewer] = SAMPLE_PERSON
         return 200, {"ok": True}
 

@@ -964,3 +964,15 @@ class TestConsolePlatform(unittest.TestCase):
     def test_console_carries_platform(self):
         c, f, s = make_show(dict(SPEC, platform="the show app"))
         self.assertEqual(s.console()["show"]["platform"], "the show app")
+
+
+class TestNothingKeptAfterEnd(unittest.TestCase):
+    """r29 bench F: after End no photo is uploaded or kept (the sheet promises 'Deleted here when the show ends')."""
+    def test_photo_and_sample_refused_after_end(self):
+        c, f, s = make_show()
+        s.end()
+        n = len(getattr(f, "_images", {}) or {})
+        self.assertEqual(s.set_photo("v9", JPEG)[0], 409)
+        self.assertEqual(s.use_sample("v9")[0], 409)
+        self.assertNotIn("v9", s.person_ids)
+        self.assertEqual(len(getattr(f, "_images", {}) or {}), n)
