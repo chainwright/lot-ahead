@@ -79,6 +79,7 @@ class Show:
         self.title = spec.get("title", "Tonight's show")
         self.seller = spec.get("seller", "")
         self.platform = str(spec.get("platform") or "Whatnot")[:24]   # r28: the stream app's name on viewer copy (rules: no trademark in the video)
+        self.stream_reports: dict[str, tuple] = {}   # r29: viewer -> (lot she says Whatnot is on, when)
         self.where = spec.get("where")          # e.g. "on Whatnot · 8:00 PM": where and when the stream is
         su = str(spec.get("stream_url") or "")
         self.stream_url = su if su.startswith("https://") else None   # r13 (13 ADV-13-5): a way back to the show
@@ -392,7 +393,8 @@ class Show:
                              "ready_in_time": rep["ready_before_open_share"],
                              "ready_in_time_n": [rep["ready_before_open_n"], rep["hearted_opened_n"]],
                              # r15 (13 r15 ADV-13-2): she presses Next here and in Whatnot; how long this lot has been up
-                             "up_for_s": round(self.clock() - s.lot_opened[s.current_lot]) if s.current_lot in s.lot_opened else None},
+                             "up_for_s": round(self.clock() - s.lot_opened[s.current_lot]) if s.current_lot in s.lot_opened else None,
+                             "stream_ahead": self._stream_ahead(), "platform": self.platform},
                     "rows": [self._row(l) for l in s.order]}
 
     def _row(self, lot):
@@ -761,6 +763,7 @@ class Show:
         with self.lock:
             self.person_ids.pop(viewer, None)
             self.handles.pop(viewer, None)
+            self.stream_reports.pop(viewer, None)
             for k in [k for k in self.preview_cache if k.endswith("-" + viewer)]:
                 del self.preview_cache[k]
             self.sample_hearts.pop(viewer, None)
@@ -800,9 +803,38 @@ class Show:
             rep["starts"] += rep["look_starts"]          # each look is one more credit
             return rep
 
+    STREAM_REPORT_S = 20
+
+    def report_stream_lot(self, viewer, lot):
+        """r29 (02 ADV-02-1 + 13 ADV-13-2 r28, P0): she presses Next here and in Whatnot, so the two drift. A viewer who
+        sees Whatnot already on a later lot says so in one tap; two such viewers within 20 s alert the seller at once,
+        instead of the 90 s guess."""
+        with self.lock:
+            s = self.sched
+            if self.ended or not s.current_lot:
+                return 409, {"message": "The show isn't live."}
+            if lot not in s.order or lot in s.skipped or s.order.index(lot) <= s.current_idx:
+                return 400, {"message": "That lot isn't later in tonight's line-up."}
+            self.stream_reports[viewer] = (lot, self.clock())
+        return 200, {"ok": True}
+
+    def _stream_ahead(self):
+        """Under the lock: the later lot that 2+ viewers said Whatnot is on in the last 20 s, or None."""
+        s, now, n = self.sched, self.clock(), {}
+        for lot, t in self.stream_reports.values():
+            if now - t <= self.STREAM_REPORT_S and lot in s.order and s.order.index(lot) > s.current_idx:
+                n[lot] = n.get(lot, 0) + 1
+        if not n:
+            return None
+        lot, k = max(n.items(), key=lambda x: x[1])
+        if k < 2:
+            return None
+        return {"lot": lot, "n": k, "position": s.order.index(lot) + 1, "title": (self.lots.get(lot) or {}).get("title", "")}
+
     def next_lot(self):
         with self.lock:
             s = self.sched
+            self.stream_reports.clear()
             i = s.current_idx + 1
             while i < len(s.order) and s.order[i] in s.skipped:
                 i += 1
@@ -881,6 +913,7 @@ class Show:
             self.looks.clear()
             self.sample_hearts.clear()
             self.push_subs.clear()
+            self.stream_reports.clear()
             # nicknames stay: they are what the seller already sees in the stream chat, and the recap needs them
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
@@ -1080,6 +1113,12 @@ def make_handler(show: Show, seller_token: str):
                 if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("base", ""))) or not ID_RE.match(str(d.get("top", ""))):
                     return self._send(400, {"message": "Bad request."})
                 return self._send(*show.combine(v, d["base"], d["top"]))
+            if path == "/api/stream_lot":
+                v, _ = self._viewer()
+                d = self._json()
+                if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.report_stream_lot(v, d["lot"]))
             if path == "/api/callme":
                 v, _ = self._viewer()
                 d = self._json()

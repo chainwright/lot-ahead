@@ -452,7 +452,7 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
     return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should the seller say?</span>
       <label class="ask-l" for="h-${id}">Your ${PF()} username</label>
       <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.username" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
-      <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here. It doesn’t hold the piece: you still bid in ${PF()}.</small>
+      <small class="ask-echo" id="hs-${id}">Read out as you type it. It doesn’t hold the piece: you still bid in ${PF()}.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${named ? "" : pingRow(lot)}`
@@ -470,7 +470,7 @@ function pingRow(lot) {
   if (state.viewer.push) return `<div class="ping on"><span>Ping on · your phone buzzes one lot before Lot ${lot.position}</span><button class="link" data-act="ping" data-on="0">Turn off</button></div>`;
   if (isIOS() && !standalone()) return `<div class="ping ios"><b>Stay in ${PF()}, get a ping one lot before</b><span>On iPhone: tap Share <svg class="ic-share" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → Add to Home Screen, open Lot Ahead from there, then tap the ping here.</span></div>`;
   if (!pushOk() || Notification.permission === "denied") return "";
-  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping me one lot ahead</button><small>So you can stay in ${PF()} until then.</small></div>`;
+  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping me one lot ahead</button></div>`;
 }
 const b64uBytes = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 async function setPing(on) {
@@ -495,6 +495,13 @@ async function pickOne(lot, undo) {
 // r28 (13 ADV-13-8 r27): a bell rung while her piece is already next came after the console's call-out moment, so
 // the page can't promise she'll hear her name; it says what it knows: the seller sees it now
 const lateBell = new Set();
+const streamTold = new Set();   // r29: lots during which she already said the stream moved on
+async function streamAhead(lot) {
+  const cur = state.show.current;
+  const r = await api("/api/stream_lot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot }) });
+  if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
+  streamTold.add(cur); load();
+}
 async function callMe(lot, on) {
   const dk = deck();
   if (on && dk && dk.lot.id === lot && dk.away === 1) lateBell.add(lot); else if (!on) lateBell.delete(lot);
@@ -524,9 +531,9 @@ function piece(lot) {
   const canModel = !!(m && !m.preview && (m.state === "queued" || m.state === "started") && lot.model_ok && !s.ended);
   const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? "Back to yours" : "See it on our model now"}</button>` : "";
   const ai = canModel && onModel.has(lot.id)
-    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">AI preview · our model${lot.model_demo ? " · demo" : ""}</span><p class="mcap">Yours: ${esc(st.text.replace(/^Making yours · /, ""))}</p>${modelBtn}</figure>`
+    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">${lot.model_demo ? "Demo · not a try-on" : "AI preview · our model"}</span><p class="mcap">Yours: ${esc(st.text.replace(/^Making yours · /, ""))}</p>${modelBtn}</figure>`
     : m && m.preview
-    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">AI preview${state.viewer.sample ? " · our model" : ""}${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · our model" : ""}`}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
@@ -623,13 +630,15 @@ function render() {
       <button class="link late-own" data-late="own">Use my own photo (about 50 s)</button>`;
   }
   document.body.classList.toggle("is-cold", cold);
+  // r29 (03 ADV-03-3, 13 ADV-13-4 r28): once she has hearted, the hero line and the steps give way to her own pieces
+  document.body.classList.toggle("has-mine", !cold && !s.ended && (n > 0 || mine.length > 0));
   document.querySelectorAll(".pf-name").forEach((e) => { e.textContent = PF(); });
   $("#go-lots").hidden = !cold;
   const sc = cold && s.showcase ? state.lots.find((l) => l.id === s.showcase) : null;
   $("#showcase").hidden = !sc;
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
-    $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview · our model";   // r28 (02 r27 ADV-02-2): same words as the late-join and model views   // r25 (03 r24 ADV-03-3): a fake image says so
+    $("#showcase .tag.ai").textContent = s.showcase_demo ? "Demo · not a try-on" : "AI preview · our model";   // r29 (13 ADV-13-9 r28): a garment photo is never called AI   // r28 (02 r27 ADV-02-2): same words as the late-join and model views   // r25 (03 r24 ADV-03-3): a fake image says so
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
     $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
@@ -664,7 +673,7 @@ function render() {
     return `<article class="pc look-card" data-lot="${esc(t.id)}"><header class="ph"><div><b>Your look · Lot ${t.position} over Lot ${b.position}</b><small>${esc(t.title)} over your Lot ${b.position} try-on</small></div></header>
       <div class="mirror"><figure class="ai"><img src="/api/look?base=${esc(b.id)}&top=${esc(t.id)}" alt="You in ${esc(t.title)} over ${esc(b.title)}"><span class="tag ai">AI preview · 2 pieces</span></figure>
       <div class="insets2"><figure><img src="${esc(small(t.photo, 240))}" alt="${esc(t.title)}, seller's photo"><span class="tag real">Real</span></figure><figure><img src="${esc(small(b.photo, 240))}" alt="${esc(b.title)}, seller's photo"><span class="tag real">Real</span></figure></div></div>
-      <div class="pb"><p class="mut look-note">The piece underneath may change in the render.</p>${react(t, true)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
+      <div class="pb">${react(t, true)}</div></article>`;   // r21 (02-9, 03-7): the look ends in the same one action as every card
   }).filter(Boolean) : [];
   cards.unshift(...lookCards);
   $("#forget-t").textContent = v.sample ? "Stop using the model" : "Delete my photo";
@@ -747,7 +756,10 @@ function renderDock(cur) {
     const nl = nx.lot;
     // r19 (03 r19 ADV-03-2): her card's coral strip already says "You're next"; the dock no longer repeats it with a
     // second card. One row: what's on, and a small jump back to her card if she scrolled away.
-    dock.innerHTML = `<div class="dock-next one"><span>Lot ${cur.position} is on · not one of yours</span><a class="deck-jump" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}" aria-label="Back to your Lot ${nl.position}">Lot ${nl.position} ↑</a></div>`;
+    const sn = state.lots.find((l) => l.id === state.show.next);
+    // r29 (02 ADV-02-1, 13 ADV-13-2 r28, P0): she sees the stream; if it is already on the next lot, one tap tells the seller
+    const ahead = sn ? (streamTold.has(cur.id) ? `<small class="sa-done">Thanks · the seller sees it</small>` : `<button class="link sa" data-act="streamahead" data-lot="${esc(sn.id)}">${PF()} already on Lot ${sn.position}?</button>`) : "";
+    dock.innerHTML = `<div class="dock-next one"><span class="dn-l"><span>Lot ${cur.position} is on · not one of yours</span>${ahead}</span><a class="deck-jump" href="#lot-${esc(nl.id)}" data-jump-card="${esc(nl.id)}" aria-label="Back to your Lot ${nl.position}">Lot ${nl.position} ↑</a></div>`;
     dock.hidden = false; document.body.classList.add("has-dock");
     requestAnimationFrame(() => document.body.style.setProperty("--dock-h", dock.offsetHeight + "px"));
     return;
@@ -805,7 +817,7 @@ function openCompare(lotId) {
   if (!lot) return;
   const m = lot.mine;
   const pv = m && m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">AI preview${state.viewer.sample ? " · our model" : ""}${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · our model" : ""}`}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>`;
   const hero = m && m.preview
@@ -840,7 +852,7 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror"
 document.addEventListener("input", (e) => {
   const i = e.target.closest(".ask-inline input"); if (!i) return;
   const v = i.value.trim().replace(/^@?/, "@"), echo = i.closest("form").querySelector(".ask-echo");
-  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.” It doesn’t hold the piece: you still bid in ${PF()}.` : `The seller reads it out exactly as you type it here. It doesn’t hold the piece: you still bid in ${PF()}.`;
+  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.” It doesn’t hold the piece: you still bid in ${PF()}.` : `Read out as you type it. It doesn’t hold the piece: you still bid in ${PF()}.`;
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target.closest(".ask-inline"); if (!f) return;
@@ -905,6 +917,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "look") { b.disabled = true; makeLook(b.dataset.base, lot); return; }
   if (b.dataset.act === "pick") pickOne(lot, b.getAttribute("aria-pressed") === "true");
   if (b.dataset.act === "callme") callMe(lot, b.dataset.on === "1");
+  if (b.dataset.act === "streamahead") streamAhead(b.dataset.lot);
   if (b.dataset.act === "ping") setPing(b.dataset.on === "1");
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);

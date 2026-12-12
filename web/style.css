@@ -493,8 +493,8 @@ body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
 .showcase .sc-pics .tag { top:8px; bottom:auto; left:8px; }   /* r27: top-left, as on the cards */
 .showcase figcaption { margin-top:6px; font-size:13px; color:var(--mut); }
 /* r28 (03 ADV-03-4 r27): one grammar with the cards: the try-on is one full-width frame and the real piece an inset
-   top-right (was a 60/40 split, 215 px wide at 390). Laptop keeps its two-column hero (wide enough already). */
-@media (max-width:999px) {
+   top-right (was a 60/40 split, 215 px wide at 390). r28 seats 02/03: the laptop too, one grammar everywhere. */
+@media (min-width:0px) {
   .showcase .sc-pics { display:block; position:relative; background:var(--s2); }
   .showcase .sc-pics figure.ai { aspect-ratio:4/5; max-height:52vh; width:100%; }
   .showcase .sc-pics figure.real { position:absolute; top:10px; right:10px; width:26%; aspect-ratio:4/5; border:2px solid #fff; border-radius:10px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.55); z-index:3; }
@@ -925,3 +925,26 @@ body.seller .console-top .next.quiet { background:transparent; color:var(--acc);
 .lclock small { font:700 10px/1.1 Archivo, system-ui, sans-serif; color:#D8D8DE; text-transform:uppercase; letter-spacing:.6px; }
 .lclock.nx { background:var(--acc); color:#16161A; }
 .lclock.nx svg { stroke:#16161A; }
+
+/* r29 (02 r28 ADV-02-5): demand tiles in the link card before Start */
+.demand { display:grid; grid-template-columns:auto auto 1fr; gap:6px; margin-top:10px; }
+.demand > div { background:var(--s2); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--mut); line-height:1.25; }
+.demand b { display:block; color:var(--tx); font-size:20px; font-weight:800; }
+.demand .dm-top b { font-size:14px; font-weight:700; padding-top:4px; }
+
+/* r29: "Whatnot already on Lot N?" under the dock line */
+.dock-next .dn-l { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.dock-next .sa { font-size:13px; color:var(--acc); text-align:left; padding:6px 0; min-height:32px; }
+.dock-next .sa-done { font-size:12px; color:var(--ok); }
+.st-drift.st-ahead { font-weight:700; }
+
+/* r29: after the first heart her try-ons lead; the pitch and the steps were for the first visit */
+body.has-mine .hero, body.has-mine .steps { display:none; }
+
+/* r29 (13 ADV-13-6 r28): late-join tiles use the same grammar: Real inset top-right, the heart moves bottom-right */
+.late .lt-real { top:6px; bottom:auto; }
+.late .lt.onm > .heart { top:auto; bottom:52px; }
+/* r29 (13 ADV-13-3 r28): one accent at "You're next": coral strip and frame; the dial and the action go quiet */
+.lclock.nx { background:rgba(14,14,17,.86); color:#fff; }
+.lclock.nx svg { stroke:var(--acc); stroke-width:4; }
+.pc.cd-next .react .pill.acc { background:#F5F5F7; color:#16161A; }

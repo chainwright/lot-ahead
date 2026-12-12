@@ -66,6 +66,10 @@ async function load() {
   $("#byhearts").innerHTML = top && hearts(top) ? `<b>Open with the ${esc(top.title.toLowerCase())}</b><small>${esc(top.want ? wants(top.want) : `${hearts(top)} hearted`)}</small>` : "Open with the most-wanted";
   $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot)
     || (top && c.rows[0] && c.rows[0].lot === top.lot);   // r27 (02-10, 03-6, 13-10 r26): the most-wanted already opens, so the tap would do nothing she asked for
+  // r29 (02 r28 ADV-02-5): demand on the first screen before Start, without scrolling past the check grid
+  const hTot = c.rows.reduce((n, r) => n + hearts(r), 0), wTot = c.rows.reduce((n, r) => n + (r.want || 0), 0);
+  $("#demand").hidden = !!s.current || s.ended || !hTot;
+  if (hTot) $("#demand").innerHTML = `<div><b>${hTot}</b>${hTot === 1 ? "heart" : "hearts"}</div><div><b>${wTot}</b>asked to be called</div><div class="dm-top"><b>${esc(top.title)}</b>most wanted</div>`;
   $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
   // the line follows the room: who is in > how many already see it on themselves; and one lot ahead,
@@ -106,7 +110,7 @@ async function load() {
   const rp = cur && cur.photo ? small(cur.photo, 480) : "";
   const pics = !cur || !cur.photo ? "" : `<div class="st-pics${mu ? "" : " one"}">${mu ? `<figure class="ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI preview</span></figure>` : ""}<figure class="real"><img class="bg" src="${esc(rp)}" alt="" aria-hidden="true"><img src="${esc(rp)}" alt="${esc(cur.title)}, real photo"><span class="tag real">Real</span></figure></div>${mu ? `<p class="st-cta"><span class="say-k">Tell the camera</span>“Link's in the title.”</p>` : ""}`;   // r24 (13 r23 ADV-13-2): this phone faces her, so it gives her the words; the viewer CTA lives on the stream overlay only
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
-    ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
+    ${s.stream_ahead && !s.ended ? `<p class="st-drift st-ahead" role="alert">${s.stream_ahead.n} viewers see Lot ${s.stream_ahead.position} in ${esc(s.platform || "Whatnot")} · Tap Next</p>` : ""}${!s.stream_ahead && s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine).replace("\u0001", '<span class="say-tried">').replace("\u0002", "</span>")}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
 

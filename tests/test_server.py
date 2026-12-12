@@ -932,3 +932,35 @@ class TestPlatformName(unittest.TestCase):
         self.assertEqual(s.view(None)["show"]["platform"], "Whatnot")
         c, f, s = make_show(dict(SPEC, platform="the show app"))
         self.assertEqual(s.view(None)["show"]["platform"], "the show app")
+
+
+class TestStreamAhead(unittest.TestCase):
+    """r29 (02 ADV-02-1, 13 ADV-13-2 r28, P0): two viewers saying Whatnot is on a later lot alert the seller at once."""
+    def test_two_reports_alert_one_does_not(self):
+        c, f, s = make_show()
+        self.assertEqual(s.report_stream_lot("v1", "lot2")[0], 409)          # not live yet
+        s.next_lot()                                                        # lot1 up
+        self.assertEqual(s.report_stream_lot("v1", "lot1")[0], 400)          # not a later lot
+        self.assertEqual(s.report_stream_lot("v1", "lot2")[0], 200)
+        self.assertIsNone(s.console()["show"]["stream_ahead"])               # one viewer is not enough
+        s.report_stream_lot("v1", "lot2")                                   # the same viewer twice is still one
+        self.assertIsNone(s.console()["show"]["stream_ahead"])
+        s.report_stream_lot("v2", "lot2")
+        a = s.console()["show"]["stream_ahead"]
+        self.assertEqual((a["lot"], a["n"], a["position"]), ("lot2", 2, 2))
+
+    def test_reports_expire_and_clear_on_next(self):
+        c, f, s = make_show()
+        s.next_lot()
+        s.report_stream_lot("v1", "lot2"); c.t += 25; s.report_stream_lot("v2", "lot2")
+        self.assertIsNone(s.console()["show"]["stream_ahead"])               # 25 s apart: stale
+        s.report_stream_lot("v1", "lot3"); s.report_stream_lot("v2", "lot3")
+        self.assertEqual(s.console()["show"]["stream_ahead"]["lot"], "lot3")
+        s.next_lot()                                                        # lot2 up; lot3 is still later
+        self.assertIsNone(s.console()["show"]["stream_ahead"])               # she pressed Next: reports cleared
+
+
+class TestConsolePlatform(unittest.TestCase):
+    def test_console_carries_platform(self):
+        c, f, s = make_show(dict(SPEC, platform="the show app"))
+        self.assertEqual(s.console()["show"]["platform"], "the show app")
