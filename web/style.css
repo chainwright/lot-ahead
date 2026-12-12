@@ -36,6 +36,10 @@ figure { margin:0; position:relative; overflow:hidden; }
 .rt.on { box-shadow:inset 0 0 0 3px var(--live); } .rt.nx { box-shadow:inset 0 0 0 3px var(--acc); } .rt.past { opacity:.4; }
 
 .sec { font-size:18px; font-weight:800; margin:22px 0 10px; }
+/* r22 (02/03/13 r21: "competent dark SaaS, not a vintage-fashion show"): the big titles take an editorial serif, as the
+   sponsor's own pages do; Archivo stays for everything read at a glance (names, buttons, numbers) */
+p.hero, .sec, .sheet h2, .ba-in h2, .stage h2 { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.2px; font-optical-sizing:auto; }
+p.hero { font-size:28px; line-height:1.12; } p.hero em { font-style:italic; color:var(--acc); } .sec { font-size:21px; }
 .sec-row { display:flex; justify-content:space-between; align-items:baseline; }
 .link { background:none; border:0; color:var(--mut); text-decoration:underline; min-height:44px; padding:0 4px; cursor:pointer; font-size:13px; }
 
