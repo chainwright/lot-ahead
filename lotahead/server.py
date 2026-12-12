@@ -78,6 +78,7 @@ class Show:
         self.id = spec["id"]
         self.title = spec.get("title", "Tonight's show")
         self.seller = spec.get("seller", "")
+        self.platform = str(spec.get("platform") or "Whatnot")[:24]   # r28: the stream app's name on viewer copy (rules: no trademark in the video)
         self.where = spec.get("where")          # e.g. "on Whatnot · 8:00 PM": where and when the stream is
         su = str(spec.get("stream_url") or "")
         self.stream_url = su if su.startswith("https://") else None   # r13 (13 ADV-13-5): a way back to the show
@@ -366,7 +367,7 @@ class Show:
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
                              "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
-            return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
+            return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where, "platform": self.platform,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
                              "ended": self.ended, "demo": self.demo, "showcase": showcase, "showcase_demo": bool(showcase and self.demo and showcase not in self.saved_renders),

@@ -38,7 +38,7 @@ async function load() {
   const checking = !s.current && !s.ended ? c.rows.filter((r) => !r.held_by_seller && (r.model_state === "queued" || r.model_state === "started")).length : 0;
   const checkable = c.rows.filter((r) => !r.held_by_seller && (r.model_preview || r.model_state)).length;
   $("#next").classList.toggle("quiet", checking > 0);
-  $("#next").textContent = s.current ? "Next lot →" : "Start · put lot 1 on →";
+  $("#next").textContent = s.current ? "Next lot →" : checking ? "Start now · checks finish live →" : "Start · put lot 1 on →";
   const checkLine = s.current || s.ended || !checkable ? "" : checking ? `Checks running: ${checkable - checking} of ${checkable} done · ` : `All ${checkable} checked · `;
   const after = c.rows.filter((r) => !r.skipped), ci = after.findIndex((r) => r.lot === s.current);
   const upNext = s.current ? after[ci + 1] : after[0];
@@ -106,12 +106,12 @@ async function load() {
   const rp = cur && cur.photo ? small(cur.photo, 480) : "";
   const pics = !cur || !cur.photo ? "" : `<div class="st-pics${mu ? "" : " one"}">${mu ? `<figure class="ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI preview</span></figure>` : ""}<figure class="real"><img class="bg" src="${esc(rp)}" alt="" aria-hidden="true"><img src="${esc(rp)}" alt="${esc(cur.title)}, real photo"><span class="tag real">Real</span></figure></div>${mu ? `<p class="st-cta"><span class="say-k">Tell the camera</span>“Link's in the title.”</p>` : ""}`;   // r24 (13 r23 ADV-13-2): this phone faces her, so it gives her the words; the viewer CTA lives on the stream overlay only
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
-    ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
+    ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine).replace("\u0001", '<span class="say-tried">').replace("\u0002", "</span>")}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
 
     ${pics}
-    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>tried it on</div></div>
+    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>try-ons ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
   fitStage();
   lastRows = c.rows; renderCheck(c.rows, s);

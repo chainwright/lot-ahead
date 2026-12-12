@@ -492,6 +492,16 @@ body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
 .showcase .sc-pics figure.real img { object-position:50% 30%; }
 .showcase .sc-pics .tag { top:8px; bottom:auto; left:8px; }   /* r27: top-left, as on the cards */
 .showcase figcaption { margin-top:6px; font-size:13px; color:var(--mut); }
+/* r28 (03 ADV-03-4 r27): one grammar with the cards: the try-on is one full-width frame and the real piece an inset
+   top-right (was a 60/40 split, 215 px wide at 390). Laptop keeps its two-column hero (wide enough already). */
+@media (max-width:999px) {
+  .showcase .sc-pics { display:block; position:relative; background:var(--s2); }
+  .showcase .sc-pics figure.ai { aspect-ratio:4/5; max-height:52vh; width:100%; }
+  .showcase .sc-pics figure.real { position:absolute; top:10px; right:10px; width:26%; aspect-ratio:4/5; border:2px solid #fff; border-radius:10px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.55); z-index:3; }
+  .showcase .sc-pics figure.real { background:#fff; }
+  .showcase .sc-pics figure.real img { object-fit:cover; object-position:50% 30%; }
+  .showcase .sc-pics figure.real .tag { top:5px; left:5px; font-size:11px; padding:2px 6px; }
+}
 /* "you're next" (03 ADV-03-3) */
 .callout { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 60px); z-index:25; max-width:520px; margin:0 auto; background:var(--acc); color:var(--acc-ink); border-radius:14px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:2px; transform:translateY(-140%); opacity:0; transition:transform .3s ease, opacity .3s ease; pointer-events:none; }
 .callout b { font-size:20px; font-weight:800; } .callout span { font-size:14px; font-weight:600; }
@@ -748,7 +758,12 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .stage .st-pics.one { grid-template-columns:1fr; }
 .stage .st-pics figure { margin:0; position:relative; border-radius:12px; overflow:hidden; background:#000; min-height:0; }
 .stage .st-pics img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
-.stage .st-pics.short figure.ai img { object-position:50% 0%; }
+/* r28 (03 ADV-03-6, 13 ADV-13-5 r27): a short pair cut the try-on down to a head. Now each photo keeps its 3:4 shape
+   at the pair's height, side by side and centred, so the seller sees the whole piece on a body, only smaller */
+.stage .st-pics.short { grid-template-columns:repeat(2, auto); justify-content:center; }
+.stage .st-pics.short figure { height:100%; aspect-ratio:3 / 4; }
+.stage .st-pics.short .tag { font-size:11px; padding:3px 6px; top:5px; left:5px; }
+.stage .st-pics.short .tag.ai { font-size:0; } .stage .st-pics.short .tag.ai::before { content:"AI"; font-size:12px; }   /* like the 64 px thumbs: 'AI' where 'AI preview' won't fit */
 .stage .st-pics figure.real img { position:relative; object-fit:contain; object-position:50% 50%; }
 .stage .st-pics figure.real img.bg { position:absolute; inset:0; object-fit:cover; filter:blur(16px) brightness(.75); transform:scale(1.15); }
 .stage .st-pics .tag { position:absolute; top:8px; left:8px; bottom:auto; z-index:1; font-size:13px; }
@@ -862,10 +877,12 @@ body.tele .say-tried { display:none; }
   body.viewer main.wrap.two .pdots { display:none; }
 }
 /* r26 (13 r25 ADV-13-5): Start is grey while the checks run, coral when they are done */
-body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); border:1px solid var(--line); font-size:16px; }
+/* r28 (13 ADV-13-12 r27): grey read as disabled; while checks run Start is a coral outline that says it works now */
+body.seller .console-top .next.quiet { background:transparent; color:var(--acc); border:2px solid var(--acc); font-size:16px; }
 .inrate li.sub { display:block; color:var(--mut); font-size:13px; margin:-4px 0 4px 4.2em; }
 /* r26: the seller's fabric note on a viewer card */
-.texnote { margin:8px 12px 0; padding:6px 10px; border-left:3px solid var(--warn, #F5B76B); color:#F5B76B; font-size:13px; line-height:1.35; }
+/* r28 (03 ADV-03-2 r27): the seller's fabric warning is a chip on the image, under the AI tag, not a paragraph under it */
+.texnote { position:absolute; left:10px; top:42px; z-index:4; max-width:64%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:5px 9px; border:1.5px solid var(--warn, #F5B76B); border-radius:999px; background:rgba(14,14,17,.82); color:#F5B76B; font-size:12px; font-weight:700; line-height:1.25; pointer-events:none; }
 .ck .btn.ghost.on { color:var(--ok); border-color:var(--ok); }
 /* r26 (03 r25 ADV-03-4): the dock's Real thumb crops to the garment, not the bright wall around it */
 #dock figure.real img { object-position:50% 35%; }
@@ -890,7 +907,7 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
   content:""; position:absolute; inset:0; padding:4px; pointer-events:none; z-index:5; border-radius:inherit;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.pc.cd-deck .mirror::after { padding:5px; background:repeating-conic-gradient(from 0deg, rgba(255,122,89,.6) 0 calc(360deg / var(--away, 2) - 12deg), transparent 0 calc(360deg / var(--away, 2))); }   /* grey vanished on a white garment photo */
+/* r28: the deck ring around the image is gone (faint on white photos); the lot clock carries the count */
 .pc.cd-next .mirror::after { padding:6px; background:var(--acc); }
 /* the fill runs once per lot: the page re-renders every few seconds and a restarting fill read as a flicker */
 .pc.cd-next.cd-fill .mirror::after { background:conic-gradient(var(--acc) var(--cdp), rgba(255,122,89,.22) 0); animation:cdfill .6s ease-out forwards; }
@@ -898,3 +915,13 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
 .pc.cd-now .snap figure.ai::after { padding:5px; background:var(--live); }
 @keyframes cdfill { to { --cdp:360deg; } }
 @media (prefers-reduced-motion: reduce) { .pc.cd-next.cd-fill .mirror::after { animation:none; background:var(--acc); } }
+
+/* r28 (03 ADV-03-3, 13 ADV-13-2): the lot clock. A 64 px dial bottom-right on her try-on: segments = lots to go, a big
+   numeral in the middle; at "next" the ring is solid and the word is NEXT. Dark backing so it reads on any photo. */
+.lclock { position:absolute; right:10px; bottom:10px; z-index:6; width:64px; height:64px; border-radius:50%; background:rgba(14,14,17,.82); display:grid; place-items:center; align-content:center; color:#fff; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+.lclock svg { position:absolute; inset:3px; width:58px; height:58px; transform:rotate(-90deg); fill:none; stroke:var(--acc); stroke-width:3.2; }
+.lclock b { font:800 26px/1 Archivo, system-ui, sans-serif; letter-spacing:-.5px; }
+.lclock b.w { font-size:13px; letter-spacing:.6px; }
+.lclock small { font:700 10px/1.1 Archivo, system-ui, sans-serif; color:#D8D8DE; text-transform:uppercase; letter-spacing:.6px; }
+.lclock.nx { background:var(--acc); color:#16161A; }
+.lclock.nx svg { stroke:#16161A; }

@@ -923,3 +923,12 @@ class TestPush(unittest.TestCase):
         while s.sched.current_lot != order[-2]:
             s.next_lot()                                  # ...until the lot before it is up again
         self.assertEqual(len(sent), 1)
+
+
+class TestPlatformName(unittest.TestCase):
+    """r28 (02 ADV-02-8 r27): contest video may show no third-party trademark; the stream app's name is a show setting."""
+    def test_default_and_custom_platform(self):
+        c, f, s = make_show()
+        self.assertEqual(s.view(None)["show"]["platform"], "Whatnot")
+        c, f, s = make_show(dict(SPEC, platform="the show app"))
+        self.assertEqual(s.view(None)["show"]["platform"], "the show app")

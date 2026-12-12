@@ -203,7 +203,7 @@ function statusOf(lot) {
   const m = lot.mine;
   if (!m) return picked.has(lot.id) ? { cls: "picked", text: "Picked" } : null;
   const sh = state.show, gone = lot.skipped || lot.opened && (sh.ended || lot.id !== sh.current);
-  if (m.in) return { cls: "isin", text: gone ? "You were in on this one." : "You're in. Now bid in Whatnot." };  // r9: not "now bid" after it went
+  if (m.in) return { cls: "isin", text: gone ? "You were in on this one." : `You're in. Now bid in ${PF()}.` };  // r9: not "now bid" after it went
   if (m.preview) return { cls: "ready", text: leadText(lot) };
   if (m.state === "queued") {
     const r = lot.ready_eta_s, up = lot.eta_s;
@@ -444,15 +444,15 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
   const s = state.show, gone = lot.skipped || lot.opened && (s.ended || lot.id !== s.current);
   // r12 (03 r11): when she was in, the status line above already says so; one line, not two
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
-  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
+  if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in ${PF()} to win it.</span></div>`;
   // r19 (02 ADV-02-3, 13 ADV-13-6, 03 §17; all three r18): ONE word for "I want this one", the same before and
   // r20 (13 ADV-13-10): a failed card shows the garment photo dimmed, never her own photo. During the show: 🔔 I want this · call me (r20, 02 ADV-02-2: the heart is "try it on", the bell says "want"). Any number of pieces; Undo keeps the heart. The heart stays "try it on".
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
     return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should the seller say?</span>
-      <label class="ask-l" for="h-${id}">Your Whatnot username</label>
-      <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.whatnot.name" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
-      <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
+      <label class="ask-l" for="h-${id}">Your ${PF()} username</label>
+      <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.username" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
+      <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here. It doesn’t hold the piece: you still bid in ${PF()}.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${named ? "" : pingRow(lot)}`
@@ -468,9 +468,9 @@ const standalone = () => matchMedia("(display-mode: standalone)").matches || nav
 function pingRow(lot) {
   if (state.show.ended || lot.id !== firstWantedId() || (lot.opened && lot.id !== state.show.current)) return "";
   if (state.viewer.push) return `<div class="ping on"><span>Ping on · your phone buzzes one lot before Lot ${lot.position}</span><button class="link" data-act="ping" data-on="0">Turn off</button></div>`;
-  if (isIOS() && !standalone()) return `<div class="ping ios"><b>Stay in Whatnot, get a ping one lot before</b><span>On iPhone: tap Share <svg class="ic-share" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → Add to Home Screen, open Lot Ahead from there, then tap the ping here.</span></div>`;
+  if (isIOS() && !standalone()) return `<div class="ping ios"><b>Stay in ${PF()}, get a ping one lot before</b><span>On iPhone: tap Share <svg class="ic-share" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → Add to Home Screen, open Lot Ahead from there, then tap the ping here.</span></div>`;
   if (!pushOk() || Notification.permission === "denied") return "";
-  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping me one lot ahead</button><small>So you can stay in Whatnot until then.</small></div>`;
+  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping me one lot ahead</button><small>So you can stay in ${PF()} until then.</small></div>`;
 }
 const b64uBytes = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 async function setPing(on) {
@@ -492,7 +492,12 @@ async function pickOne(lot, undo) {
   if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
   load();
 }
+// r28 (13 ADV-13-8 r27): a bell rung while her piece is already next came after the console's call-out moment, so
+// the page can't promise she'll hear her name; it says what it knows: the seller sees it now
+const lateBell = new Set();
 async function callMe(lot, on) {
+  const dk = deck();
+  if (on && dk && dk.lot.id === lot && dk.away === 1) lateBell.add(lot); else if (!on) lateBell.delete(lot);
   const r = await api("/api/callme", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lot, on }) });
   if (!r.ok) { say(r.body.message || "Try again in a moment.", "warn"); return; }
   load();
@@ -503,7 +508,15 @@ async function reactTo(lot, want) {
   if (!want) { picked.delete(lot); say(r.body.message || "Heart freed.", "ok"); }
   load();
 }
+// r28 (02 ADV-02-8 r27; contest rules: no third-party trademarks in the video): the stream platform's name comes
+// from the show set-up ("platform"), so a demo can run with a neutral name; default Whatnot
+function PF() { return (typeof state !== "undefined" && state.show && state.show.platform) || "Whatnot"; }
 const cdFilled = new Set();   // r27: lots whose 'you're next' fill has run
+function lotClock(away) {
+  const n = Math.min(away, 5), C = 2 * Math.PI * 16, gap = n > 1 ? 5 : 0;
+  const ring = `<circle cx="18" cy="18" r="16" pathLength="${C.toFixed(2)}" stroke-dasharray="${(C / n - gap).toFixed(2)} ${gap}" />`;
+  return `<span class="lclock${away === 1 ? " nx" : ""}" aria-hidden="true"><svg viewBox="0 0 36 36">${ring}</svg>${away === 1 ? "<b class=\"w\">NEXT</b>" : `<b>${away}</b><small>lots</small>`}</span>`;
+}
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
@@ -528,12 +541,15 @@ function piece(lot) {
   const dk = deck(), isDeck = !!(dk && dk.lot.id === lot.id);
   const strip = isDeck ? (dk.away === 1
     // r19: only a called piece promises her name; otherwise it just says it's next
-    ? `<div class="deck hot" role="status"><b>You're next</b> · ${m && m.want && state.viewer.handle ? `listen for ${esc(state.viewer.handle)} in Whatnot` : "your piece is up after this one"}</div>`
+    ? `<div class="deck hot" role="status"><b>You're next</b> · ${m && m.want && state.viewer.handle ? (lateBell.has(lot.id) ? `the seller sees ${esc(state.viewer.handle)} now` : `listen for ${esc(state.viewer.handle)} in ${PF()}`) : "your piece is up after this one"}</div>`
     : `<div class="deck">On deck · ${dk.away} lots away${"<i></i>".repeat(Math.min(dk.away, 5))}</div>`) : "";
   // r27 (03 r26 top solution, "countdown frame"): one frame around her try-on tells time in every live state:
   // grey segments = lots to go, coral filling = she is next, solid red = on now
   let cd = on && m && m.preview && !s.ended ? " cd-now" : isDeck && m && m.preview ? (dk.away === 1 ? " cd-next" : " cd-deck") : "";
   if (cd === " cd-next" && !cdFilled.has(lot.id)) { cdFilled.add(lot.id); cd += " cd-fill"; }
+  // r28 (03 ADV-03-3, 13 ADV-13-2 r27: the segment ring was a faint border on a white garment photo): a lot clock on
+  // her try-on, a number she reads at a glance while the stream plays: "2 lots" -> "NEXT"; the ring is decoration
+  const clock = isDeck && m && m.preview ? lotClock(dk.away) : "";
   return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}${cd}" data-lot="${esc(lot.id)}"${isDeck ? ` style="--away:${Math.min(dk.away, 6)}"` : ""}>${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended
@@ -541,9 +557,9 @@ function piece(lot) {
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
-        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) && !heldOnce() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}</div>`
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) && !heldOnce() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}${clock}${m.preview && lot.texture_note ? `<span class="texnote">Real fabric has more texture</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview && lot.texture_note ? `<p class="texnote">The real fabric has more texture than the preview · hold the image to see it</p>` : ""}${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && (isDeck || (m.preview && fitChip(lot))) ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && (isDeck || (m.preview && fitChip(lot))) ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -596,26 +612,27 @@ function render() {
     const chosen = upNext.filter((l) => picked.has(l.id));
     $("#late").innerHTML = `<p class="late-h">Lot ${cur.position} of ${state.lots.length} is on now.</p>
       <p class="late-s">${upNext.some((l) => l.model_ok)   // r27 (02 r26 ADV-02-3): the tiles already show them on a body; say what is next, not that again
-        ? `Up next, already on our model. Follow ${upNext.length === 2 ? "them" : "it"} with no upload, or use your photo (about 50 s).`
+        ? `Up next, already on our model. Add ${upNext.length === 2 ? "them" : "it"} with no upload, or use your photo (about 50 s).`
         : `Up next. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.`}</p>
       <div class="late-row">${upNext.map((l) => `<div class="lt${l.model_ok ? " onm" : ""}" data-lot="${esc(l.id)}">${l.model_ok
         // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on our model, Real inset
         ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
         : `<img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo">`}<button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
         <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
-      <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Follow ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"}` : `See ${chosen.length === 1 ? "it" : "them"} on our model`}</button>
+      <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Add ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"} to my pieces` : `See ${chosen.length === 1 ? "it" : "them"} on our model`}</button>
       <button class="link late-own" data-late="own">Use my own photo (about 50 s)</button>`;
   }
   document.body.classList.toggle("is-cold", cold);
+  document.querySelectorAll(".pf-name").forEach((e) => { e.textContent = PF(); });
   $("#go-lots").hidden = !cold;
   const sc = cold && s.showcase ? state.lots.find((l) => l.id === s.showcase) : null;
   $("#showcase").hidden = !sc;
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
-    $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview";   // r25 (03 r24 ADV-03-3): a fake image says so
+    $("#showcase .tag.ai").textContent = s.showcase_demo ? "AI preview · demo" : "AI preview · our model";   // r28 (02 r27 ADV-02-2): same words as the late-join and model views   // r25 (03 r24 ADV-03-3): a fake image says so
     $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
-    $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} on the shop's sample model · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
+    $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
   const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
@@ -671,7 +688,7 @@ function render() {
   const night = s.ended ? state.lots.filter((l) => l.mine) : [];
   $("#night").hidden = !night.length;
   $("#night").innerHTML = night.length ? `<h2 class="sec">Your night</h2><ul>${night.map((l) => `<li><img src="${esc(small(l.photo, 160))}" alt="${esc(l.title)}, real photo" loading="lazy"><div><b>Lot ${l.position} · ${esc(l.title)}</b><span class="${l.mine.in ? "ok" : ""}">${
-    l.mine.in ? "You were in. If you won it, it's in your Whatnot orders." : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></div></li>`).join("")}</ul>
+    l.mine.in ? `You were in. If you won it, it's in your ${PF()} orders.` : l.opened ? (l.mine.want ? "You wanted this one and it went up. If you didn't win it, ask the seller in chat." : "Went up while you watched.") : l.skipped ? "Seller skipped it tonight." : "Didn't go up tonight. Ask the seller in chat to bring it back."}</span></div></li>`).join("")}</ul>
     <p class="mut">Your photo and previews are deleted here, so only the real photos stay. The try-on service's copy stops working after 24&nbsp;h and is deleted within 35&nbsp;days.</p>` : "";
   $("#lots").innerHTML = state.lots.map(tile).join("");
   if (!$("#compare").hidden && $("#cmp-look")) {
@@ -745,10 +762,10 @@ function renderDock(cur) {
     <div class="dock-vs">${worst(cur) ? `<span class="vs ${worst(cur).ok ? "same" : ""}"><b class="fv">${esc(worst(cur).v)}</b><span class="fr">${esc(worst(cur).text)}</span></span>` : `<span class="mut">${esc(cur.price || "")}${cur.size ? " · " + esc(cur.size) : ""}</span>`}</div></div></div>
     ${m.in && m.want && !inAt[cur.id]
       // r9 (13 P0, 02): she held it before the show, so she is already in. Nothing to tap during Whatnot's timer.
-      ? `<div class="dock-in">${back(su ? `${BELL} You asked · bid in Whatnot` : `${BELL} You asked for this one. Bid in Whatnot to win it`)}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
+      ? `<div class="dock-in">${back(su ? `${BELL} You asked · bid in ${PF()}` : `${BELL} You asked for this one. Bid in ${PF()} to win it`)}<span class="dock-in-sub">${state.viewer.handle ? `Seller sees ${esc(state.viewer.handle)}` : "Seller sees someone is in"} <button class="btn small" data-act="out" data-lot="${esc(cur.id)}">Not now</button></span></div>`
       : m.in ? (Date.now() - (inAt[cur.id] || 0) < 10000
-             ? `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
-             : `<div class="dock-in">${back(su ? "You're in · bid in Whatnot" : "You're in. Now bid in Whatnot")}</div>`)
+             ? `<div class="dock-in">${back(su ? `You're in · bid in ${PF()}` : `You're in. Now bid in ${PF()}`)}<span class="dock-in-sub">The seller sees your name. <button class="btn small undo" data-act="out" data-lot="${esc(cur.id)}" style="--left:${Math.max(0, 10000 - (Date.now() - (inAt[cur.id] || 0)))}ms">Undo<i></i></button></span></div>`
+             : `<div class="dock-in">${back(su ? `You're in · bid in ${PF()}` : `You're in. Now bid in ${PF()}`)}</div>`)
            : `<button class="in big" data-act="in" data-lot="${esc(cur.id)}">I'm in${cur.price ? " · from " + esc(cur.price) : ""}</button>`}`;
   dock.hidden = false;
   document.body.classList.add("has-dock");
@@ -797,7 +814,7 @@ function openCompare(lotId) {
   $("#compare").innerHTML = `<button class="cmp-x" data-act="close" aria-label="Close">×</button><div class="cmp-head"><b>Lot ${lot.position} · ${esc(lot.title)}</b></div>
     ${hero}
     <div id="cmp-mt">${measTable(lot)}</div>
-    ${state.show.ended ? "" : `<button class="link ask-back" data-act="askback" data-lot="${esc(lot.id)}">Only the front here? Ask for the back in Whatnot chat</button>`}
+    ${state.show.ended ? "" : `<button class="link ask-back" data-act="askback" data-lot="${esc(lot.id)}">Only the front here? Ask for the back in ${PF()} chat</button>`}
     <div id="cmp-look">${lookBlock(lot)}</div>
     ${mineForm(lot)}
     ${m && m.preview ? `<button class="pill ghost" data-act="save" data-lot="${esc(lot.id)}">Save or share (label stays on the image)</button>` : ""}`;
@@ -823,14 +840,14 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror"
 document.addEventListener("input", (e) => {
   const i = e.target.closest(".ask-inline input"); if (!i) return;
   const v = i.value.trim().replace(/^@?/, "@"), echo = i.closest("form").querySelector(".ask-echo");
-  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.”` : "The seller reads it out exactly as you type it here.";
+  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.” It doesn’t hold the piece: you still bid in ${PF()}.` : `The seller reads it out exactly as you type it here. It doesn’t hold the piece: you still bid in ${PF()}.`;
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target.closest(".ask-inline"); if (!f) return;
   e.preventDefault();
   const h = f.querySelector("input").value.trim();
   if (!h) { f.querySelector("input").focus(); return; }
-  if (/\s/.test(h)) { say("Whatnot usernames have no spaces. Type it as it shows on your Whatnot profile.", "warn"); f.querySelector("input").focus(); return; }
+  if (/\s/.test(h)) { say(`${PF()} usernames have no spaces. Type it as it shows on your ${PF()} profile.`, "warn"); f.querySelector("input").focus(); return; }
   const r = await api("/api/handle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle: h }) });
   if (!r.ok) { say(r.body.message, "warn"); return; }
   f.querySelector("input").blur(); await load();
@@ -896,7 +913,7 @@ document.addEventListener("click", (e) => {
   // r18 (13 r17 ADV-13-8): the photos show the front only; the chat question viewers already type, ready to paste
   if (b.dataset.act === "askback") {
     const l = state.lots.find((x) => x.id === lot), q = `Can you show the back of lot ${l.position}, the ${l.title.toLowerCase()}?`;
-    (navigator.clipboard ? navigator.clipboard.writeText(q) : Promise.reject()).then(() => say(`Copied: "${q}" Paste it in Whatnot chat.`, "ok"), () => say(`Ask in Whatnot chat: "${q}"`, "info"));
+    (navigator.clipboard ? navigator.clipboard.writeText(q) : Promise.reject()).then(() => say(`Copied: "${q}" Paste it in ${PF()} chat.`, "ok"), () => say(`Ask in ${PF()} chat: "${q}"`, "info"));
   }
 });
 document.addEventListener("input", (e) => {
