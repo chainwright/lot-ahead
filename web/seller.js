@@ -141,6 +141,8 @@ function fitStage() {
     const room = nx.getBoundingClientRect().top - 10 - last;
     pics.style.height = Math.round(Math.max(MIN, Math.min(MIN + room, innerHeight * 0.62))) + "px";
   }
+  // r24 (03 r23 ADV-03-3): a short pair crops the try-on from the top, so the head stays in frame on a 360x640 stand
+  if (pics) pics.classList.toggle("short", pics.getBoundingClientRect().height < 170);
 }
 addEventListener("resize", fitStage);
 
@@ -153,7 +155,7 @@ function inRate(rows, ins) {
   const sawIn = sum("in_with_preview"), saw = sum("saw_preview"), modelIn = sum("in_model"), model = sum("sample_hearted");
   const noIn = Math.max(0, ins - sawIn - modelIn), no = sum("no_preview");
   const part = (a, b, what, none) => b ? `<li><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : `<li class="zero"><b>0</b> ${none}</li>`;
-  return `<h3>Did seeing it on themselves help?</h3><p class="mut">Pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "who saw it on themselves went in", "saw it on themselves")}${part(modelIn, model, "who saw it on the model went in", "used the model instead of a photo")}${part(noIn, no, "who hearted it without a preview went in", "hearted it without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
+  return `<h3>Did seeing it on themselves help?</h3><p class="mut">Counted per try-on, on pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "try-ons on a viewer's own photo ended in an \u2018in\u2019", "try-ons on a viewer's own photo")}${part(modelIn, model, "try-ons on the model ended in an \u2018in\u2019", "try-ons on the model")}${part(noIn, no, "hearts without a preview ended in an \u2018in\u2019", "hearts without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
 }
 // r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"
 // r20 (02 ADV-02-4): every heart number on the recap is the same total as the ♥ column (own photo + model);

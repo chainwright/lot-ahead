@@ -20,10 +20,10 @@ class Clock:
         return self.t
 
 
-def make_show(**fake):
+def make_show(spec=None, **fake):
     c = Clock()
     f = FakeClothsy(clock=c, credits=1000, **fake)
-    s = Show(SPEC, f, clock=c, demo=True)
+    s = Show(spec or SPEC, f, clock=c, demo=True)
     s.prepare()
     return c, f, s
 
@@ -468,12 +468,24 @@ class TestR13(unittest.TestCase):
     """r13: cold-screen showcase, a way back to the stream, and honest recap counts."""
 
     def test_showcase_is_first_checked_lot_and_skips_held(self):
-        c, f, s = make_show()
+        c, f, s = make_show({k: v for k, v in SPEC.items() if k != "showcase_still"})
         self.assertIsNone(s.view(None)["show"]["showcase"])          # nothing rendered yet
         run(s, c, 60)
         self.assertEqual(s.view(None)["show"]["showcase"], "lot1")
         s.hold_lot("lot1", True)
         self.assertEqual(s.view(None)["show"]["showcase"], "lot2")
+        s.end()
+        self.assertIsNone(s.showcase_lot())
+
+    def test_saved_render_fills_the_cold_screen_until_the_check_is_in(self):
+        # r24 (03 r23 ADV-03-1): a fresh server showed a first screen with no try-on for the first minute
+        c, f, s = make_show()
+        self.assertEqual(s.showcase_lot(), "lot1")                     # saved render, nothing live yet
+        self.assertIsNone(s.seller_preview("lot1"))                    # the seller still waits for her own check
+        run(s, c, 60)
+        self.assertEqual(s.showcase_lot(), "lot1")                     # tonight's check is in
+        s.hold_lot("lot1", True)
+        self.assertEqual(s.showcase_lot(), "lot2")                     # a hidden piece is never the showcase
         s.end()
         self.assertIsNone(s.showcase_lot())
 

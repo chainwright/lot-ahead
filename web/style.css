@@ -38,7 +38,7 @@ figure { margin:0; position:relative; overflow:hidden; }
 .sec { font-size:18px; font-weight:800; margin:22px 0 10px; }
 /* r22 (02/03/13 r21: "competent dark SaaS, not a vintage-fashion show"): the big titles take an editorial serif, as the
    sponsor's own pages do; Archivo stays for everything read at a glance (names, buttons, numbers) */
-p.hero, .sec, .sheet h2, .ba-in h2, .stage h2, .late .late-h, .recap h2 { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.2px; font-optical-sizing:auto; }
+p.hero, .sec, .sheet h2, .ba-in h2, .stage h2, .late .late-h, .recap h2, .recap h3, .check-h > b, .add > b, .look-box h3 { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.2px; font-optical-sizing:auto; }
 p.hero { font-size:28px; line-height:1.12; } p.hero em { font-style:italic; color:var(--acc); } .sec { font-size:21px; }
 .sec-row { display:flex; justify-content:space-between; align-items:baseline; }
 .link { background:none; border:0; color:var(--mut); text-decoration:underline; min-height:44px; padding:0 4px; cursor:pointer; font-size:13px; }
@@ -313,7 +313,7 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
 .stage .st-call b { display:block; font-size:20px; color:var(--ok); line-height:1.25; }
 /* seller check before Start */
 .check { background:var(--s1); border:1px solid var(--line); border-radius:16px; padding:14px; margin:12px 0 0; }
-.check-h { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; } .check-h .mut { font-size:13px; }
+.check-h > b, .add > b { font-size:19px; } .check-h { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; } .check-h .mut { font-size:13px; }
 .check-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
 .ck { margin:0; display:flex; flex-direction:column; gap:6px; }
 .ck-pic { position:relative; aspect-ratio:3/4; border-radius:10px; overflow:hidden; background:var(--s2); }
@@ -747,6 +747,7 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .stage .st-pics.one { grid-template-columns:1fr; }
 .stage .st-pics figure { margin:0; position:relative; border-radius:12px; overflow:hidden; background:#000; min-height:0; }
 .stage .st-pics img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; }
+.stage .st-pics.short figure.ai img { object-position:50% 0%; }
 .stage .st-pics figure.real img { position:relative; object-fit:contain; object-position:50% 50%; }
 .stage .st-pics figure.real img.bg { position:absolute; inset:0; object-fit:cover; filter:blur(16px) brightness(.75); transform:scale(1.15); }
 .stage .st-pics .tag { position:absolute; top:8px; left:8px; bottom:auto; z-index:1; font-size:13px; }

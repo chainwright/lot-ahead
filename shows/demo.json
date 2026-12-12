@@ -66,5 +66,9 @@
    },
    "photo": "shows/demo/lot5.jpg"
   }
- ]
+ ],
+ "showcase_still": {
+  "lot": "lot1",
+  "file": "shows/demo/lot1_on_model.jpg"
+ }
 }

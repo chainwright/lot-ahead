@@ -103,6 +103,11 @@ class Show:
         # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
         # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
         self.held_lots: set = set()
+        # r24 (03 r23 ADV-03-1): a saved shared-model render of one lot (a real try-on from an earlier check run),
+        # shown on the viewer's cold screen until tonight's own check render of that lot is in. Never a blank first screen.
+        st = spec.get("showcase_still") or {}
+        sp = ROOT / str(st.get("file") or "")
+        self.showcase_still = (st.get("lot"), sp) if st.get("lot") and st.get("file") and sp.is_file() else None
         # r7 (seat 02): after seeing a piece on herself the viewer says "Still want it" or "Not on me".
         # lot -> viewer -> "want" | "not". The seller's line-up and call-outs read it; "Not on me" frees the heart.
         self.reactions: dict[str, dict[str, str]] = {}
@@ -481,6 +486,12 @@ class Show:
                     continue
                 j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
                 if j and j.state in ("check_passed", "shown") and j.result_url:
+                    return lid
+            if self.showcase_still:
+                lid = self.showcase_still[0]
+                j = self.sched.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
+                if lid in self.lots and lid not in self.held_lots and lid not in self.sched.skipped \
+                        and not (j and j.state in ("failed", "rejected", "timed_out", "dropped")):
                     return lid
         return None
 
@@ -870,6 +881,8 @@ def make_handler(show: Show, seller_token: str):
             if path == "/api/showcase":
                 lid = show.showcase_lot()
                 got = show.seller_preview(lid) if lid else None
+                if not got and lid and show.showcase_still and show.showcase_still[0] == lid:
+                    got = (show.showcase_still[1].read_bytes(), "image/jpeg")
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
