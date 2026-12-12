@@ -88,11 +88,11 @@ async function load() {
   const called = cur ? [...new Set([...pickers, ...(cur.want_names || [])])] : [];
   // r26 (02 r25 ADV-02-1 P0): the try-on feeds what she says: a name whose own try-on is ready "already tried it on"
   const tried = new Set(cur ? (cur.ready_names || []) : []);
-  const triedAll = called.length > 0 && called.slice(0, 2).every((n) => tried.has(n));
+  // r30 (02 r29 ADV-02-5): her photo use is not announced on air; the green "tried it on" chip stays on the seller's screen only
   const sayLine = !cur ? "" : (called.length
-    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked for this one${triedAll ? "\u0001 and already tried it on\u0002" : ""}. Bids are open.`
+    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked for this one. Bids are open.`
     : cur.in.length
-    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in${cur.in.slice(0, 2).every((n) => tried.has(n)) ? "\u0001, tried it on already\u0002" : ""}. Who else wants it? Bids are open.`
+    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you asked for this one. Bids are open.`
     : cur.want ? "Someone here asked for this one. Bids are open."
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
@@ -112,7 +112,7 @@ async function load() {
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
     ${s.stream_ahead && !s.ended ? `<p class="st-drift st-ahead" role="alert">${s.stream_ahead.n} viewers see Lot ${s.stream_ahead.position} in ${esc(s.platform || "Whatnot")} · Tap Next</p>` : ""}${!s.stream_ahead && s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine).replace("\u0001", '<span class="say-tried">').replace("\u0002", "</span>")}”</p>` : ""}
-    ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
+    ${callOut ? `<p class="st-call st-after"><span class="say-k">After bids · next lot</span>“${esc(callOut)}”</p>` : ""}
 
     ${pics}
     <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>try-ons ready</div></div>
@@ -138,7 +138,7 @@ async function load() {
 // and the call-out step by step (never below 60% of their size) until the card's last line clears the Next panel.
 function fitStage() {
   const st = $("#stage"), nx = $(".console-top");
-  const parts = [...st.querySelectorAll(".st-say, .st-call b, .st-in")];
+  const parts = [...st.querySelectorAll(".st-say, .st-call, .st-in")];
   parts.forEach((e) => { e.style.fontSize = ""; });
   // r24: leaving Big screen kept the stand's inline pair height (110 px after a 360x640 stand), so Normal view showed a short, cropped pair
   const p0 = st.querySelector(".st-pics"); if (p0) { p0.style.height = ""; p0.classList.remove("short"); }

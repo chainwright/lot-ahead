@@ -643,10 +643,15 @@ function render() {
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
     $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
-  const sizedLot = !s.ended && !usualSize() ? state.lots.find((l) => l.id === firstSizedId()) : null;
+  const sizedLot = !s.ended && !usualSize() && !Object.keys(loadMine()).length ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
   $("#usual-ask").hidden = !sizedLot || !mine.some((l) => l.mine.preview);
-  if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<span>Your usual size? Each card then says how it fits.</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}`;
+  // r30 (02 r29 ADV-02-3): vintage labels lie, so the exact path comes first: three numbers off a jacket that fits her,
+  // typed right here; her usual size is the fallback under it
+  if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<details class="ua-measure"><summary><b>Got a jacket that fits you?</b> Measure 3 lines →</summary><small>Lay it flat and measure it the same way. Every card then says how tonight's pieces compare. Kept on this phone.</small>
+    <div class="mine-grid">${Object.keys(sizedLot.measurements || {}).map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" placeholder="${esc(num(sizedLot.measurements[k]) ?? "")}"></label>`).join("")}</div>
+    <button class="pill acc ua-done" data-act="mine-done">Compare</button></details>
+    <div class="ua-size"><span>No tape? Your usual size:</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>`;
   // r15 (02 r14 ADV-02-2 "Which one?"): her budget is usually one piece. With two or more try-ons ready, the
   // three renders side by side answer the question only they can: which one looks right on her. The tape stays
   // for fit; the pick tells the seller whose name to call first.
@@ -906,6 +911,7 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
+  if (b.dataset.act === "mine-done") { if (Object.keys(loadMine()).length) { $("#usual-ask").innerHTML = ""; render(); } else say("Type at least one measurement, or tap your usual size.", "info"); return; }
   if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
   if (b.dataset.act === "onmodel") { const id = b.closest("[data-lot]").dataset.lot; onModel.has(id) ? onModel.delete(id) : onModel.add(id); render(); return; }
   if (b.dataset.act === "fitwhy") { const id = b.closest("[data-lot]").dataset.lot; whyOpen.has(id) ? whyOpen.delete(id) : whyOpen.add(id); render(); return; }
@@ -935,7 +941,7 @@ document.addEventListener("input", (e) => {
   const o = loadMine(), v = f.value.trim();
   if (v && num(v) != null) o[f.dataset.mine] = v; else delete o[f.dataset.mine];
   saveMine(o);
-  const lot = state.lots.find((l) => l.id === f.closest("#compare").dataset.lot);
+  const cmp = f.closest("#compare"), lot = cmp && state.lots.find((l) => l.id === cmp.dataset.lot);
   if (lot) $("#cmp-mt").innerHTML = measTable(lot);
 });
 $("#go-lots").addEventListener("click", () => $("#lots-h").scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -997,6 +1003,8 @@ function pinTags() {
   document.querySelectorAll("body.has-dock .pc.onstage .snap figure").forEach((fig) => {
     const img = fig.querySelector("img"), tag = fig.querySelector(".tag");
     if (!img || !tag || !img.naturalWidth) return;
+    // r30: the on-stage pair is cropped (cover) now, so the image fills the figure and the CSS corner is right
+    if (getComputedStyle(img).objectFit === "cover") { tag.style.left = ""; tag.style.top = ""; return; }
     const fw = fig.clientWidth, fh = fig.clientHeight, r = img.naturalWidth / img.naturalHeight;
     const w = Math.min(fw, fh * r), h = Math.min(fh, fw / r);
     tag.style.left = Math.round((fw - w) / 2 + 8) + "px"; tag.style.top = Math.round((fh - h) / 2 + 8) + "px";

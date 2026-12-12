@@ -951,3 +951,44 @@ body.has-mine .hero, body.has-mine .steps { display:none; }
 
 /* r29: the failed card's one action never breaks (live capture wrapped it while the web font loaded) */
 .tc .pill.free { white-space:nowrap; }
+
+/* r30 (02 ADV-02-4, 13 ADV-13-3 r29, P0): one script at a time. SAY is the line to read now; the call-out for the next
+   lot is a quieter second line, "After bids", grey with the names in the same size, read when the bidding closes */
+.stage .st-call.st-after { font-size:15px; color:var(--mut); line-height:1.35; margin-top:8px; }
+.stage .st-call.st-after .say-k { color:var(--mut); }
+body.tele .stage .st-call.st-after { font-size:clamp(16px, 3.4vw, 22px); }
+
+/* r30 (13 ADV-13-2 P0, 03 ADV-03-3 r29): the bid moment shows try-on and truth at the same size on every phone. On stage
+   her card is the 60/40 pair (as in split view), both images cropped from the top, labels top-left; no swipe, no 64 px
+   real thumbnail in the dock (the dock keeps the fit line and the link) */
+@media (min-height:481px) {
+  body.has-dock .pc.onstage .snap { display:grid; grid-template-columns:3fr 2fr; gap:2px; overflow:hidden; scroll-snap-type:none; }
+  body.has-dock .pc.onstage .snap figure { width:auto; flex:none; }
+  body.has-dock .pc.onstage .snap figure img { object-fit:cover; object-position:50% 12%; }
+  body.has-dock .pc.onstage .snap figure.real { background:#fff; }
+  body.has-dock .pc.onstage .snap figure.real img { object-position:50% 30%; }
+  body.has-dock .pc.onstage .snap figure.real .tag { left:8px; right:auto; }
+  body.has-dock .dock .dock-strip .dock-pics { display:none; }
+  body.has-dock .pc.onstage .pager, body.has-dock .pc.onstage .snap + .dots { display:none; }
+}
+
+/* r30: the measure-first row above her cards */
+.usual .ua-measure { display:grid; gap:6px; padding:12px; border-radius:14px; background:var(--s1); border:1px solid var(--line); }
+.usual .ua-measure b { font-size:16px; } .usual .ua-measure small { color:var(--mut); font-size:13px; line-height:1.35; }
+.usual .ua-measure .mine-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+.usual .ua-measure .mine-grid label { display:grid; gap:3px; font-size:12px; color:var(--mut); }
+.usual .ua-measure .mine-grid input { min-height:44px; font-size:16px; }
+.usual .ua-done { justify-self:start; }
+.usual .ua-size { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--mut); }
+.usual:has(.ua-measure) { display:block; }
+.usual:has(.ua-measure) .ua-size .chip { min-width:44px; }
+
+/* r30 (02/03/13 r29): pager cards end at their own content; the look card had an empty band to match a taller neighbour */
+.pager-row { align-items:flex-start; }
+/* r30 (03 r29 ADV-03-5): one rule for the Real tag inside an inset: top-left, mirroring "AI preview" on the try-on */
+.mirror > figure.inset .tag { top:4px; bottom:auto; }
+.late .lt-real b { top:2px; bottom:auto; }
+.usual .ua-measure { padding:0; } .usual .ua-measure > summary { list-style:none; cursor:pointer; min-height:48px; display:flex; align-items:center; gap:6px; padding:0 12px; color:var(--acc); font-size:14px; }
+.usual .ua-measure > summary b { color:var(--tx); font-size:15px; } .usual .ua-measure[open] { padding:0 12px 12px; } .usual .ua-measure[open] > summary { padding:0; }
+.usual .ua-measure > summary::-webkit-details-marker { display:none; }
+.usual:has(.ua-measure) .ua-size { margin-top:6px; }
