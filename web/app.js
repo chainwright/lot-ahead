@@ -308,7 +308,7 @@ async function saveWithLabel(lot) {
     g.fillStyle = MUT; fit1(`Lot ${lot.position} · ${(state.show && state.show.title) || "Lot Ahead"}`, 26, { w: 500, f: SANS });
     g.fillText(`Lot ${lot.position} · ${(state.show && state.show.title) || "Lot Ahead"}`, pad + 4, pad + H + 100);
     g.font = `500 24px ${SANS}`;
-    wrap(`AI preview: fit, colour and drape may differ${lot.texture_note ? "; the real fabric has more texture" : ""}${lot.colour_note ? "; colour may run cooler than the real piece" : ""}. · Lot Ahead`, pad + 4, pad + H + 138, 32);
+    wrap(`AI preview: fit, colour and drape may differ${lot.texture_note ? "; the real fabric has more texture" : ""}${lot.colour_note ? "; the real colour differs" : ""}. · Lot Ahead`, pad + 4, pad + H + 138, 32);
     const blob = await withXmp(await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), lot);
     const file = new File([blob], `lot-${lot.position}-ai-look-only.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: lot.title }); return; }
