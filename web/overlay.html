@@ -48,7 +48,7 @@ async function tick() {
       document.getElementById("t").innerHTML = "";
       const b = document.createElement("span"); b.textContent = s.title || "";
       const sm = document.createElement("small"); sm.textContent = [s.price, s.size].filter(Boolean).join(" · ");   // r27: inches live on the page; the stream gets the name, price, size
-      const cta = document.createElement("em"); cta.className = "cta"; cta.textContent = "See it on YOU · link in the show title";
+      const cta = document.createElement("em"); cta.className = "cta"; cta.textContent = "See it on you · link in the show title";
       document.getElementById("t").append(b, sm, cta);
       await ai.decode().catch(() => {});
       const re = document.getElementById("real"); await re.decode().catch(() => {});

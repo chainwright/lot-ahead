@@ -3,3 +3,5 @@ body[class*="th-"] .show, body[class*="th-"] .rail-h, body[class*="th-"] .say-k,
 body[class*="th-"] .stage small, body[class*="th-"] .deck, body[class*="th-"] .deck.hot b, body[class*="th-"] .lclock small,
 body[class*="th-"] .order th { text-transform:none; letter-spacing:0; }
 body[class*="th-"] p.hero em { font-style:normal; color:inherit; }
+/* r31 list A6 (02, 03-7, 13-10): the seller laptop's "Coming up" in sentence case like every other label */
+body[class*="th-"] .side-order > b, body[class*="th-"] .callout b, body[class*="th-"] .stage small { text-transform:none; letter-spacing:0; }

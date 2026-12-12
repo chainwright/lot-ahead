@@ -249,7 +249,7 @@ async function withXmp(blob, lot) {
     if (b[0] !== 0xFF || b[1] !== 0xD8) return blob;
     let at = 2;
     if (b[2] === 0xFF && b[3] === 0xE0) at = 4 + ((b[4] << 8) | b[5]);   // keep JFIF first
-    const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" xmlns:dc="http://purl.org/dc/elements/1.1/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${XESC(`Lot ${lot.position} · ${lot.title}. Left: AI try-on preview made with Clothsy AI; fit, colour and drape may differ. Right: the seller's real photo. Lot Ahead.`)}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`;
+    const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" xmlns:dc="http://purl.org/dc/elements/1.1/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${XESC(`Lot ${lot.position} · ${lot.title}. AI try-on preview made with Clothsy AI (the full image); fit, colour and drape may differ. The tag top-right holds the seller's real photo. Lot Ahead.`)}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`;
     const body = new TextEncoder().encode("http://ns.adobe.com/xap/1.0/\0" + xmp), len = body.length + 2;
     if (len > 65535) return blob;
     const seg = new Uint8Array(4 + body.length); seg.set([0xFF, 0xE1, len >> 8, len & 255]); seg.set(body, 4);
@@ -262,23 +262,53 @@ async function saveWithLabel(lot) {
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   try {
     const [a, b] = await Promise.all([load(lot.photo), load(pv_url(lot))]);
-    const H = 1000, W = 800, pad = 16, c = document.createElement("canvas");
-    c.width = W * 2 + pad * 3; c.height = H + 120;
+    // r31 list A1 (02-5, 03-1, 13-1 P0): the file that leaves the app is drawn in the Hang tag look, the same object as
+    // her card: the try-on fills the frame, the real photo hangs on it as a kraft tag, the label and AI mark are painted in.
+    try { await Promise.all([document.fonts.load('400 44px "Young Serif"'), document.fonts.load('700 28px "Instrument Sans"')]); } catch (_) {}
+    const BG = "#2B1D2C", KR = "#C9A26B", INK = "#23161F", TX = "#F3E9F0", MUT = "#CDBBC9";
+    const SANS = '"Instrument Sans", system-ui, sans-serif', SERIF = '"Young Serif", Georgia, serif';
+    const W = 960, H = 1200, pad = 24, cap = 210, c = document.createElement("canvas");
+    c.width = W + pad * 2; c.height = H + pad + cap;
     const g = c.getContext("2d");
-    g.fillStyle = "#0E0E11"; g.fillRect(0, 0, c.width, c.height);
-    const draw = (img, x) => { const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
-      g.save(); g.beginPath(); g.rect(x, pad, W, H); g.clip(); g.drawImage(img, x + (W - w) / 2, pad + (H - h) / 2, w, h); g.restore(); };
-    draw(b, pad); draw(a, pad * 2 + W);            // same order as on the page: preview left, real photo right
-    const tag = (txt, x, bg, fg) => { g.font = "700 34px Archivo, sans-serif"; const tw = g.measureText(txt).width;
-      g.fillStyle = bg; g.fillRect(x + 16, pad + 16, tw + 28, 54); g.fillStyle = fg; g.fillText(txt, x + 30, pad + 55); };
-    tag("AI preview", pad, "rgba(0,0,0,.78)", "#FF7A59");
-    tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
-    g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
-    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment${lot.texture_note ? "; the real fabric has more texture" : ""}. · Lot Ahead`, pad, H + 80);
-    // r18 (13 r17 ADV-13-3): a square "AI" mark in the corner of the try-on half, and the file says what it is in its
-    // own metadata (IPTC digital source type in XMP: a composite with AI-made media). Not a signed C2PA manifest.
-    g.fillStyle = "#FF7A59"; g.fillRect(pad + W - 86, pad + 16, 70, 70); g.fillStyle = "#0E0E11"; g.font = "800 38px Archivo, sans-serif";
-    g.fillText("AI", pad + W - 51 - g.measureText("AI").width / 2, pad + 65);
+    g.fillStyle = BG; g.fillRect(0, 0, c.width, c.height);
+    const cover = (img, x, y, w0, h0) => { const r = Math.max(w0 / img.width, h0 / img.height), w = img.width * r, h = img.height * r;
+      g.save(); g.beginPath(); g.rect(x, y, w0, h0); g.clip(); g.drawImage(img, x + (w0 - w) / 2, y + (h0 - h) / 2, w, h); g.restore(); };
+    const contain = (img, x, y, w0, h0) => { const r = Math.min(w0 / img.width, h0 / img.height), w = img.width * r, h = img.height * r;
+      g.drawImage(img, x + (w0 - w) / 2, y + (h0 - h) / 2, w, h); };
+    cover(b, pad, pad, W, H);                                    // her try-on, the whole frame
+    // "AI preview" chip top-left, as on screen (kraft on ink)
+    g.font = `700 30px ${SANS}`; const lw = g.measureText("AI preview").width;
+    g.fillStyle = INK; g.fillRect(pad + 20, pad + 20, lw + 32, 50); g.strokeStyle = KR; g.lineWidth = 2; g.strokeRect(pad + 21, pad + 21, lw + 30, 48);
+    g.fillStyle = KR; g.fillText("AI preview", pad + 36, pad + 56);
+    // the real piece: a kraft tag on a string, top-right, the real photo whole on it (no crop, so colour can be compared)
+    const tw = 380, th = 500, tx = pad + W - tw - 28, ty = pad + 70;
+    g.strokeStyle = "#E9DCC5"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(tx + tw / 2 + 40, pad); g.lineTo(tx + tw / 2, ty + 14); g.stroke();
+    g.save(); g.translate(tx + tw / 2, ty + th / 2); g.rotate(-4 * Math.PI / 180); g.translate(-tw / 2, -th / 2);
+    g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 24; g.shadowOffsetY = 10;
+    g.fillStyle = KR; g.beginPath(); g.roundRect(0, 0, tw, th, [8, 8, 22, 22]); g.fill(); g.shadowColor = "transparent";
+    g.fillStyle = "#3B2A3D"; g.fillRect(12, 34, tw - 24, th - 92); contain(a, 12, 34, tw - 24, th - 92);
+    g.fillStyle = BG; g.beginPath(); g.arc(tw / 2, 16, 8, 0, Math.PI * 2); g.fill();          // the punched hole
+    g.fillStyle = INK; g.font = `700 28px ${SANS}`; g.fillText("Real", 16, th - 22);
+    g.font = `500 22px ${SANS}`; const pr = lot.price ? `$${String(lot.price).replace(/^\$/, "")}` : `Lot ${lot.position}`;
+    g.fillText(pr, tw - 16 - g.measureText(pr).width, th - 22);
+    g.restore();
+    // r18 (13 r17 ADV-13-3) kept: a square "AI" mark in the try-on's corner, now kraft, with "AI-generated" under it,
+    // and the file says what it is in its own metadata (IPTC digital source type in XMP). Not a signed C2PA manifest.
+    const mx = pad + 20, my = pad + H - 130;
+    g.fillStyle = KR; g.fillRect(mx, my, 76, 76); g.fillStyle = INK; g.font = `700 40px ${SANS}`;
+    g.fillText("AI", mx + 38 - g.measureText("AI").width / 2, my + 53);
+    g.fillStyle = "rgba(35,22,31,.82)"; g.font = `700 22px ${SANS}`; const gw = g.measureText("AI-generated").width;
+    g.fillRect(mx, my + 84, gw + 20, 34); g.fillStyle = TX; g.fillText("AI-generated", mx + 10, my + 108);
+    // caption strip: lot name in Young Serif, show and the honest line in Instrument Sans
+    const fit1 = (t, px, face) => { let f = px; g.font = `${face.w} ${f}px ${face.f}`; while (g.measureText(t).width > W - 8 && f > 20) { f -= 2; g.font = `${face.w} ${f}px ${face.f}`; } };
+    const wrap = (t, x, y, lh) => { const out = []; let line = ""; for (const w of t.split(" ")) { const tst = line ? line + " " + w : w;
+      if (g.measureText(tst).width > W - 8 && line) { out.push(line); line = w; } else line = tst; } if (line) out.push(line);
+      out.slice(0, 3).forEach((l, i) => g.fillText(l, x, y + i * lh)); };
+    g.fillStyle = TX; fit1(lot.title, 44, { w: 400, f: SERIF }); g.fillText(lot.title, pad + 4, pad + H + 60);
+    g.fillStyle = MUT; fit1(`Lot ${lot.position} · ${(state.show && state.show.title) || "Lot Ahead"}`, 26, { w: 500, f: SANS });
+    g.fillText(`Lot ${lot.position} · ${(state.show && state.show.title) || "Lot Ahead"}`, pad + 4, pad + H + 100);
+    g.font = `500 24px ${SANS}`;
+    wrap(`AI preview: fit, colour and drape may differ${lot.texture_note ? "; the real fabric has more texture" : ""}${lot.colour_note ? "; colour may run cooler than the real piece" : ""}. · Lot Ahead`, pad + 4, pad + H + 138, 32);
     const blob = await withXmp(await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)), lot);
     const file = new File([blob], `lot-${lot.position}-ai-look-only.jpg`, { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: lot.title }); return; }
@@ -372,7 +402,7 @@ function fitChip(lot) {
   const f = fitVerdict(lot);
   if (!f) return "";
   const why = whyOpen.has(lot.id) ? `<small>${worst(lot) ? "From your own piece's measurements, not the picture." : "From the size you gave, not the picture."}</small>` : "";
-  return `<button type="button" class="fitchip ${f.ok ? "same" : ""}" data-act="fitwhy" aria-expanded="${whyOpen.has(lot.id)}" aria-label="Fit: ${esc(f.v)}. Where this comes from"><b>${esc(f.v)}</b>${f.s ? ` · ${esc(f.s)}` : ""} <i aria-hidden="true">ⓘ</i>${why}</button>`;
+  return `<button type="button" class="fitchip ${f.ok ? "same" : ""}" data-act="fitwhy" aria-expanded="${whyOpen.has(lot.id)}" aria-label="Fit: ${esc(f.v)}. Where this comes from"><b>${esc(f.v)}</b>${f.s ? ` <span class="fs">· ${esc(f.s)} <i aria-hidden="true">ⓘ</i></span>` : ` <i aria-hidden="true">ⓘ</i>`}${why}</button>`;
 }
 // r24 (13 r23 ADV-13-1, KROMA's "comes from the measurement"): where she decides, the line says which to trust
 function fitLine(lot, chip, src) {
@@ -590,10 +620,14 @@ function pdots(row) {
 function render() {
   if (!state) return;
   const s = state.show, v = state.viewer;
-  $("#host").textContent = s.seller ? `with ${s.seller}${s.where && !s.ended ? ` · live ${s.where}` : ""}` : "";
+  const cur = state.lots.find((l) => l.id === s.current);
+  // r31 list A4 (02-10, 03-6, 13-4): once live, the start time is past and wrapped "· 8:00 PM" onto its own line
+  // beside the Live pill; live, the line says where it is now and drops the time.
+  // Live, the red pill already says it; the line keeps only who (r31 capture: "· on Whatnot now" still wrapped at 390).
+  const onAir = !!cur && !s.ended;
+  $("#host").textContent = s.seller ? `with ${s.seller}${s.where && !s.ended && !onAir ? ` · live ${s.where}` : ""}` : "";
   $("#title").textContent = s.title;
   $("#demo").hidden = !s.demo;
-  const cur = state.lots.find((l) => l.id === s.current);
   $("#live").hidden = !cur || s.ended;
   document.body.classList.toggle("is-live", !!cur && !s.ended);
   document.body.classList.toggle("is-ended", !!s.ended);
