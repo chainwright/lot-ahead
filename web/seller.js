@@ -338,13 +338,13 @@ async function ckCell(r) {
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
     return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI preview</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
-      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${u && !r.held_by_seller ? `<button class="btn small ghost${r.texture_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-on="${r.texture_note ? "" : "1"}">${r.texture_note ? "✓ Fabric warned" : "Fabric flat · warn"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
+      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${u && !r.held_by_seller ? `<button class="btn small ghost${r.texture_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-on="${r.texture_note ? "" : "1"}">${r.texture_note ? "✓ Fabric warned" : "Fabric flat · warn"}</button><button class="btn small ghost${r.colour_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-kind="colour" data-on="${r.colour_note ? "" : "1"}">${r.colour_note ? "✓ Colour warned" : "Colour off · warn"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-texture]");
   if (!b) return;
-  await api("/api/texture", { lot: b.dataset.texture, on: !!b.dataset.on });
+  await api("/api/texture", { lot: b.dataset.texture, on: !!b.dataset.on, kind: b.dataset.kind || "fabric" });
   load();
 });
 document.addEventListener("click", async (e) => {

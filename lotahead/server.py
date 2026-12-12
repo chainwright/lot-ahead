@@ -111,6 +111,7 @@ class Show:
         # r26 (02 r25 ADV-02-4, 13 ADV-13-7): lots whose try-on visibly flattens the fabric (tweed, knit, print);
         # the seller marks it on the check tile and every viewer card of that lot says so
         self.texture_lots: set = set()
+        self.colour_lots: set = set()          # r30 (02 r30 ADV-02-3): the render drifts in colour too (lilac vs warm grey)
         # r24 (03 r23 ADV-03-1): a saved shared-model render of one lot (a real try-on from an earlier check run),
         # shown on the viewer's cold screen until tonight's own check render of that lot is in. Never a blank first screen.
         # r26 (03 r25 ADV-03-3, 02 r25 texture): several saved renders (lot -> file), and "showcase" names the lot
@@ -375,7 +376,7 @@ class Show:
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}), "condition": lot.get("condition"),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
-                             "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
+                             "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "colour_note": lid in self.colour_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where, "platform": self.platform,
                              "current": s.current_lot,
@@ -435,6 +436,7 @@ class Show:
         r["model_state"] = mj.state if mj else None
         r["held_by_seller"] = lot in self.held_lots
         r["texture_note"] = lot in self.texture_lots
+        r["colour_note"] = lot in self.colour_lots
         rx = self.reactions.get(lot, {})
         r["want"] = sum(1 for x in rx.values() if x == "want")
         r["not_on_me"] = sum(1 for x in rx.values() if x == "not")
@@ -741,11 +743,12 @@ class Show:
             x = self.looks.get((viewer, base, top))
             return x["blob"] if x and x["state"] == "ready" and not self.ended else None
 
-    def texture_lot(self, lot, on: bool):
+    def texture_lot(self, lot, on: bool, kind: str = "fabric"):
         with self.lock:
-            if lot not in self.lots:
+            if lot not in self.lots or kind not in ("fabric", "colour"):
                 return 400, {"message": "Bad request."}
-            (self.texture_lots.add if on else self.texture_lots.discard)(lot)
+            box = self.texture_lots if kind == "fabric" else self.colour_lots
+            (box.add if on else box.discard)(lot)
         return 200, {"ok": True}
 
     def hold_lot(self, lot, hold: bool):
@@ -1169,7 +1172,7 @@ def make_handler(show: Show, seller_token: str):
                 d = self._json() or {}
                 if not ID_RE.match(str(d.get("lot", ""))):
                     return self._send(400, {"message": "Bad request."})
-                return self._send(*show.texture_lot(d["lot"], bool(d.get("on", True))))
+                return self._send(*show.texture_lot(d["lot"], bool(d.get("on", True)), str(d.get("kind") or "fabric")))
             if path == "/api/hold":
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})

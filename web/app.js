@@ -299,6 +299,11 @@ function eta(lot) {
   if (lot.opened) return "Shown";
   return lot.eta_s != null ? `~${Math.max(1, Math.round(lot.eta_s / 60))} min` : "";
 }
+// r30 list P6 (02-13 r30): one fixed line on a grid tile, "21 · 30 · 25 in", with the key said once above the grid
+function tileMeas(m) {
+  const order = ["pit to pit", "length", "sleeve"], v = order.map((k) => num((m || {})[k])).filter((x) => x != null);
+  return v.length === 3 ? `${v.join(" · ")} in` : measLine(m);
+}
 function measLine(m) {
   const short = { "pit to pit": "Pit", "length": "Len", "sleeve": "Sleeve", "shoulder": "Shldr", "bust": "Bust", "waist": "Waist" };
   return Object.entries(m || {}).map(([k, v]) => `${esc(short[k] || k)} ${esc(v)}`).join(" · ");
@@ -415,7 +420,7 @@ function tile(lot) {
   return `<article class="tile ${cls} ${lot.skipped || lot.opened && (s.ended || lot.id !== s.current) ? "past" : ""}" data-lot="${esc(lot.id)}">
     <figure class="real"><img src="${esc(small(lot.photo, 400))}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
       ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Trying on" : "Try on"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
-    <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl">${measLine(lot.measurements)}</div>
+    <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl" title="${esc(measLine(lot.measurements))}">${tileMeas(lot.measurements)}</div>
       <div class="tp"><b>${esc(lot.price)}</b><small>${esc(eta(lot))}</small></div></div>
   </article>`;
 }
@@ -568,7 +573,7 @@ function piece(lot) {
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
-        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) && !heldOnce() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}${clock}${m.preview && lot.texture_note ? `<span class="texnote">Real fabric has more texture</span>` : ""}</div>`
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) && !heldOnce() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}${clock}${m.preview && (lot.texture_note || lot.colour_note) ? `<span class="texnote">${lot.texture_note && lot.colour_note ? "Real colour and fabric differ" : lot.colour_note ? "Real colour differs" : "Real fabric has more texture"}</span>` : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
     <div class="pb">${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && (isDeck || (m.preview && fitChip(lot))) ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
@@ -810,7 +815,8 @@ function lookBlock(top) {
   const row = (b) => {
     const x = looks.find((k) => k.base === b.id && k.top === top.id);
     if (x && x.state === "ready") return `<figure class="look"><img src="/api/look?base=${esc(b.id)}&top=${esc(top.id)}" alt="You in ${esc(top.title)} over ${esc(b.title)}"><span class="tag ai">AI preview · 2 pieces</span><figcaption>${esc(top.title)} over your Lot ${b.position} try-on</figcaption></figure>`;
-    if (x && x.state === "rendering") return `<p class="look-wait"><i></i>Putting the ${esc(top.title.toLowerCase())} on over your Lot ${b.position} try-on · about a minute</p>`;
+    // r30 list P3 (03-7 r30): the look's wait uses the same 4:5 frame as every other wait: her base try-on dimmed, the cause, a line
+    if (x && x.state === "rendering") return `<figure class="ai wait trying look-making" style="background-image:url('${esc(small(pv_url(b), 480))}')"><div class="tc"><span class="tk">Putting it on you</span><b>${esc(top.title)} over your Lot ${b.position}</b><p>About a minute</p></div><i class="prog slow"></i></figure>`;
     if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
     return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position}</button>`;   // r21 (03-3): one line; the section names the piece underneath
   };

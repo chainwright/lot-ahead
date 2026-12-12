@@ -1010,3 +1010,6 @@ body.tele .stage .st-call.st-after { font-size:clamp(16px, 3.4vw, 22px); }
 .bulk { margin-top:10px; } .bulk > summary { cursor:pointer; color:var(--acc); font-weight:700; min-height:44px; display:flex; align-items:center; }
 .bulk textarea { width:100%; min-height:110px; border-radius:10px; border:1px solid var(--line); background:var(--s2); color:var(--tx); padding:10px; font:14px/1.4 inherit; }
 .bulk .bulk-photos { display:grid; gap:4px; margin:8px 0; } .bulk .bulk-photos span { font-size:13px; color:var(--mut); }
+.alone { display:block; margin-top:6px; font-size:13px; color:var(--mut); }   /* r30 list U3 (02-6 r30) */
+.look-making { aspect-ratio:4/5; margin:8px 0; border-radius:12px; background-size:cover; background-position:50% 15%; }
+.lots-key { margin:-4px 0 10px; font-size:13px; color:var(--mut); }
