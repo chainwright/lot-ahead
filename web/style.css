@@ -682,3 +682,14 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 /* r19 (03 r19 ADV-03-2): one-row dock while someone else's lot is on */
 .dock-next.one { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .dock-next.one .deck-jump { flex:none; min-height:44px; display:inline-flex; align-items:center; padding:0 14px; border-radius:22px; border:1px solid var(--line); color:var(--fg); text-decoration:none; font-weight:700; font-size:14px; }
+
+/* r19 (03 r19 ADV-03-1): Mirror, the try-on held on the stand phone for the whole lot */
+#bodyview.bv-mirror { cursor:default; }
+#bodyview.bv-mirror.with-say .bv-say { height:22%; }
+#bodyview.bv-mirror.with-say .bv-ai, #bodyview.bv-mirror.with-say .bv-bg { top:22%; height:calc(78% - 96px); }
+#bodyview.bv-mirror.with-say .bv-real { top:calc(22% + 12px); }
+#bodyview.bv-mirror .bv-tag { bottom:112px; }
+#bodyview .bv-nav { position:absolute; left:0; right:0; bottom:0; height:96px; display:flex; gap:10px; padding:12px 16px; background:var(--bg); border-top:1px solid var(--line); z-index:3; }
+#bodyview .bv-nav .bv-off { flex:none; min-height:44px; }
+#bodyview .bv-nav .bv-next { flex:1; min-height:64px; font-size:24px; }
+#bodyview .bv-nav .bv-next { min-width:0; }

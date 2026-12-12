@@ -38,6 +38,8 @@ async function load() {
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
   const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
+  $("#mirror").hidden = !s.current || s.ended || !document.body.classList.contains("tele");
+  $("#mirror").setAttribute("aria-pressed", String(mirrorOn()));
   document.body.classList.toggle("pre-show", !s.current && !s.ended);
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
@@ -95,7 +97,8 @@ async function load() {
     if (lastLot !== undefined) scrollTo(0, 0);
     // r13 (02 ADV-02-1): on Big screen, every new lot opens with 4 s of the piece on a body, then the say line
     // comes back by itself, so the try-on is part of the show for the whole stream, hands-free
-    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, 4000, true);
+    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, mirrorOn() ? 0 : 4000, true);
+    else if (!cur || !cur.model_preview || cur.held_by_seller) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
     lastLot = s.current;
   }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
@@ -237,12 +240,14 @@ setInterval(load, 2000);
 const teleBtn = $("#tele");
 function setTele(on) {
   document.body.classList.toggle("tele", on);
+  if (!on) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
   requestAnimationFrame(fitStage);
   teleBtn.setAttribute("aria-pressed", String(on));
   teleBtn.textContent = on ? "Normal view" : "Big screen";
   try { localStorage.setItem("la_tele", on ? "1" : "0"); } catch (_) {}
 }
 teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
+$("#mirror").addEventListener("click", () => setMirror(!mirrorOn()));
 try { if (localStorage.getItem("la_tele") === "1") setTele(true); } catch (_) {}
 
 // Before Start (r6, seat 03): the seller sees each piece on the sample model and can hold the ones the
@@ -331,10 +336,23 @@ window.onSmall = () => { if (typeof load === 'function') load(); };
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("#body");
   if (b) { const row = (lastRows || []).find((r) => r.lot === b.dataset.lot); if (row) showBody(row, 6000); return; }
-  const o = e.target.closest("#bodyview"); if (o) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
+  if (e.target.closest(".bv-off")) { setMirror(false); return; }
+  if (e.target.closest(".bv-next")) { $("#next").click(); return; }
+  const o = e.target.closest("#bodyview"); if (o && !o.classList.contains("bv-mirror")) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
 });
 // Her hands hold the garment: the card closes by itself (a draining bar shows how long is left); a tap still closes it.
 // r18 (13 r17 ADV-13-4): on Big screen the slate after Next keeps her SAY line on top (she opens bids while it shows)
+// r19 (03 r19 ADV-03-1 P0): "Mirror". A phone seller's hands hold the garment, so the stand phone next to the camera
+// keeps the piece on a body for the whole lot (ms = 0): SAY on top, the try-on in the middle, Next at the bottom.
+// The camera sees the real piece in her hands and the same piece on a body, in one frame, with no hands.
+function mirrorOn() { try { return localStorage.getItem("la_mirror") === "1"; } catch (_) { return false; } }
+function setMirror(on) {
+  try { localStorage.setItem("la_mirror", on ? "1" : "0"); } catch (_) {}
+  $("#mirror").setAttribute("aria-pressed", String(on));
+  const o = $("#bodyview"); if (o) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
+  const cur = (lastRows || []).find((r) => r.lot === lastLot);
+  if (on && cur && cur.model_preview && !cur.held_by_seller) showBody(cur, 0, true);
+}
 async function showBody(row, ms, say) {
   const u = await modelUrl(row.lot);
   if (!u) return;
@@ -343,14 +361,16 @@ async function showBody(row, ms, say) {
   const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
   o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
     <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
-    <p class="bv-t">${esc(row.title)}<small>Closes by itself · tap to close now</small></p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`;
+    ${ms ? `<p class="bv-t">${esc(row.title)}<small>Closes by itself · tap to close now</small></p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`
+         : `<div class="bv-nav"><button class="btn bv-off" type="button">Mirror off</button><button class="next bv-next" type="button">Next lot →</button></div>`}`;
+  if (!ms) o.classList.add("bv-mirror");
   if (say) {
     o.classList.add("with-say"); const p = document.createElement("p"); p.className = "bv-say"; o.prepend(p);
     const sync = () => { const t = $("#stage .st-say"); p.textContent = t ? t.textContent.replace(/^Say/, "") : ""; p.hidden = !p.textContent; };
     sync(); o._s = setInterval(sync, 300);
   }
   document.body.appendChild(o);
-  o._t = setTimeout(() => { clearInterval(o._s); o.remove(); }, ms);
+  if (ms) o._t = setTimeout(() => { clearInterval(o._s); o.remove(); }, ms);
 }
 
 // r15 (03 r14 ADV-03-10): a percent only from 3 up, as the "Did seeing it help?" lines already do; below that "2 of 2"
