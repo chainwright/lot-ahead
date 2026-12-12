@@ -67,12 +67,15 @@ async function load() {
   handle = (show.viewer && show.viewer.handle) || "";
   $("#seller").textContent = (show.show && show.show.seller) || "Demo shop";
   const cur = show.show && show.show.current, lot = cur && show.lots.find((l) => l.id === cur);
+  if (!lot && !show.show.ended) preShow();
   if (!lot || lot.id === lotId) return;
+  clearInterval(pre);
   lotId = lot.id; mine = false; price = parseInt(String(lot.price || "$0").replace(/\D/g, ""), 10) || 0;
   $("#cam").src = lot.photo; $("#lot").textContent = `Lot ${lot.position}`; $("#ttl").textContent = lot.title;
   $("#bid").textContent = money(price); $("#state").textContent = "";
   $("#go").disabled = false; $("#go").textContent = `Bid ${money(price + 2)}`;
-  chat([["vintage_lou", "that tweed was so nice"], ["kd.finds", "what size is this one?"], ["Rae", `Lot ${lot.position}, bids are open`]]);
+  // judges r3 (06 ADV-06-10): the old lines praised "that tweed" on every lot; chat now talks about the lot that is up
+  chat([["vintage_lou", `ooh, the ${lot.title.toLowerCase()}`], ["kd.finds", "what size is this one?"], ["Rae", `Lot ${lot.position}, bids are open`]]);
   t0 = Date.now(); clearInterval(tick); tick = setInterval(render, 200); render();
 }
 $("#go").addEventListener("click", () => {
@@ -80,6 +83,21 @@ $("#go").addEventListener("click", () => {
   $("#bid").textContent = money(price); $("#go").textContent = `Bid ${money(price + 2)}`;
   $("#state").textContent = `You're the top bidder${handle ? " · " + handle : ""}`;
 });
+// Film only (script r3, 12 ADV-12-3): before the first lot, ?starts_in=<s> counts down to the show, so the film can put
+// the show's clock (down) beside her try-on clock (up). Without the parameter the page just waits for the first lot.
+let pre = null;
+function preShow() {
+  const s = parseInt(new URLSearchParams(location.search).get("starts_in") || "", 10);
+  if (!(s > 0) || pre) return;
+  const end = Date.now() + s * 1000;
+  $("#ttl").textContent = "Show starts soon";
+  const step = () => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    $("#lot").textContent = `Starts in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    $("#secs").textContent = left; $("#timer").style.setProperty("--p", Math.min(100, (left / s) * 100));
+  };
+  pre = setInterval(step, 250); step();
+}
 load(); setInterval(load, 2000);
 </script>
 </body>

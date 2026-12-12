@@ -1,0 +1,24 @@
+{
+ "id": "film_flashback",
+ "title": "Last month's drop",
+ "seller": "Rae's Rack (demo shop)",
+ "where": "on stream \u00b7 8:00 PM",
+ "stream_url": "/stand-in-stream",
+ "budget": 60,
+ "platform": "Stream",
+ "lots": [
+  {
+   "id": "lot1",
+   "title": "Wool lounge jacket",
+   "price": "$52",
+   "size": "fits like M",
+   "measurements": {
+    "pit to pit": "21 in",
+    "length": "30 in",
+    "sleeve": "25 in"
+   },
+   "photo": "shows/demo/add_example.jpg",
+   "condition": "Good \u00b7 light pilling"
+  }
+ ]
+}
