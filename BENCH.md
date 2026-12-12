@@ -54,3 +54,13 @@ Invariants: one star per viewer, a star is always a want, moving or undoing it t
 What it found on its first runs (all fixed): an added piece reused a removed piece's id, so the old render key blocked the new check (server error, piece half-added); repeating a look reused its Idempotency-Key, so the API would replay the old job while we counted a new credit; a removed piece's finished check kept counting against the model's quota, so later pieces got no check.
 
 Mutation checks: moving the star without taking its want → 10/120 fail; look cap raised from 2 to 9 → 7/120 fail.
+
+## Bell bench (r19, 2026-12-11; `python3 -m bench.bench_r15 160`, class `bell`, 40 seeds)
+"Call me when it's up" under hostile shows: random bells on and off, un-hearts, "Not on me", deleted photos, the
+seller hiding a piece's previews mid-show, Next and End show. Invariants B1–B7 are in the file's docstring.
+First run: 4/40 failed on B7: after the seller hid a piece's previews, the console still told her to call the
+viewers who had belled it (their previews were already taken down). Fixed in `Show.hold_lot` (bells and stars on
+that piece are cleared); unit test `test_hold_takes_the_bells_off_that_piece`; the test fails with the fix removed.
+After the fix: star 40/0, looks 40/0, add 40/0, bell 40/0.
+An early B3 alarm ("un-heart kept the bell") was the bench's own mistake: un-hearting a piece whose preview is
+already made keeps the preview (by design), so the bell stays legitimately; B3 now checks only hearts that went.

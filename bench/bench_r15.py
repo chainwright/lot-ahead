@@ -8,6 +8,10 @@ Each seed is one hostile show. Invariants a viewer or the seller would notice if
   looks  L1 at most 2 live looks per viewer; L2 every accepted look is one counted credit (look_starts) and the
          count survives End show; L3 the shared model never gets a look; L4 nothing after End show or forget;
          L5 a look always puts a garment on her own try-on of another piece (person = uploaded try-on)
+  bell   B1 a bell only lands on a piece she sees on herself that hasn't gone up; B2 the seller's want_names for a
+         lot are exactly the named viewers whose bell is on it; B3 un-hearting or "Not on me" takes the bell off;
+         B4 deleting her photo takes every bell off; B5 a bell's Undo keeps the heart; B6 no bell after End show;
+         B7 nobody is called for a piece the seller held from previews
   add    A1 pieces are added only before Start; A2 the running order and the lot list agree; A3 every added
          piece has a garment id and a model-check render; A4 a removed piece leaves no photo on disk and no
          live job; A5 bad input never adds a piece
@@ -26,7 +30,7 @@ from lotahead.server import ROOT, SAMPLE_VIEWER, Show
 
 SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
 JPEG = (ROOT / "shows" / "demo" / "lot5.jpg").read_bytes()
-CLASSES = ["star", "looks", "add"]
+CLASSES = ["star", "looks", "add", "bell"]
 LIVE = ("check_passed", "shown", "queued", "started")
 
 
@@ -92,6 +96,67 @@ def star(seed, rnd, s, c, bad):
             want = sorted(s.handles[w] for w, l in s.picks.items() if l == row["lot"] and w in s.handles)
             if row["pick_names"] != want:
                 bad.append(f"S6 pick_names {row['pick_names']} != {want}")
+
+
+def bell(seed, rnd, s, c, bad):
+    lots = list(s.lots)
+    vs = [f"v{seed}b{i:02d}" for i in range(rnd.randint(2, 12))]
+    for v in vs:
+        s.set_photo(v, JPEG)
+        for lot in rnd.sample(lots, 3):
+            s.heart(v, lot)
+        if rnd.random() < 0.7:
+            s.handles[v] = f"@n{v[-5:]}"
+    tick(s, c, rnd.randint(0, 70))
+    for _ in range(rnd.randint(10, 60)):
+        v, lot, op = rnd.choice(vs), rnd.choice(lots), rnd.random()
+        page = s.view(v); L = next(l for l in page["lots"] if l["id"] == lot)
+        if op < 0.4:
+            code, _ = s.callme(v, lot, True)
+            if code == 200 and not (L.get("mine") or {}).get("preview"):
+                bad.append(f"B1 bell on {lot} without her preview")
+            if code == 200 and L.get("opened") and page["show"].get("current") != lot:
+                bad.append(f"B1 bell on {lot} after it went up")
+            if code == 200 and s.ended:
+                bad.append("B6 bell after End show")
+        elif op < 0.5:
+            had = bool(L.get("mine"))
+            s.callme(v, lot, False)
+            if had and not mine(s, v, lot) and not s.ended:
+                bad.append(f"B5 bell Undo dropped the heart on {lot}")
+        elif op < 0.6:
+            s.unheart(v, lot)
+            if not mine(s, v, lot) and s.reactions.get(lot, {}).get(v) == "want":
+                bad.append(f"B3 un-heart kept the bell on {lot}")
+        elif op < 0.67:
+            s.react(v, lot, False)
+            if s.reactions.get(lot, {}).get(v) == "want":
+                bad.append(f"B3 Not on me kept the bell on {lot}")
+        elif op < 0.74:
+            s.forget(v)
+            if any(rx.get(v) == "want" for rx in s.reactions.values()):
+                bad.append("B4 forget left a bell")
+            s.set_photo(v, JPEG)
+            if rnd.random() < 0.7:
+                s.handles[v] = f"@n{v[-5:]}"
+            for l2 in rnd.sample(lots, 2):
+                s.heart(v, l2)
+        elif op < 0.8:
+            s.hold_lot(lot, rnd.random() < 0.7)
+        elif op < 0.92:
+            tick(s, c, rnd.randint(1, 20))
+        elif op < 0.99 and s.sched.current_idx < len(s.sched.order) - 1:
+            s.next_lot()
+        elif op >= 0.99:
+            s.end()
+        if s.ended:
+            break
+        for row in s.console()["rows"]:
+            exp = sorted(s.handles[w] for w, x in s.reactions.get(row["lot"], {}).items() if x == "want" and w in s.handles)
+            if row["want_names"] != exp:
+                bad.append(f"B2 want_names {row['want_names']} != {exp}")
+            if row["lot"] in s.held_lots and row["want_names"]:
+                bad.append(f"B7 {row['lot']} held but calls {row['want_names']}")
 
 
 def looks(seed, rnd, s, c, bad, f):
@@ -201,6 +266,8 @@ def scenario(seed):
         star(seed, rnd, s, c, bad)
     elif cls == "looks":
         looks(seed, rnd, s, c, bad, f)
+    elif cls == "bell":
+        bell(seed, rnd, s, c, bad)
     else:
         add(seed, rnd, s, c, bad)
     return cls, sorted(set(bad))

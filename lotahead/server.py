@@ -664,6 +664,11 @@ class Show:
                 self.held_lots.add(lot)
                 for v in [v for v, ls in self.sample_hearts.items() if lot in ls]:
                     self.sample_hearts[v].remove(lot)
+                # r19 (bench B7): her bell rested on a preview the seller has now taken down, so nobody is called
+                # for this piece; the viewer's card already says why ("The seller held try-on previews…")
+                self.reactions.pop(lot, None)
+                for v in [v for v, l in self.picks.items() if l == lot]:
+                    self.picks.pop(v)
                 for j in list(self.sched.jobs.values()):       # queued renders for this lot never start
                     if j.lot == lot and j.viewer != SAMPLE_VIEWER and j.state == "queued":
                         self.sched.unheart(lot, j.viewer)

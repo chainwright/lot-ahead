@@ -477,6 +477,18 @@ class TestR13(unittest.TestCase):
         s.end()
         self.assertIsNone(s.showcase_lot())
 
+    def test_hold_takes_the_bells_off_that_piece(self):
+        # r19 bench B7: the seller must not be told to call someone for a piece whose previews she just hid
+        c, f, s = make_show()
+        s.set_photo("v1", JPEG); s.heart("v1", "lot2"); s.handles["v1"] = "@maya"
+        run(s, c, 120)
+        self.assertEqual(s.callme("v1", "lot2", True)[0], 200)
+        row = lambda: next(r for r in s.console()["rows"] if r["lot"] == "lot2")
+        self.assertEqual(row()["want_names"], ["@maya"])
+        s.hold_lot("lot2", True)
+        self.assertEqual(row()["want_names"], [])
+        self.assertEqual(row()["want"], 0)
+
     def test_view_marks_held_lots_for_the_late_joiner_screen(self):
         # r19: the late-joiner screen must not offer a piece the seller held previews for
         c, f, s = make_show()
