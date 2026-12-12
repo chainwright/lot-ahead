@@ -409,7 +409,7 @@ function react(lot) {
   // r18 (13 r17 ADV-13-1 P0, 02 ADV-02-3): once the show is live there is no star. A card that isn't up yet has one
   // action for the moment: "I'm in" (the seller says her name one lot ahead), or plain status if she already is.
   if (s.current && !s.ended && lot.id !== s.current) {
-    if (!lot.mine.want) return `<div class="react one"><button class="pill acc" data-act="want" data-lot="${id}">I'm in${lot.price ? ` · ${esc(lot.price)}` : ""}</button></div>`;
+    if (!lot.mine.want) return `<div class="react one"><button class="pill acc" data-act="want" data-lot="${id}">I'm in${lot.price ? ` · from ${esc(lot.price)}` : ""}</button></div>`;
     if (state.viewer.handle || nameSkipped) return `<div class="react done"><span>${lot.mine.pick ? "★ Your pick" : "✓ You're in"} · nothing to tap. Bid in Whatnot when it's on.</span></div>`;
   }
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
