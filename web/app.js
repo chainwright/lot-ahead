@@ -504,9 +504,10 @@ function render() {
   document.body.classList.toggle("is-live", !!cur && !s.ended);
   document.body.classList.toggle("is-ended", !!s.ended);
   const nx = cur && !s.ended ? nextMine(cur) : null;
-  const live = cur && !s.ended ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : nx && nx.away > 1 ? ` · your Lot ${nx.lot.position} is ${nx.away} away` : ""}` : "";   // r19: "next" is said once, on her card
+  // r20 (02 ADV-02-9, 13 ADV-13-3): "● Live · Lot 1 of 5" alone repeats the header pill; the line stays only when it says more
+  const live = cur && !s.ended && (cur.mine || (nx && nx.away > 1)) ? `● Live · Lot ${cur.position} of ${state.lots.length}${cur.mine ? " · this one is yours" : ` · your Lot ${nx.lot.position} is ${nx.away} away`}` : "";   // r19: "next" is said once, on her card
   $("#now").textContent = s.ended ? "Show's over. Thanks for watching." : live ? live
-    : cur ? `On now: Lot ${cur.position} · ${cur.title}` : "";   // r19 (02 r19 ADV-02-4): the third step says it now
+    : "";   // r20: live with nothing of hers near → no line (the header pill and the bottom bar already say it)   // r19 (02 r19 ADV-02-4): the third step says it now
   $("#rail").innerHTML = rail();
   $(".rail-h span").textContent = s.ended ? "Tonight's line-up" : "Coming up";
   const need = !v.has_photo && picked.size > 0;
@@ -617,10 +618,12 @@ function deck() {
 // title says so; between her lots the bar stays, disabled, like Whatnot's "Awaiting Next Item".
 let lastCur = null;
 function cueIfMine(cur) {
-  const id = cur ? cur.id : null;
+  const nx = cur && !cur.mine && !state.show.ended ? nextMine(cur) : null;
+  // r20 (13 ADV-13-3): a late joiner hearts or takes the model AFTER the lot went up, so the lot did not change but
+  // the next one became hers; key on both, or her "You're next" card stays halfway down (viewer_late_model.png y≈405)
+  const id = cur ? `${cur.id}|${nx && nx.lot.mine ? nx.lot.id : ""}` : null;
   if (id === lastCur) return;
   lastCur = id;
-  const nx = cur && !cur.mine && !state.show.ended ? nextMine(cur) : null;
   // same rule as the seller's "Call out · next lot": her preview of the next lot is ready and she gave a name
   // the seller's console calls her when her preview is ready and she gave a name; her card says "You're next" either way
   if (nx && nx.away === 1 && nx.lot.mine && nx.lot.mine.preview) requestAnimationFrame(() => callout(nx.lot));

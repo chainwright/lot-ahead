@@ -709,3 +709,4 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 
 /* r20 (03 ADV-03-3, 13 ADV-13-12): on a phone Big screen the header holds Live, Mirror and Normal; the role word goes */
 @media (max-width:430px) { body.tele .brand .role { display:none; } body.tele .bar .hd-r { gap:6px; } }
+#now:empty { display:none; }   /* r20: no empty live box */
