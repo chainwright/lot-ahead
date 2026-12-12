@@ -1021,3 +1021,29 @@ class TestColourWarn(unittest.TestCase):
         s.texture_lot("lot1", True); s.texture_lot("lot1", False, "colour")
         lots = {l["id"]: l for l in s.view(None)["lots"]}
         self.assertTrue(lots["lot1"]["texture_note"]); self.assertFalse(lots["lot1"]["colour_note"])
+
+
+class TestShowPool(unittest.TestCase):
+    """Public test access: one in-memory show served everyone, so one judge's End show ended it for all."""
+
+    def test_each_visitor_gets_own_show_and_token(self):
+        from lotahead.server import ShowPool
+        c = Clock()
+        pool = ShowPool(SPEC, FakeClothsy(clock=c, credits=1000), True, clock=c)
+        a, ta = pool.new(); b, tb = pool.new()
+        self.assertNotEqual(a, b); self.assertNotEqual(ta, tb)
+        sa, sb = pool.get(a)[0], pool.get(b)[0]
+        self.assertIsNot(sa, sb)
+        sa.next_lot(); sa.end()
+        self.assertTrue(sa.ended); self.assertFalse(sb.ended)
+
+    def test_expires_and_caps(self):
+        from lotahead.server import ShowPool
+        c = Clock()
+        pool = ShowPool(SPEC, FakeClothsy(clock=c, credits=10000), True, clock=c)
+        a, _ = pool.new()
+        c.t += ShowPool.TTL_S + 1
+        self.assertIsNone(pool.get(a))
+        ids = [pool.new()[0] for _ in range(ShowPool.MAX + 5)]
+        self.assertLessEqual(len(pool.shows), ShowPool.MAX)
+        self.assertIsNotNone(pool.get(ids[-1]))

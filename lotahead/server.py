@@ -1236,6 +1236,101 @@ def make_handler(show: Show, seller_token: str):
     return H
 
 
+class ShowPool:
+    """Public test access (rules: free to test for judges until judging ends). One in-memory show served every
+    visitor, so one judge pressing End show ended it for all. In pool mode each visitor gets a fresh show of the same
+    spec (cookie la_s), with its own seller token shown once on /try. Shows expire after TTL_S; at most MAX live."""
+    TTL_S = 3 * 3600
+    MAX = 40
+
+    def __init__(self, spec, client, demo, clock=time.time):
+        self.spec, self.client, self.demo, self.clock = spec, client, demo, clock
+        self.shows = {}                 # id -> (Show, seller_token, handler class, created)
+        self.lock = threading.Lock()
+
+    def new(self):
+        with self.lock:
+            now = self.clock()
+            for k in [k for k, x in self.shows.items() if now - x[3] > self.TTL_S]:
+                del self.shows[k]
+            if len(self.shows) >= self.MAX:
+                oldest = min(self.shows, key=lambda k: self.shows[k][3])
+                del self.shows[oldest]
+            sid = "s" + secrets.token_hex(8)
+            spec = dict(self.spec, id=f"{self.spec.get('id', 'show')}_{sid}")
+            show = Show(spec, self.client, demo=self.demo)
+            show.prepare()
+            token = secrets.token_urlsafe(12)
+            self.shows[sid] = (show, token, make_handler(show, token), now)
+            return sid, token
+
+    def get(self, sid):
+        with self.lock:
+            x = self.shows.get(sid) if sid else None
+            return x if x and self.clock() - x[3] <= self.TTL_S else None
+
+    def tick(self):
+        with self.lock:
+            shows = [x[0] for x in self.shows.values()]
+        for s in shows:
+            s.tick()
+
+
+TRY_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot Ahead · your test show</title><style>body{font-family:system-ui,sans-serif;background:#2B1D2C;color:#F5F5F7;max-width:560px;margin:0 auto;padding:32px 16px;line-height:1.5}
+a.b{display:block;margin:12px 0;padding:14px 16px;border-radius:12px;background:#C9A26B;color:#23161F;font-weight:700;text-decoration:none}small{color:#A3A3AE}</style></head><body>
+<h1>Your own test show</h1><p>This browser now has a fresh copy of the demo show, just for you (it lasts 3 hours). Open the viewer on a phone-sized window and the seller console in another tab of this same browser.</p>
+<a class="b" href="/">Viewer page →</a><a class="b" href="/seller#t=%TOKEN%" target="_blank" rel="noopener">Seller console (opens in a new tab) →</a>
+<p><small>Seller token for this show: <code>%TOKEN%</code>. Want a clean start? Open <a href="/try" style="color:#C9A26B">/try</a> again.</small></p></body></html>"""
+
+
+def make_pool_handler(pool: ShowPool):
+    class P(BaseHTTPRequestHandler):
+        server_version = "LotAhead"
+
+        def log_message(self, fmt, *a):
+            pass
+
+        def _sid(self):
+            c = SimpleCookie(self.headers.get("Cookie", ""))
+            v = c["la_s"].value if "la_s" in c else None
+            return v if v and ID_RE.match(v) else None
+
+        def _try(self):
+            sid, token = pool.new()
+            data = TRY_PAGE.replace("%TOKEN%", token).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Set-Cookie", f"la_s={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age={ShowPool.TTL_S}")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _dispatch(self, method):
+            path = urllib.parse.urlsplit(self.path).path
+            if method == "GET" and path == "/try":
+                return self._try()
+            x = pool.get(self._sid())
+            if not x:
+                if method == "GET" and not path.startswith("/api/"):
+                    self.send_response(302); self.send_header("Location", "/try"); self.send_header("Content-Length", "0"); self.end_headers()
+                    return
+                data = b'{"message": "Your test show has expired. Open /try for a new one."}'
+                self.send_response(410); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(data))); self.end_headers()
+                self.wfile.write(data)
+                return
+            self.__class__ = x[2]                 # the show's own handler class: same request, that show's state
+            return getattr(self, "do_" + method)()
+
+        def do_GET(self):
+            return self._dispatch("GET")
+
+        def do_POST(self):
+            return self._dispatch("POST")
+    return P
+
+
 def main():
     spec = json.loads(Path(sys.argv[1]).read_text())
     port = int(sys.argv[2]) if len(sys.argv) > 2 else int(os.environ.get("PORT", "8080"))   # PORT: hosts like Render set it
@@ -1249,6 +1344,17 @@ def main():
         client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100, **({"render_s": float(os.environ["LA_DEMO_RENDER_S"])} if os.environ.get("LA_DEMO_RENDER_S") else {})), True
         # demo only: make these lots' renders fail, to show the failure state (LA_DEMO_FAIL_LOTS=lot3,lot5)
         client.fail_lots = {x for x in os.environ.get("LA_DEMO_FAIL_LOTS", "").split(",") if x}
+    if os.environ.get("LA_POOL"):            # public test access: a fresh show per visitor (see ShowPool)
+        pool = ShowPool(spec, client, demo)
+
+        def ploop():
+            while True:
+                pool.tick()
+                time.sleep(1)
+        threading.Thread(target=ploop, daemon=True).start()
+        print(f"Lot Ahead pool on :{port} ({'DEMO, fake API' if demo else 'live Clothsy API'}); open /try")
+        ThreadingHTTPServer(("0.0.0.0", port), make_pool_handler(pool)).serve_forever()
+        return
     show = Show(spec, client, demo=demo)
     problems = show.prepare()
     for lid, code in problems:
