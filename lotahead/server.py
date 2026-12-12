@@ -106,9 +106,15 @@ class Show:
         self.held_lots: set = set()
         # r24 (03 r23 ADV-03-1): a saved shared-model render of one lot (a real try-on from an earlier check run),
         # shown on the viewer's cold screen until tonight's own check render of that lot is in. Never a blank first screen.
+        # r26 (03 r25 ADV-03-3, 02 r25 texture): several saved renders (lot -> file), and "showcase" names the lot
+        # that leads the cold screen (the most faithful render: the sweater keeps its pattern, the tweed loses it)
         st = spec.get("showcase_still") or {}
-        sp = ROOT / str(st.get("file") or "")
-        self.showcase_still = (st.get("lot"), sp) if st.get("lot") and st.get("file") and sp.is_file() else None
+        saved = dict(spec.get("saved_renders") or {})
+        if st.get("lot") and st.get("file"):
+            saved.setdefault(st["lot"], st["file"])
+        self.saved_renders = {l: ROOT / str(f) for l, f in saved.items() if (ROOT / str(f)).is_file()}
+        pref = spec.get("showcase") or st.get("lot")
+        self.showcase_still = (pref, self.saved_renders[pref]) if pref in self.saved_renders else None
         # r7 (seat 02): after seeing a piece on herself the viewer says "Still want it" or "Not on me".
         # lot -> viewer -> "want" | "not". The seller's line-up and call-outs read it; "Not on me" frees the heart.
         self.reactions: dict[str, dict[str, str]] = {}
@@ -340,7 +346,7 @@ class Show:
                 mj = s.jobs.get(f"{self.id}-{lid}-{SAMPLE_VIEWER}")
                 model_ok = bool(not sample and not self.ended and mj and mj.state in ("check_passed", "shown")
                                 and mj.result_url and lid not in self.held_lots and lid not in s.skipped)
-                model_demo = bool(model_ok and self.demo and not (self.showcase_still and self.showcase_still[0] == lid))
+                model_demo = bool(model_ok and self.demo and lid not in self.saved_renders)
                 ready_eta = s.ready_in(j.idem) if j else None
                 lots.append({"id": lid, "title": lot.get("title"), "price": lot.get("price"), "ahead": ahead, "ready_eta_s": ready_eta,
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
@@ -351,7 +357,7 @@ class Show:
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
                              "current": s.current_lot,
                              "next": s.order[s.current_idx + 1] if s.current_idx + 1 < len(s.order) else None,
-                             "ended": self.ended, "demo": self.demo, "showcase": showcase, "showcase_demo": bool(showcase and self.demo and not (self.showcase_still and self.showcase_still[0] == showcase)),
+                             "ended": self.ended, "demo": self.demo, "showcase": showcase, "showcase_demo": bool(showcase and self.demo and showcase not in self.saved_renders),
                              "stream_url": self.stream_url},
                     "viewer": {"has_photo": bool(viewer and viewer in self.person_ids),
                                "sample": sample,
@@ -505,6 +511,10 @@ class Show:
             # live render leads; a fake image is never the cold-screen showcase while the real one can be shown
             if self.demo and still:
                 return still
+            if still:                             # live: the chosen lot leads once tonight's check of it has passed
+                j = self.sched.jobs.get(f"{self.id}-{still}-{SAMPLE_VIEWER}")
+                if j and j.state in ("check_passed", "shown") and j.result_url:
+                    return still
             for lid in self.sched.order:
                 if lid in self.held_lots or lid in self.sched.skipped:
                     continue
@@ -538,8 +548,8 @@ class Show:
             return hit
         if self.demo:
             # r25 (03 r24 ADV-03-3): the fake "render" is the garment photo; the lot with a shipped real render shows it
-            if self.showcase_still and self.showcase_still[0] == lot:
-                return self.showcase_still[1].read_bytes(), "image/jpeg"
+            if lot in self.saved_renders:
+                return self.saved_renders[lot].read_bytes(), "image/jpeg"
             path = ROOT / self.lots[lot]["photo"]
             return path.read_bytes(), sniff(path.read_bytes()) or "image/jpeg"
         return self._fetch_preview(key, url)
@@ -912,20 +922,21 @@ def make_handler(show: Show, seller_token: str):
                 return self._send(200, body=got[0], ctype=got[1])
             if path == "/api/showcase":
                 lid = show.showcase_lot()
-                got = show.seller_preview(lid) if lid and not (show.demo and show.showcase_still and show.showcase_still[0] == lid) else None
-                if not got and lid and show.showcase_still and show.showcase_still[0] == lid:
-                    got = (show.showcase_still[1].read_bytes(), "image/jpeg")
+                got = show.seller_preview(lid) if lid else None
+                if not got and lid and lid in show.saved_renders:      # before tonight's check of it is in
+                    got = (show.saved_renders[lid].read_bytes(), "image/jpeg")
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
             if path == "/api/onmodel":
-                # r25 (13 r24 P0): any viewer of the show may see the shared model's checked render of a lot
+                # r25 (13 r24 P0): anyone on the show page may see the shared model's checked render of a lot
                 v, _ = self._viewer()
                 lot = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("lot", [""])[0]
-                page = show.view(v) if v and ID_RE.match(lot) and lot in show.lots else None
+                # r26 (03 r25 ADV-03-2): the shared model's render is public like the cold-screen showcase, so a late
+                # joiner with no cookie yet sees it on her first screen
+                page = show.view(v) if ID_RE.match(lot) and lot in show.lots else None
                 ok = page and any(l["id"] == lot and l["model_ok"] for l in page["lots"])
-                still = show.showcase_still if ok and show.demo and show.showcase_still and show.showcase_still[0] == lot else None
-                got = (still[1].read_bytes(), "image/jpeg") if still else show.seller_preview(lot) if ok else None
+                got = show.seller_preview(lot) if ok else None
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])

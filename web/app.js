@@ -560,7 +560,10 @@ function render() {
     const chosen = upNext.filter((l) => picked.has(l.id));
     $("#late").innerHTML = `<p class="late-h">Lot ${cur.position} of ${state.lots.length} is on now.</p>
       <p class="late-s">Next up for try-on. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.</p>
-      <div class="late-row">${upNext.map((l) => `<div class="lt" data-lot="${esc(l.id)}"><img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo"><button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
+      <div class="late-row">${upNext.map((l) => `<div class="lt${l.model_ok ? " onm" : ""}" data-lot="${esc(l.id)}">${l.model_ok
+        // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on our model, Real inset
+        ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI preview · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
+        : `<img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo">`}<button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
         <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
       <button class="pill acc late-go" data-late="model">See ${chosen.length === 1 ? "it" : "them"} on our model</button>
       <button class="link late-own" data-late="own">Use my own photo instead</button>`;
@@ -695,7 +698,7 @@ function renderDock(cur) {
     return;
   }
   const pv = m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai" title="AI preview">AI</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(cur) ? small(pv_url(cur), 460) : "")}" alt="Preview of you in ${esc(cur.title)}"><span class="tag ai" title="AI preview"><span class="tl">AI preview</span><span class="ts">AI</span></span></figure>`
     : `<figure class="ai none"><span>${esc(m.state === "queued" || m.state === "started" ? "Making it" : "No preview")}</span></figure>`;
   const su = state.show.stream_url;
   const back = (txt) => su ? `<a class="bid-now out" href="${esc(su)}" target="_blank" rel="noopener">${txt} →</a>` : `<b class="bid-now">${txt}</b>`;

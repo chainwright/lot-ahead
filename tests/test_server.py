@@ -9,6 +9,7 @@ from lotahead.clothsy import FakeClothsy
 from lotahead.server import Show, make_handler, SAMPLE_VIEWER
 
 SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
+BARE = {k: v for k, v in SPEC.items() if k not in ("showcase_still", "saved_renders", "showcase")}
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
 
 
@@ -18,6 +19,8 @@ class Clock:
 
     def __call__(self):
         return self.t
+
+
 
 
 def make_show(spec=None, **fake):
@@ -216,7 +219,7 @@ class TestHttp(unittest.TestCase):
         run(self.show, self.c, 60)
         st, _, data = self.req("GET", "/api/showcase?lot=lot1")
         self.assertEqual(st, 200)
-        self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())
+        self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot4_on_model.jpg").read_bytes())
 
     def test_model_stand_in_while_her_own_is_made(self):
         # r25 (13 r24 P0): a viewer with her own photo may see the shared model's checked render of a lot;
@@ -243,7 +246,7 @@ class TestHttp(unittest.TestCase):
             st, _, data = req("/api/onmodel?lot=lot1", {"Cookie": ck})                  # demo: the saved real render
             self.assertEqual(data, (Path(__file__).resolve().parent.parent / "shows" / "demo" / "lot1_on_model.jpg").read_bytes())
             self.assertEqual([l["model_demo"] for l in lots if l["id"] in ("lot1", "lot2")], [False, True])
-            self.assertEqual(req("/api/onmodel?lot=lot2")[0], 404)                 # no viewer
+            self.assertEqual(req("/api/onmodel?lot=lot2")[0], 200)                 # public, like the showcase (late joiner)
             show.hold_lot("lot2", True)
             self.assertEqual(req("/api/onmodel?lot=lot2", {"Cookie": ck})[0], 404)  # held by the seller
             lots = json.loads(req("/api/show", {"Cookie": ck})[2])["lots"]
@@ -508,7 +511,7 @@ class TestR13(unittest.TestCase):
     """r13: cold-screen showcase, a way back to the stream, and honest recap counts."""
 
     def test_showcase_is_first_checked_lot_and_skips_held(self):
-        c, f, s = make_show({k: v for k, v in SPEC.items() if k != "showcase_still"})
+        c, f, s = make_show(BARE)
         self.assertIsNone(s.view(None)["show"]["showcase"])          # nothing rendered yet
         run(s, c, 60)
         self.assertEqual(s.view(None)["show"]["showcase"], "lot1")
@@ -519,13 +522,14 @@ class TestR13(unittest.TestCase):
 
     def test_saved_render_fills_the_cold_screen_until_the_check_is_in(self):
         # r24 (03 r23 ADV-03-1): a fresh server showed a first screen with no try-on for the first minute
+        # r26 (03 r25 ADV-03-3): the show's chosen lot (the sweater, lot 4) leads, not simply lot 1
         c, f, s = make_show()
-        self.assertEqual(s.showcase_lot(), "lot1")                     # saved render, nothing live yet
-        self.assertIsNone(s.seller_preview("lot1"))                    # the seller still waits for her own check
+        self.assertEqual(s.showcase_lot(), "lot4")                     # saved render, nothing live yet
+        self.assertIsNone(s.seller_preview("lot4"))                    # the seller still waits for her own check
         run(s, c, 60)
-        self.assertEqual(s.showcase_lot(), "lot1")                     # tonight's check is in
-        s.hold_lot("lot1", True)
-        self.assertEqual(s.showcase_lot(), "lot2")                     # a hidden piece is never the showcase
+        self.assertEqual(s.showcase_lot(), "lot4")                     # tonight's check is in
+        s.hold_lot("lot4", True)
+        self.assertEqual(s.showcase_lot(), "lot1")                     # a hidden piece is never the showcase
         s.end()
         self.assertIsNone(s.showcase_lot())
 
@@ -533,11 +537,19 @@ class TestR13(unittest.TestCase):
         # r25 (03 r24 ADV-03-3): on the fake API the check "render" is the garment photo; the cold screen showed it as "AI preview"
         c, f, s = make_show()
         run(s, c, 60)
-        self.assertEqual(s.showcase_lot(), "lot1")
+        self.assertEqual(s.showcase_lot(), "lot4")
         self.assertFalse(s.view(None)["show"]["showcase_demo"])
-        bare = {k: v for k, v in SPEC.items() if k != "showcase_still"}
-        c2, f2, s2 = make_show(bare); run(s2, c2, 60)
+        c2, f2, s2 = make_show(BARE); run(s2, c2, 60)
         self.assertTrue(s2.view(None)["show"]["showcase_demo"])
+
+    def test_live_the_chosen_lot_leads_once_its_check_passed(self):
+        # r26: off the fake API, the chosen lot leads as soon as tonight's own check of it is in, not lot 1
+        c = Clock(); f = FakeClothsy(clock=c, credits=1000)
+        s = Show(SPEC, f, clock=c, demo=False); s.prepare()
+        self.assertEqual(s.showcase_lot(), "lot4")                     # saved render until then
+        run(s, c, 60)
+        self.assertEqual(s.showcase_lot(), "lot4")
+        self.assertEqual(Show(BARE, FakeClothsy(clock=c, credits=1000), clock=c, demo=False).showcase_lot(), None)
 
     def test_recap_keeps_model_hearts_after_end(self):
         # r19 (02/03 r19): live console 1/2/-/2 vs recap 1/1/-/1, "0 used the model": End wiped them first

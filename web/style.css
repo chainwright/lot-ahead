@@ -838,3 +838,13 @@ body.seller.pre-show:not(.tele) main.wrap * { scroll-margin-bottom:120px; }
 .late-add #late-check:empty { display:none; }
 body.tele #late-add { display:none; }
 .late-add #late-msg:empty { display:none; } .late-add #late-msg { margin:0; color:var(--ok); }
+/* r26 (03 r25 ADV-03-2): late-join tiles show the piece on our model, the real photo as a small inset */
+.late .lt-pic { position:relative; }
+.late .lt-pic .tag.ai { position:absolute; left:6px; top:6px; font-size:11px; padding:3px 6px; }
+.late .lt-real { position:absolute; right:6px; bottom:6px; width:30%; border-radius:6px; overflow:hidden; border:2px solid #fff; background:var(--s2); }
+.late .lt-real img { aspect-ratio:3/4; }
+.late .lt-real b { position:absolute; left:2px; bottom:2px; font-size:9px; background:#fff; color:#111; padding:1px 3px; border-radius:3px; }
+/* r26 (03 r25 ADV-03-6): the dock's try-on says "AI preview" whenever it is wide enough (split view), "AI" only as a thumb */
+#dock figure.ai { container-type:inline-size; }
+#dock .tag.ai .ts { display:none; }
+@container (max-width:110px) { #dock .tag.ai .tl { display:none; } #dock .tag.ai .ts { display:inline; } }
