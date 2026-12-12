@@ -120,6 +120,8 @@ function fitStage() {
   const st = $("#stage"), nx = $(".console-top");
   const parts = [...st.querySelectorAll(".st-say, .st-call b, .st-in")];
   parts.forEach((e) => { e.style.fontSize = ""; });
+  // r24: leaving Big screen kept the stand's inline pair height (110 px after a 360x640 stand), so Normal view showed a short, cropped pair
+  const p0 = st.querySelector(".st-pics"); if (p0) { p0.style.height = ""; p0.classList.remove("short"); }
   if (!document.body.classList.contains("tele") || st.hidden || !nx) return;
   const over = () => {
     const top = nx.getBoundingClientRect().top;
