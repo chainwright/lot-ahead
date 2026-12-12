@@ -338,14 +338,32 @@ function worst(lot) {
   }[best.k] || (["pit to pit", "chest", "bust"].includes(best.k)
     ? (signed > 0 ? [small_ ? "A bit roomier" : "Roomier", `${q} more across the chest than yours`] : [small_ ? "A bit snug" : "Snug", `${q} tighter across the chest than yours`])
     : null);
-  if (vt) return { ok: false, v: vt[0], text: vt[1].replace(/ (\S+) yours$/, "\u00a0$1\u00a0yours") };   // no lone "yours" on its own row
+  // r24 (02 r23 ADV-02-1 P0): the verdict also sits on the render as a chip, with the number in short form
+  const sh = { "length": "hem", "sleeve": "cuffs", "shoulder": "shoulders" }[best.k] || "chest";
+  if (vt) return { ok: false, v: vt[0], s: `${sh} ${signed > 0 ? "+" : "\u2212"}${q}`, text: vt[1].replace(/ (\S+) yours$/, "\u00a0$1\u00a0yours") };   // no lone "yours" on its own row
   const t = vsMine(best.k, best.v).replace(/<[^>]+>/g, "");
   return { ok: false, v: "Check it", text: t };
 }
-function fitLine(lot) {
+// r24 (02 r23 ADV-02-1 P0): "the image says fits, the words say snug, and she believes the image". The verdict goes
+// onto the render, bottom-left, mirroring the "AI preview" tag; the line under the image keeps only the reason.
+function fitVerdict(lot) {
+  if (!Object.keys(lot.measurements || {}).length) return null;
+  const w = worst(lot);
+  if (w) return { ok: w.ok, v: w.v, s: w.ok ? "" : w.s || "" };
+  const ls = sizeOf(lot.size), me = usualSize();
+  if (ls < 0 || !me) return null;
+  const d = ls - SIZES.indexOf(me);
+  return d === 0 ? { ok: true, v: "Your size", s: "" } : { ok: false, v: d > 0 ? "Roomier" : "Likely snug", s: `${SIZES[ls]} vs your ${me}` };
+}
+function fitChip(lot) {
+  const f = fitVerdict(lot);
+  return f ? `<span class="fitchip ${f.ok ? "same" : ""}"><b>${esc(f.v)}</b>${f.s ? ` · ${esc(f.s)}` : ""}</span>` : "";
+}
+// r24 (13 r23 ADV-13-1, KROMA's "comes from the measurement"): where she decides, the line says which to trust
+function fitLine(lot, chip, src) {
   if (!Object.keys(lot.measurements || {}).length) return "";
   const w = worst(lot);
-  if (w) return `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
+  if (w) return chip ? `<p class="fit ${w.ok ? "same" : ""}">${esc(w.text)}${src && !w.ok ? ` <span class="src">· from the inches, not the picture</span>` : ""}</p>` : `<p class="fit ${w.ok ? "same" : ""}"><b class="fv">${esc(w.v)}</b> · ${esc(w.text)}</p>`;
   // r9 (02 P1, ADV-02-5): most viewers won't measure tonight. Her usual size first (one tap, kept on this phone),
   // the tape measure as the exact path.
   // r17 (03 r15 ADV-03-5, 13 r16 §16): one line under the image. The tape measure lives in the detail view only, and
@@ -356,7 +374,7 @@ function fitLine(lot) {
   if (!me) return "";   // r19 (03 r19 ADV-03-3): asked once, in one row above the cards; the card keeps image, fit line, one action
   const d = ls - SIZES.indexOf(me);
   const [fv, ft] = d === 0 ? ["Your size", `fits like ${SIZES[ls]}`] : d > 0 ? ["Roomier", `fits like ${SIZES[ls]}, you're ${me}`] : ["Likely snug", `fits like ${SIZES[ls]}, you're ${me}`];   // r20 (03 ADV-03-4) one line; r23 verdict first
-  return `<p class="fit ${d === 0 ? "same" : ""}"><b class="fv">${fv}</b> · ${esc(ft)} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
+  return `<p class="fit ${d === 0 ? "same" : ""}">${chip ? "" : `<b class="fv">${fv}</b> · `}${esc(ft)}${chip && src && d !== 0 ? ` <span class="src">· from the size, not the picture</span>` : ""} <button class="link" data-act="usual" data-size="">change</button></p>${tape}`;
 }
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 function firstSizedId() { const l = state.lots.find((x) => !x.skipped && x.mine && x.mine.preview && sizeOf(x.size) >= 0); return l ? l.id : null; }
@@ -476,9 +494,9 @@ function piece(lot) {
       : m
         // r13 (03 ADV-03-2, 13 ADV-13-8 "Mirror card"): the try-on fills a 4:5 card; the real piece is an inset
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
-        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}</div>`
+        ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -864,3 +882,24 @@ $("#forget").addEventListener("click", async () => {
 window.onSmall = () => render();
 load();
 setInterval(load, 3000);
+
+// r24 (03 r23 ADV-03-2 P0): judges open the link on a laptop, where the page was a phone column with black on both sides.
+// At >= 1000 px: left, the hero and her pieces; right, the running order and tonight's lots. Below: the original order.
+(() => {
+  const main = document.querySelector("main.wrap"), order = [...main.children], side = ["rail-h", "rail", "lots-h", "lots"];
+  const isSide = (n) => side.includes(n.id) || n.classList.contains("rail-h");
+  const mq = matchMedia("(min-width:1000px)");
+  function lay() {
+    if (mq.matches && !main.classList.contains("two")) {
+      const a = document.createElement("div"), b = document.createElement("aside");
+      a.className = "col-main"; b.className = "col-side";
+      order.forEach((n) => (isSide(n) ? b : a).appendChild(n));
+      main.append(a, b); main.classList.add("two");
+    } else if (!mq.matches && main.classList.contains("two")) {
+      order.forEach((n) => main.appendChild(n));
+      main.querySelectorAll(":scope > .col-main, :scope > .col-side").forEach((n) => n.remove());
+      main.classList.remove("two");
+    }
+  }
+  mq.addEventListener("change", lay); lay();
+})();

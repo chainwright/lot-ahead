@@ -751,7 +751,7 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .stage .st-pics figure.real img { position:relative; object-fit:contain; object-position:50% 50%; }
 .stage .st-pics figure.real img.bg { position:absolute; inset:0; object-fit:cover; filter:blur(16px) brightness(.75); transform:scale(1.15); }
 .stage .st-pics .tag { position:absolute; top:8px; left:8px; bottom:auto; z-index:1; font-size:13px; }
-.stage .st-cta { margin:8px 0 0; padding:5px 12px; border-radius:8px; background:var(--acc); color:var(--acc-ink, #140A06); font-weight:800; font-size:14px; width:max-content; max-width:100%; }
+.stage .st-cta { margin:8px 0 0; color:var(--tx); font-weight:600; font-size:15px; line-height:1.25; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 20px); padding:5px 10px; }
 @media (min-width:1100px) { .stage .st-pics { height:320px; } }
 /* r23: on a phone stand the pair needs the room; Next stays the biggest target (full width, ≥112 px) but no longer a quarter */
@@ -776,3 +776,19 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space
   body.tele .stage > .st-cta { grid-column:2; }
 }
 .stage .st-pics figure.real img:not(.bg) { background:transparent; }   /* r23: the global img background painted bands over the blurred fill */
+
+/* r24 (02 r23 ADV-02-1 P0): the fit verdict on the render itself, bottom-left; the hold hint moves above it */
+.mirror .fitchip { position:absolute; left:10px; bottom:10px; z-index:3; max-width:calc(73% - 24px); font-size:14px; line-height:1.2; color:#fff; background:rgba(0,0,0,.78); border:1.5px solid var(--warn, #F2B544); border-radius:8px; padding:5px 9px; pointer-events:none; }
+.mirror .fitchip b { color:var(--warn, #F2B544); font-weight:800; }
+.mirror .fitchip.same { border-color:var(--ok); } .mirror .fitchip.same b { color:var(--ok); }
+.mirror .fitchip ~ .hold-hint, .mirror .hold-hint:has(~ .fitchip) { bottom:52px; }
+.mirror.peeking .fitchip { opacity:0; }
+.fit .src { color:var(--mut); font-weight:500; }
+
+/* r24 (03 r23 ADV-03-2 P0): on a laptop the try-on is the hero on the left and tonight's line-up a column on the right.
+   app.js moves the nodes into the two columns at >= 1000 px only, so the phone page is untouched. */
+@media (min-width:1000px) {
+  body.viewer main.wrap.two { display:grid; grid-template-columns:minmax(0, 600px) minmax(340px, 420px); justify-content:center; column-gap:48px; max-width:1180px; align-items:start; }
+  body.viewer .col-side { position:sticky; top:84px; max-height:calc(100vh - 100px); overflow:auto; padding-bottom:16px; }
+  body.viewer .col-side #lots-h { margin-top:18px; }
+}
