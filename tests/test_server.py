@@ -477,6 +477,19 @@ class TestR13(unittest.TestCase):
         s.end()
         self.assertIsNone(s.showcase_lot())
 
+    def test_recap_keeps_model_hearts_after_end(self):
+        # r19 (02/03 r19): live console 1/2/-/2 vs recap 1/1/-/1, "0 used the model": End wiped them first
+        c, f, s = make_show()
+        s.use_sample("vm")
+        for lot in ("lot2", "lot4"):
+            s.heart("vm", lot)
+        before = {r["lot"]: r["sample_hearted"] for r in s.console()["rows"]}
+        self.assertEqual(before["lot2"], 1)
+        s.end()
+        after = {r["lot"]: r["sample_hearted"] for r in s.console()["rows"]}
+        self.assertEqual(after, before)
+        self.assertEqual(s.sample_hearts, {})        # the viewer ids themselves are gone
+
     def test_hold_takes_the_bells_off_that_piece(self):
         # r19 bench B7: the seller must not be told to call someone for a piece whose previews she just hid
         c, f, s = make_show()

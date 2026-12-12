@@ -195,8 +195,12 @@ $("#next").addEventListener("click", async () => {
 });
 // hands full on camera: on a laptop, Space (or a foot pedal mapped to Space) is "Next lot"
 document.addEventListener("keydown", (e) => {
-  if (e.code !== "Space" || e.repeat || e.target.closest("input, textarea, button")) return;
-  e.preventDefault(); if (!$("#next").disabled && !$(".console-top").hidden) $("#next").click();
+  // r19 (02 r19 ADV-02-2): Bluetooth page-turners and presenter remotes send PageDown, ArrowRight or Enter, not Space
+  if (!["Space", "PageDown", "ArrowRight", "Enter", "NumpadEnter"].includes(e.code) || e.repeat || e.target.closest("input, textarea, button, select, a, summary")) return;
+  e.preventDefault();
+  // a remote double-press would skip a whole lot on stream; one key-Next per 1.5 s
+  if (Date.now() - (window.lastKeyNext || 0) < 1500) return;
+  if (!$("#next").disabled && !$(".console-top").hidden) { window.lastKeyNext = Date.now(); $("#next").click(); }
 });
 // End show wipes every viewer photo and cannot be undone: press and hold 1.5 s, far from Next lot.
 let holdTimer = null;

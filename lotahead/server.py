@@ -98,6 +98,7 @@ class Show:
         self.ended = False
         self.sample_id = None
         self.sample_hearts: dict[str, list] = {}    # viewer -> lots, no render of their own
+        self.sample_hearted_at_end: dict[str, int] | None = None   # lot -> count, kept for the recap after End show
         self.sample_in: dict[str, set] = {}         # lot -> viewers in sample mode who tapped I'm in
         # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
         # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
@@ -354,7 +355,8 @@ class Show:
         s = self.sched
         r = dict(s.lot_row(lot, exclude=(SAMPLE_VIEWER,)), title=self.lots[lot].get("title"), skipped=lot in s.skipped,
                  photo="/" + self.lots[lot]["photo"], added=bool(self.lots[lot].get("added")))
-        n_sample = sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON)
+        n_sample = (self.sample_hearted_at_end.get(lot, 0) if self.sample_hearted_at_end is not None else
+                    sum(1 for v, ls in self.sample_hearts.items() if lot in ls and self.person_ids.get(v) == SAMPLE_PERSON))
         r["sample_hearted"] = n_sample
         js = [j for j in s.jobs.values() if j.lot == lot and j.state in ("check_passed", "shown") and j.viewer != SAMPLE_VIEWER]
         # who can be called by name before the lot goes up: ready preview AND a nickname she chose to show the seller
@@ -738,6 +740,10 @@ class Show:
         """Wipe viewer photos from memory. Logs keep viewer tokens only, no images."""
         with self.lock:
             self.ended = True
+            # r19 (02/03 r19): End show wiped who used the model before the recap counted them, so the recap said
+            # "0 used the model" and fewer hearts than the live console. Keep per-lot counts only, no viewer ids.
+            self.sample_hearted_at_end = {l: sum(1 for v, ls in self.sample_hearts.items() if l in ls and self.person_ids.get(v) == SAMPLE_PERSON)
+                                          for l in self.lots}
             self.person_ids.clear()
             self.preview_cache.clear()
             self.looks.clear()
