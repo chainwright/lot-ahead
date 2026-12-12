@@ -541,6 +541,41 @@ class TestR15Pick(unittest.TestCase):
         self.assertEqual(self.s.pick("vaaa", "lot1")[0], 409)
 
 
+class TestR19CallMe(unittest.TestCase):
+    """r19: one word for 'I want this one' - 'Call me when it's up', several pieces, off keeps the heart."""
+
+    def setUp(self):
+        self.c, self.f, self.s = make_show()
+        self.s.set_photo("vaaa", JPEG)
+        for lot in ("lot1", "lot2"):
+            self.s.heart("vaaa", lot)
+
+    def mine(self, lot):
+        return [l for l in self.s.view("vaaa")["lots"] if l["id"] == lot][0]["mine"]
+
+    def test_needs_preview(self):
+        self.assertEqual(self.s.callme("vaaa", "lot1", True)[0], 409)
+
+    def test_several_on_and_off_keeps_heart(self):
+        run(self.s, self.c, 60)
+        self.assertEqual(self.s.callme("vaaa", "lot1", True)[0], 200)
+        self.assertEqual(self.s.callme("vaaa", "lot2", True)[0], 200)
+        self.assertTrue(self.mine("lot1")["want"] and self.mine("lot2")["want"])
+        self.assertEqual(self.s.callme("vaaa", "lot1", False)[0], 200)
+        self.assertFalse(self.mine("lot1")["want"])
+        self.assertIsNotNone(self.mine("lot1")["preview"])              # heart and preview stay
+        self.assertTrue(self.mine("lot2")["want"])
+
+    def test_counts_in_when_it_goes_up_and_not_after(self):
+        run(self.s, self.c, 60)
+        self.s.callme("vaaa", "lot1", True)
+        self.s.next_lot()
+        row = [r for r in self.s.console()["rows"] if r["lot"] == "lot1"][0]
+        self.assertEqual(len(row["in"]), 1)
+        self.s.next_lot()
+        self.assertEqual(self.s.callme("vaaa", "lot1", True)[0], 409)    # gone up
+
+
 class TestR15Look(unittest.TestCase):
     """r15 (02 ADV-02-3): 'Wear it with' - one piece rendered over her try-on of another."""
 

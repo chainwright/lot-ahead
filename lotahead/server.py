@@ -18,6 +18,7 @@ API (viewer, identified by the random `la_v` cookie):
   POST /api/lot_remove?lot=  (seller) a piece added here, before Start
   POST /api/look     {"base", "top"} put top on over her try-on of base (1 credit); GET /api/look?base=&top= image
   POST /api/pick     {"lot"} the one piece she will bid on (null clears)
+  POST /api/callme   {"lot", "on"} "Call me when it's up": the want, for any number of her pieces; off keeps the heart
   POST /api/react    {"lot", "want"} after seeing the preview: "Still want it" / "Not on me" (frees the heart)
 API (seller, header X-Seller-Token):
   GET  /api/console                  running order with per-lot counts, stop reason
@@ -547,6 +548,31 @@ class Show:
             self.reactions.setdefault(lot, {})[viewer] = "want"
         return 200, {"ok": True}
 
+    def callme(self, viewer, lot, on: bool):
+        """r19 (02/03/13 r18: one word for 'I want this one'): 'Call me when it's up' on or off, for any number of
+        her pieces. On = the want the seller reads out one lot ahead; off takes the want back and keeps the heart."""
+        if not on:
+            with self.lock:
+                if self.ended:
+                    return 409, {"message": "This show has ended."}
+                if self.reactions.get(lot, {}).get(viewer) == "want":
+                    del self.reactions[lot][viewer]
+                if self.picks.get(viewer) == lot:
+                    self.picks.pop(viewer)
+            return 200, {"ok": True}
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+        page = self.view(viewer)
+        mine = next((l for l in page["lots"] if l["id"] == lot), None)
+        if not mine or not (mine.get("mine") or {}).get("preview"):
+            return 409, {"message": "See it on you first: this piece has no preview yet."}
+        if mine.get("opened") and page["show"].get("current") != lot:
+            return 409, {"message": "This one has already gone up."}
+        with self.lock:
+            self.reactions.setdefault(lot, {})[viewer] = "want"
+        return 200, {"ok": True}
+
     MAX_LOOKS = 2          # per viewer per show: each look is one more credit
 
     def combine(self, viewer, base, top):
@@ -889,6 +915,12 @@ def make_handler(show: Show, seller_token: str):
                 if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("base", ""))) or not ID_RE.match(str(d.get("top", ""))):
                     return self._send(400, {"message": "Bad request."})
                 return self._send(*show.combine(v, d["base"], d["top"]))
+            if path == "/api/callme":
+                v, _ = self._viewer()
+                d = self._json()
+                if not v or not isinstance(d, dict) or not ID_RE.match(str(d.get("lot", ""))) or not isinstance(d.get("on"), bool):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.callme(v, d["lot"], d["on"]))
             if path == "/api/pick":
                 v, _ = self._viewer()
                 d = self._json()

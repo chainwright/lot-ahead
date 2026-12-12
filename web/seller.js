@@ -62,8 +62,10 @@ async function load() {
   const holders = cur ? (cur.want_names || []).filter((n) => !cur.in.includes(n)) : [];
   // r15 (02 r14 §15): a viewer who picked this piece as her one bid before the show is the strongest line to say
   const pickers = cur ? (cur.pick_names || []) : [];
-  const sayLine = !cur ? "" : (pickers.length
-    ? `${pickers.slice(0, 2).join(" and ")} picked this one first before the show. Bids are open.`
+  // r19: one word on both sides. Viewers tap "Call me when it's up"; she reads out who asked (13 r18 ADV-13-5: name them)
+  const called = cur ? [...new Set([...pickers, ...(cur.want_names || [])])] : [];
+  const sayLine = !cur ? "" : (called.length
+    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked to be called for this one. Bids are open.`
     : cur.in.length
     ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you tried this on and wanted it. Bids are open.`
@@ -71,8 +73,7 @@ async function load() {
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   const who = (cur && cur.in.length ? `<p class="st-in">${cur.in.length} in: ${esc(cur.in.join(", "))}</p>` : `<p class="st-in none">Nobody in yet</p>`)
-    + (pickers.filter((n) => !cur.in.includes(n)).length ? `<p class="st-hold">★ First choice for: ${esc(pickers.filter((n) => !cur.in.includes(n)).join(", "))}</p>` : "")
-    + (holders.filter((n) => !pickers.includes(n)).length ? `<p class="st-hold">Wanted it before the show: ${esc(holders.filter((n) => !pickers.includes(n)).join(", "))}</p>` : "");
+    + (holders.length ? `<p class="st-hold">Asked to be called: ${esc(holders.join(", "))}</p>` : "")
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
   if (cur && cur.model_preview && !cur.held_by_seller && !mu) modelUrl(cur.lot).then((u) => { if (u) load(); });
@@ -82,7 +83,7 @@ async function load() {
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(nextRow.ready_names.slice(0, 3).join(", "))}, your ${esc(nextRow.title.toLowerCase())} is next.”</b><small>Their preview is ready</small></div>` : ""}
     ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
-    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>want it</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
+    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
   lastRows = c.rows; renderCheck(c.rows, s);
   if (s.current !== lastLot) {
