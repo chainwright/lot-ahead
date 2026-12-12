@@ -867,3 +867,5 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
 /* r26: the seller's fabric note on a viewer card */
 .texnote { margin:8px 12px 0; padding:6px 10px; border-left:3px solid var(--warn, #F5B76B); color:#F5B76B; font-size:13px; line-height:1.35; }
 .ck .btn.ghost.on { color:var(--ok); border-color:var(--ok); }
+/* r26 (03 r25 ADV-03-4): the dock's Real thumb crops to the garment, not the bright wall around it */
+#dock figure.real img { object-position:50% 35%; }
