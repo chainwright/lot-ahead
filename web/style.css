@@ -648,3 +648,4 @@ figure.ai.wait.inline .prog { width:100% !important; height:0; background:transp
 .frame-guide .gk { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; color:var(--mut); }
 .frame-guide .gk .dot { width:8px; height:8px; border-radius:50%; background:var(--acc); flex:none; }
 .frame-guide .gk .dash { width:16px; border-top:2px dashed var(--acc); flex:none; }
+.ask-inline .ask-l { display:block; margin:8px 0 4px; font-size:13px; font-weight:600; color:var(--tx); } .ask-inline .ask-echo { display:block; margin-top:6px; font-size:13px; color:var(--mut); }

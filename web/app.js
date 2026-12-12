@@ -303,7 +303,12 @@ function vsMine(k, v) {
   const d = Math.round((theirs - mine) * 10) / 10, unit = (String(v).match(/[a-z]+/i) || [""])[0];
   const word = { "pit to pit": ["roomier", "tighter"], "chest": ["roomier", "tighter"], "bust": ["roomier", "tighter"], "waist": ["roomier", "tighter"],
                  "length": ["longer", "shorter"], "sleeve": ["longer sleeve", "shorter sleeve"], "shoulder": ["wider", "narrower"] }[k] || ["more", "less"];
-  const txt = d === 0 ? "same as yours" : `${Math.abs(d)}${unit ? " " + esc(unit) : ""} ${d > 0 ? word[0] : word[1]} than yours`;
+  const q = `${Math.abs(d)}${unit ? " " + esc(unit) : ""}`;
+  // r18 (02 r18 ADV-02-10): the same words as the card's fit line ("Hem lands 5 in lower than yours"), on every surface
+  const lands = { "length": d > 0 ? `hem lands ${q} lower than yours` : `hem lands ${q} higher than yours`,
+                  "sleeve": d > 0 ? `cuffs land ${q} past yours` : `cuffs land ${q} short of yours`,
+                  "shoulder": d > 0 ? `shoulders sit ${q} wider than yours` : `shoulders sit ${q} narrower than yours` }[k];
+  const txt = d === 0 ? "same as yours" : lands || `${q} ${d > 0 ? word[0] : word[1]} than yours`;
   return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${txt}</span>`;
 }
 // r8 (02 P0): the fit answer on the card face and in the live strip, not one tap deep.
@@ -413,8 +418,11 @@ function react(lot) {
     if (state.viewer.handle || nameSkipped) return `<div class="react done"><span>${lot.mine.pick ? "★ Your pick" : "✓ You're in"} · nothing to tap. Bid in Whatnot when it's on.</span></div>`;
   }
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
+    // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
     return `<form class="react ask-inline"><span class="ok-l">★ Your first choice. Want the seller to say your name on stream when it's next?</span>
-      <div class="ask-row"><input name="h" type="text" maxlength="31" placeholder="@yourname" autocomplete="nickname" aria-label="Your Whatnot name"><button class="pill acc" type="submit">Save</button></div>
+      <label class="ask-l" for="h-${id}">Your Whatnot username</label>
+      <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.whatnot.name" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
+      <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     // r8 (02 P0): "Still want it" is the hold. The seller names her one lot ahead, so she can stay in Whatnot.
@@ -702,11 +710,18 @@ document.addEventListener("pointerdown", (e) => {
 const letGo = () => { clearTimeout(holdT); peekLot = null; if (held) setTimeout(() => { held = false; }, 60); document.querySelectorAll(".mirror.peeking:not(.swapped)").forEach((x) => x.classList.remove("peeking")); };
 ["pointerup", "pointercancel", "pointerleave"].forEach((t) => document.addEventListener(t, letGo, true));
 document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror")) e.preventDefault(); });
+// r18: show the exact words the seller will say while she types her username
+document.addEventListener("input", (e) => {
+  const i = e.target.closest(".ask-inline input"); if (!i) return;
+  const v = i.value.trim().replace(/^@?/, "@"), echo = i.closest("form").querySelector(".ask-echo");
+  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.”` : "The seller reads it out exactly as you type it here.";
+});
 document.addEventListener("submit", async (e) => {
   const f = e.target.closest(".ask-inline"); if (!f) return;
   e.preventDefault();
   const h = f.querySelector("input").value.trim();
   if (!h) { f.querySelector("input").focus(); return; }
+  if (/\s/.test(h)) { say("Whatnot usernames have no spaces. Type it as it shows on your Whatnot profile.", "warn"); f.querySelector("input").focus(); return; }
   const r = await api("/api/handle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle: h }) });
   if (!r.ok) { say(r.body.message, "warn"); return; }
   f.querySelector("input").blur(); await load();
