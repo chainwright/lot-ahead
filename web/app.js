@@ -455,7 +455,7 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
       <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
-    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${pingRow(lot)}`
+    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${named ? "" : pingRow(lot)}`
     : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} ${named ? `I want Lot ${lot.position}` : "I want this"} · call me</button></div>`;
 }
 
@@ -503,6 +503,7 @@ async function reactTo(lot, want) {
   if (!want) { picked.delete(lot); say(r.body.message || "Heart freed.", "ok"); }
   load();
 }
+const cdFilled = new Set();   // r27: lots whose 'you're next' fill has run
 function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current;
@@ -531,7 +532,8 @@ function piece(lot) {
     : `<div class="deck">On deck · ${dk.away} lots away${"<i></i>".repeat(Math.min(dk.away, 5))}</div>`) : "";
   // r27 (03 r26 top solution, "countdown frame"): one frame around her try-on tells time in every live state:
   // grey segments = lots to go, coral filling = she is next, solid red = on now
-  const cd = on && m && m.preview && !s.ended ? " cd-now" : isDeck && m && m.preview ? (dk.away === 1 ? " cd-next" : " cd-deck") : "";
+  let cd = on && m && m.preview && !s.ended ? " cd-now" : isDeck && m && m.preview ? (dk.away === 1 ? " cd-next" : " cd-deck") : "";
+  if (cd === " cd-next" && !cdFilled.has(lot.id)) { cdFilled.add(lot.id); cd += " cd-fill"; }
   return `<article class="pc ${on ? "onstage" : ""}${isDeck ? " ondeck" : ""}${cd}" data-lot="${esc(lot.id)}"${isDeck ? ` style="--away:${Math.min(dk.away, 6)}"` : ""}>${strip}
     <header class="ph"><div><b>Lot ${lot.position} · ${esc(lot.title)}</b><small>${on && m && m.preview && !s.ended ? `${esc([lot.price, lot.size].filter(Boolean).join(" · "))} · <span class="early">Ready before it went up</span>` : meta}</small></div></header>
     ${on && m && m.preview && !s.ended

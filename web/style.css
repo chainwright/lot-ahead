@@ -890,9 +890,11 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
   content:""; position:absolute; inset:0; padding:4px; pointer-events:none; z-index:5; border-radius:inherit;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.pc.cd-deck .mirror::after { background:repeating-conic-gradient(from 0deg, #8A8A96 0 calc(360deg / var(--away, 2) - 10deg), transparent 0 calc(360deg / var(--away, 2))); }
-.pc.cd-next .mirror::after { padding:6px; background:conic-gradient(var(--acc) var(--cdp), rgba(255,122,89,.22) 0); animation:cdfill .6s ease-out forwards; }
+.pc.cd-deck .mirror::after { padding:5px; background:repeating-conic-gradient(from 0deg, rgba(255,122,89,.6) 0 calc(360deg / var(--away, 2) - 12deg), transparent 0 calc(360deg / var(--away, 2))); }   /* grey vanished on a white garment photo */
+.pc.cd-next .mirror::after { padding:6px; background:var(--acc); }
+/* the fill runs once per lot: the page re-renders every few seconds and a restarting fill read as a flicker */
+.pc.cd-next.cd-fill .mirror::after { background:conic-gradient(var(--acc) var(--cdp), rgba(255,122,89,.22) 0); animation:cdfill .6s ease-out forwards; }
 .pc.cd-now .snap figure.ai { position:relative; }
 .pc.cd-now .snap figure.ai::after { padding:5px; background:var(--live); }
 @keyframes cdfill { to { --cdp:360deg; } }
-@media (prefers-reduced-motion: reduce) { .pc.cd-next .mirror::after { animation:none; --cdp:360deg; } }
+@media (prefers-reduced-motion: reduce) { .pc.cd-next.cd-fill .mirror::after { animation:none; background:var(--acc); } }
