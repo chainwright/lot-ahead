@@ -126,11 +126,17 @@ function fitStage() {
     return [...st.querySelectorAll("*")].some((e) => e.offsetParent && e.getBoundingClientRect().bottom > top + 1);
   };
   const pics = st.querySelector(".st-pics"), MIN = innerHeight < 700 ? 110 : 150;   // 360x640: 150 ran the card 30 px under Next
+  const wide = pics && innerWidth >= 900;   // laptop Big screen: the pair stands beside the words (CSS grid)
   if (pics) pics.style.height = MIN + "px";
+  if (wide) {   // size the pair first (to Next, and never wider than half the card: two 3:4 photos are 1.5x their height), then fit the words
+    const cta = st.querySelector(".st-cta"), ch = cta ? cta.getBoundingClientRect().height + 16 : 0;
+    const byNext = nx.getBoundingClientRect().top - 24 - ch - pics.getBoundingClientRect().top, byWidth = (st.clientWidth * 0.5 - 6) / 1.5;
+    pics.style.height = Math.round(Math.max(MIN, Math.min(byNext, byWidth))) + "px";
+  }
   const base = parts.map((e) => parseFloat(getComputedStyle(e).fontSize));
   for (let k = 0.94; k >= 0.6 && over(); k -= 0.06) parts.forEach((e, i) => { e.style.fontSize = Math.round(base[i] * k) + "px"; });
-  // r23: then the pictures grow into the space left between the card's last line and Next (never past 62% of the screen)
-  if (pics) {
+  // r23: on a phone the pair then grows into the space left between the card's last line and Next (never past 62% of the screen)
+  if (pics && !wide) {
     const last = Math.max(...[...st.querySelectorAll("*")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom));
     const room = nx.getBoundingClientRect().top - 10 - last;
     pics.style.height = Math.round(Math.max(MIN, Math.min(MIN + room, innerHeight * 0.62))) + "px";

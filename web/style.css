@@ -764,3 +764,13 @@ body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 20px); padding:5px
 /* r23 (02 r22 ADV-02-1): the verdict word carries the colour (amber: check it, green: fits); the reason after it is plain */
 .pb .fit, .dock-vs .vs { color:var(--mut); font-weight:600; } .fit .fv, .vs .fv { color:var(--warn); font-weight:800; } .fit.same .fv, .vs.same .fv { color:var(--ok); }
 .dock-vs .vs .fv { display:block; } .dock-vs .vs .fr { display:block; font-size:12px; }   /* r23: verdict on its own row in the narrow strip */
+/* r23: on wide screens a 3fr/2fr row is short and wide and crops the try-on to the shoulders; let each photo keep 3:4 */
+@media (min-width:700px) { .stage .st-pics { grid-template-columns:repeat(2, auto); justify-content:start; } .stage .st-pics.one { grid-template-columns:auto; } .stage .st-pics figure { height:100%; aspect-ratio:3 / 4; } }
+body.tele .stage .st-pics .tag { font-size:clamp(14px, 3.6vw, 16px); white-space:nowrap; }
+/* r23: laptop Big screen: words on the left, the pair on the right down to Next (a 150 px strip under full-width text was too small) */
+@media (min-width:900px) {
+  body.tele .stage { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:24px; align-items:start; }
+  body.tele .stage > * { grid-column:1; }
+  body.tele .stage > .st-pics { grid-column:2; grid-row:1 / span 8; margin:0; }
+  body.tele .stage > .st-cta { grid-column:2; }
+}
