@@ -39,8 +39,7 @@ async function load() {
   $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
   const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
-  $("#mirror").hidden = !s.current || s.ended || !document.body.classList.contains("tele");
-  $("#mirror").setAttribute("aria-pressed", String(mirrorOn()));
+  paintBodyPick();
   document.body.classList.toggle("pre-show", !s.current && !s.ended);
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
@@ -89,7 +88,7 @@ async function load() {
     ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
-    ${cur.model_preview && !cur.held_by_seller ? `<button id="body" class="btn body-btn" data-lot="${esc(cur.lot)}">Show it on a body · hold to the camera</button>` : ""}
+
     <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
   fitStage();
@@ -98,7 +97,7 @@ async function load() {
     if (lastLot !== undefined) scrollTo(0, 0);
     // r13 (02 ADV-02-1): on Big screen, every new lot opens with 4 s of the piece on a body, then the say line
     // comes back by itself, so the try-on is part of the show for the whole stream, hands-free
-    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, mirrorOn() ? 0 : 4000, true);
+    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) { if (bodyMode() !== "off") showBody(cur, mirrorOn() ? 0 : 4000, true); }
     else if (!cur || !cur.model_preview || cur.held_by_seller) { const o = $("#bodyview"); if (o && o.classList.contains("bv-mirror")) o.remove(); }
     lastLot = s.current;
   }   // the stage card is never left under the header
@@ -252,7 +251,6 @@ function setTele(on) {
   try { localStorage.setItem("la_tele", on ? "1" : "0"); } catch (_) {}
 }
 teleBtn.addEventListener("click", () => setTele(!document.body.classList.contains("tele")));
-$("#mirror").addEventListener("click", () => setMirror(!mirrorOn()));
 try { if (localStorage.getItem("la_tele") === "1") setTele(true); } catch (_) {}
 
 // Before Start (r6, seat 03): the seller sees each piece on the sample model and can hold the ones the
@@ -339,9 +337,8 @@ window.onSmall = () => { if (typeof load === 'function') load(); };
 // r9 (13 P0): the try-on for the whole room. The seller holds this screen up to the camera, so every viewer,
 // including those who never uploaded a photo, sees the piece on a body in the stream. Tap anywhere to close.
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("#body");
-  if (b) { const row = (lastRows || []).find((r) => r.lot === b.dataset.lot); if (row) showBody(row, 6000); return; }
-  if (e.target.closest(".bv-off")) { setMirror(false); return; }
+  if (e.target.closest(".bv-off")) { setBodyMode("slate"); return; }
+  const bm = e.target.closest("[data-bodymode]"); if (bm) { setBodyMode(bm.dataset.bodymode); return; }
   if (e.target.closest(".bv-next")) { $("#next").click(); return; }
   const o = e.target.closest("#bodyview"); if (o && !o.classList.contains("bv-mirror")) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
 });
@@ -350,10 +347,18 @@ document.addEventListener("click", async (e) => {
 // r19 (03 r19 ADV-03-1 P0): "Mirror". A phone seller's hands hold the garment, so the stand phone next to the camera
 // keeps the piece on a body for the whole lot (ms = 0): SAY on top, the try-on in the middle, Next at the bottom.
 // The camera sees the real piece in her hands and the same piece on a body, in one frame, with no hands.
-function mirrorOn() { try { return localStorage.getItem("la_mirror") === "1"; } catch (_) { return false; } }
-function setMirror(on) {
-  try { localStorage.setItem("la_mirror", on ? "1" : "0"); } catch (_) {}
-  $("#mirror").setAttribute("aria-pressed", String(on));
+// r20 (02 ADV-02-6, 13 ADV-13-5, 03 checklist d): one rule, set once before the show, instead of a header Mirror button,
+// a "Show it on a body" button and the slate: on each Next the stand phone shows the piece on a body for 4 s, for the
+// whole lot (Mirror), or not at all. OBS stays its own thing (a computer, "Streaming from a computer?").
+function bodyMode() {
+  try { const m = localStorage.getItem("la_body"); if (m) return m; return localStorage.getItem("la_mirror") === "1" ? "mirror" : "slate"; } catch (_) { return "slate"; }
+}
+function mirrorOn() { return bodyMode() === "mirror"; }
+function paintBodyPick() { document.querySelectorAll("[data-bodymode]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.bodymode === bodyMode()))); }
+function setBodyMode(m) {
+  try { localStorage.setItem("la_body", m); } catch (_) {}
+  paintBodyPick();
+  const on = m === "mirror";
   const o = $("#bodyview"); if (o) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
   const cur = (lastRows || []).find((r) => r.lot === lastLot);
   if (on && cur && cur.model_preview && !cur.held_by_seller) showBody(cur, 0, true);
