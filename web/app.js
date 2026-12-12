@@ -35,9 +35,12 @@ function say(msg, kind = "info") {          // a toast at the bottom: the viewer
   if (msg && kind !== "warn") sayTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
+// r27: the ping opens /?lot=<id>; the page lands on that card (her try-on, the fit chip, "back to the show")
+let landLot = new URLSearchParams(location.search).get("lot");
 async function load() {
   const r = await api("/api/show");
   if (r.ok) { state = r.body; if (state.show && state.show.ended) dropPreviews(); render(); }
+  if (landLot) { const c = document.querySelector(`.pc[data-lot="${CSS.escape(landLot)}"]`); if (c) { toTop(c, true); landLot = null; history.replaceState(null, "", "/"); } }
 }
 
 function thumbOf(blob, px = 64) {
@@ -452,10 +455,36 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
       <small class="ask-echo" id="hs-${id}">The seller reads it out exactly as you type it here.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
-    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>`
+    ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${pingRow(lot)}`
     : `<div class="react one"><button class="pill acc" data-act="callme" data-on="1" data-lot="${id}">${BELL} ${named ? `I want Lot ${lot.position}` : "I want this"} · call me</button></div>`;
 }
 
+// r27 (02 ADV-02-1, 13 ADV-13-1 r26, P0): inside the Whatnot app she never sees this page's buzz. One row under her
+// first bell turns on a lock-screen ping, sent when the lot before hers goes up. iPhone: push reaches a page only
+// once it is on the Home Screen (iOS 16.4+), so there the row says how, in two steps.
+const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function pingRow(lot) {
+  if (state.show.ended || lot.id !== firstWantedId() || (lot.opened && lot.id !== state.show.current)) return "";
+  if (state.viewer.push) return `<div class="ping on"><span>Ping on · your phone buzzes one lot before Lot ${lot.position}</span><button class="link" data-act="ping" data-on="0">Turn off</button></div>`;
+  if (isIOS() && !standalone()) return `<div class="ping ios"><b>Stay in Whatnot, get a ping one lot before</b><span>On iPhone: tap Share <svg class="ic-share" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → Add to Home Screen, open Lot Ahead from there, then tap the ping here.</span></div>`;
+  if (!pushOk() || Notification.permission === "denied") return "";
+  return `<div class="ping"><button class="pill ghost" data-act="ping" data-on="1">Ping my phone one lot before it's up</button><small>So you can stay in Whatnot until then.</small></div>`;
+}
+const b64uBytes = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function setPing(on) {
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    let sub = await reg.pushManager.getSubscription();
+    if (!on) { if (sub) await sub.unsubscribe(); await api("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: false }) }); load(); return; }
+    if ((await Notification.requestPermission()) !== "granted") { say("Pings are off for this page in your phone's settings.", "warn"); load(); return; }
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(state.viewer.push_key) });
+    const r = await api("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON() }) });
+    if (!r.ok) { say(r.body.message || "Couldn't turn the ping on. The seller still calls your name.", "warn"); return; }
+    say("Ping on. Your phone buzzes one lot before your piece.", "ok"); load();
+  } catch (_) { say("This browser can't ping. The seller still calls your name.", "warn"); }
+}
 function firstReadyId() { const l = state.lots.filter((x) => x.mine && x.mine.preview && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 function firstWantedId() { const l = state.lots.filter((x) => x.mine && x.mine.want && !x.skipped).sort((a, b) => a.position - b.position)[0]; return l ? l.id : null; }
 async function pickOne(lot, undo) {
@@ -561,14 +590,16 @@ function render() {
   if (late) {
     const chosen = upNext.filter((l) => picked.has(l.id));
     $("#late").innerHTML = `<p class="late-h">Lot ${cur.position} of ${state.lots.length} is on now.</p>
-      <p class="late-s">Next up for try-on. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.</p>
+      <p class="late-s">${upNext.some((l) => l.model_ok)   // r27 (02 r26 ADV-02-3): the tiles already show them on a body; say what is next, not that again
+        ? `Up next, already on our model. Follow ${upNext.length === 2 ? "them" : "it"} with no upload, or use your photo (about 50 s).`
+        : `Up next. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.`}</p>
       <div class="late-row">${upNext.map((l) => `<div class="lt${l.model_ok ? " onm" : ""}" data-lot="${esc(l.id)}">${l.model_ok
         // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on our model, Real inset
         ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
         : `<img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo">`}<button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
         <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
-      <button class="pill acc late-go" data-late="model">See ${chosen.length === 1 ? "it" : "them"} on our model</button>
-      <button class="link late-own" data-late="own">Use my own photo instead</button>`;
+      <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Follow ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"}` : `See ${chosen.length === 1 ? "it" : "them"} on our model`}</button>
+      <button class="link late-own" data-late="own">Use my own photo (about 50 s)</button>`;
   }
   document.body.classList.toggle("is-cold", cold);
   $("#go-lots").hidden = !cold;
@@ -852,6 +883,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act === "look") { b.disabled = true; makeLook(b.dataset.base, lot); return; }
   if (b.dataset.act === "pick") pickOne(lot, b.getAttribute("aria-pressed") === "true");
   if (b.dataset.act === "callme") callMe(lot, b.dataset.on === "1");
+  if (b.dataset.act === "ping") setPing(b.dataset.on === "1");
   if (b.dataset.act === "notme") reactTo(lot, false);
   if (b.dataset.act === "out") imOut(lot);
   if (b.dataset.act === "fit") { openCompare(lot); const d = document.querySelector("#compare details.mine"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }

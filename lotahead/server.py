@@ -42,6 +42,8 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+
+from . import webpush
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -133,6 +135,13 @@ class Show:
         # (viewer, base, top) -> {"state": rendering|ready|failed, "tid", "url", "blob", "msg", "polled"}
         self.looks: dict[tuple, dict] = {}
         self.look_starts = 0     # survives End show (which wipes the looks), so the recap's credit count stays true
+        # r27 (02 ADV-02-1, 13 ADV-13-1 r26, P0): a viewer inside the Whatnot app never sees this page's buzz. After her
+        # first bell she can turn on one lock-screen ping per piece, sent when the lot before it goes up.
+        # viewer -> browser push subscription (memory only; wiped with her photo and at End show)
+        self.vapid = webpush.Vapid(sub=str(spec.get("push_contact") or "https://example.com/lot-ahead"))
+        self.push_subs: dict[str, dict] = {}
+        self.pushed: set = set()                    # (viewer, lot): one ping per piece, never two
+        self.push_send = webpush.send               # tests swap in a recorder
 
     def prepare(self):
         """Upload garment photos (and the sample model) before the show. Rejected garments are listed."""
@@ -366,6 +375,8 @@ class Show:
                                "sample": sample,
                                "handle": self.handles.get(viewer) if viewer else None,
                                "hearts": len(mine),
+                               "push": bool(viewer and viewer in self.push_subs),
+                               "push_key": self.vapid.public_b64,
                                "looks": [{"base": k[1], "top": k[2], "state": x["state"], "msg": x["msg"],
                                           "t0": x["t0"]} for k, x in self.looks.items() if k[0] == viewer]},
                     "lots": lots}
@@ -755,6 +766,7 @@ class Show:
             for rx in self.reactions.values():
                 rx.pop(viewer, None)
             self.picks.pop(viewer, None)
+            self.push_subs.pop(viewer, None)
             for k in [k for k in self.looks if k[0] == viewer]:
                 del self.looks[k]
             self.sched.forget(viewer)
@@ -801,7 +813,53 @@ class Show:
             for viewer, x in self.reactions.get(s.order[i], {}).items():
                 if x == "want":
                     self.tap_in(viewer, s.order[i])
+            pings = self._pings_for_next(i)
+        if pings:
+            threading.Thread(target=self._send_pings, args=(pings,), daemon=True).start()
         return 200, {"current": s.order[i]}
+
+    def push_subscribe(self, viewer, sub, on=True):
+        with self.lock:
+            if self.ended:
+                return 409, {"message": "This show has ended."}
+            if not on:
+                self.push_subs.pop(viewer, None)
+                return 200, {"ok": True}
+            if not webpush.valid_subscription(sub):
+                return 400, {"message": "This browser's push address isn't one we can use."}
+            self.push_subs[viewer] = {"endpoint": sub["endpoint"], "keys": {"p256dh": sub["keys"]["p256dh"], "auth": sub["keys"]["auth"]}}
+        return 200, {"ok": True}
+
+    def _pings_for_next(self, i):
+        """Under the lock: lot i just went up, so the next lot that will go up is one ahead. Every viewer who rang
+        the bell on that piece and turned pings on gets one, once."""
+        s = self.sched
+        j = i + 1
+        while j < len(s.order) and s.order[j] in s.skipped:
+            j += 1
+        if j >= len(s.order):
+            return []
+        lot = s.order[j]
+        meta = self.lots.get(lot) or {}
+        pos = j + 1
+        out = []
+        for viewer, x in self.reactions.get(lot, {}).items():
+            if x != "want" or viewer not in self.push_subs or (viewer, lot) in self.pushed:
+                continue
+            self.pushed.add((viewer, lot))
+            out.append((viewer, dict(self.push_subs[viewer]), {
+                "title": f"Lot {pos} is next" + (f" · {self.seller}" if self.seller else ""),
+                "body": f"{meta.get('title', 'Your piece')}: your try-on is ready. Tap to see it on you, then back to the show.",
+                "url": f"/?lot={lot}", "tag": f"lot-{lot}"}))
+        return out
+
+    def _send_pings(self, pings):
+        for viewer, sub, payload in pings:
+            code = self.push_send(self.vapid, sub, payload)
+            if code in (404, 410):                 # the browser dropped the subscription
+                with self.lock:
+                    if self.push_subs.get(viewer, {}).get("endpoint") == sub["endpoint"]:
+                        self.push_subs.pop(viewer, None)
 
     def end(self):
         """Wipe viewer photos from memory. Logs keep viewer tokens only, no images."""
@@ -815,6 +873,7 @@ class Show:
             self.preview_cache.clear()
             self.looks.clear()
             self.sample_hearts.clear()
+            self.push_subs.clear()
             # nicknames stay: they are what the seller already sees in the stream chat, and the recap needs them
             for j in self.sched.jobs.values():
                 j.person_img = "wiped"
@@ -930,7 +989,8 @@ def make_handler(show: Show, seller_token: str):
                 if path == "/api/stage":
                     return self._send(200, {"lot": cur if got else None, "title": (meta or {}).get("title"),
                                             "photo": "/" + meta["photo"] if meta else None,
-                                            "measurements": (meta or {}).get("measurements"), "size": (meta or {}).get("size")})
+                                            "measurements": (meta or {}).get("measurements"), "size": (meta or {}).get("size"),
+                                            "price": (meta or {}).get("price")})
                 if not got:
                     return self._send(404, {"message": "Not found."})
                 return self._send(200, body=got[0], ctype=got[1])
@@ -991,6 +1051,12 @@ def make_handler(show: Show, seller_token: str):
                 if not v:
                     return self._send(200, {"ok": True})
                 return self._send(*show.forget(v))
+            if path == "/api/push":
+                v, _ = self._viewer()
+                if not v:
+                    return self._send(403, {"message": "Ring the bell on a piece first."})
+                d = self._json() or {}
+                return self._send(*show.push_subscribe(v, d.get("subscription"), on=bool(d.get("on", True))))
             if path == "/api/sample":
                 v, hdr = self._viewer(create=True)
                 code, obj = show.use_sample(v)
@@ -1091,7 +1157,8 @@ def make_handler(show: Show, seller_token: str):
             if not str(target).startswith(str(base.resolve()) + os.sep) or not target.is_file():
                 return self._send(404, {"message": "Not found."})
             types = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-                     ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml"}
+                     ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml",
+                     ".webmanifest": "application/manifest+json"}
             if target.suffix not in types:
                 return self._send(404, {"message": "Not found."})
             return self._send(200, body=target.read_bytes(), ctype=types[target.suffix])

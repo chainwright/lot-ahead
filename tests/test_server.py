@@ -824,3 +824,89 @@ class TestR15Drift(unittest.TestCase):
         self.assertIsNone(s.console()["show"]["up_for_s"])
         s.next_lot(); c.t += 95
         self.assertEqual(s.console()["show"]["up_for_s"], 95)
+
+
+class TestPush(unittest.TestCase):
+    """r27 (02 ADV-02-1, 13 ADV-13-1 r26, P0): one lock-screen ping, one lot before the piece she rang the bell on."""
+    SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+           "keys": {"p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                    "auth": "BTBZMqHH6r4Tts7J_aSIgg"}}
+
+    def test_encryption_matches_rfc8291_vector(self):
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from lotahead import webpush as w
+        k = ec.derive_private_key(int.from_bytes(w.unb64u("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), "big"), ec.SECP256R1())
+        out = w.encrypt(b"When I grow up, I want to be a watermelon", self.SUB["keys"]["p256dh"], self.SUB["keys"]["auth"],
+                        salt=w.unb64u("DGv6ra1nlYgDCS1FRnbzlw"), as_key=k)
+        self.assertEqual(w.b64u(out), "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN")
+
+    def test_vapid_header_signature_verifies(self):
+        import json as _j
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+        from lotahead import webpush as w
+        v = w.Vapid()
+        h = v.header("https://fcm.googleapis.com/fcm/send/abc", now=1000)
+        jwt = h.split("t=")[1].split(",")[0]
+        si, sig = jwt.rsplit(".", 1)
+        raw = w.unb64u(sig)
+        v.key.public_key().verify(encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")),
+                                  si.encode(), ec.ECDSA(hashes.SHA256()))
+        self.assertEqual(_j.loads(w.unb64u(si.split(".")[1]))["aud"], "https://fcm.googleapis.com")
+
+    def test_only_known_push_services_are_contacted(self):
+        from lotahead import webpush as w
+        for bad in ("http://fcm.googleapis.com/x", "https://127.0.0.1/x", "https://evil.example/x",
+                    "https://fcm.googleapis.com.evil.example/x", "https://fcm.googleapis.com:8443/x", "file:///etc/passwd"):
+            self.assertFalse(w.endpoint_ok(bad), bad)
+        self.assertTrue(w.endpoint_ok("https://web.push.apple.com/QH4"))
+        c, f, s = make_show()
+        self.assertEqual(s.push_subscribe("v1", dict(self.SUB, endpoint="https://169.254.169.254/latest"))[0], 400)
+
+    def _show_with_bell(self, lot="lot3"):
+        c, f, s = make_show()
+        s.set_photo("v1", JPEG); s.heart("v1", lot); s.handles["v1"] = "@maya"
+        run(s, c, 120)
+        self.assertEqual(s.callme("v1", lot, True)[0], 200)
+        sent = []
+        s.push_send = lambda vap, sub, payload: (sent.append(payload), 201)[1]
+        s._send_pings = lambda pings: [s.push_send(s.vapid, sub, p) for _, sub, p in pings]
+        return c, s, sent
+
+    def test_ping_goes_out_once_when_the_lot_before_hers_goes_up(self):
+        c, s, sent = self._show_with_bell("lot3")
+        self.assertEqual(s.push_subscribe("v1", self.SUB)[0], 200)
+        self.assertTrue(s.view("v1")["viewer"]["push"])
+        s.next_lot()                      # lot1 up: lot3 is two away
+        self.assertEqual(sent, [])
+        s.next_lot()                      # lot2 up: lot3 is next
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["title"].split(" · ")[0], "Lot 3 is next")
+        self.assertIn("/?lot=lot3", sent[0]["url"])
+        s.next_lot()                      # lot3 up: no second ping for the same piece
+        self.assertEqual(len(sent), 1)
+
+    def test_no_ping_without_bell_or_subscription(self):
+        c, s, sent = self._show_with_bell("lot2")
+        s.next_lot()                      # lot2 next, but she never turned pings on
+        self.assertEqual(sent, [])
+
+    def test_subscription_is_wiped_with_her_photo_and_at_end(self):
+        c, s, sent = self._show_with_bell("lot3")
+        s.push_subscribe("v1", self.SUB); s.forget("v1")
+        self.assertNotIn("v1", s.push_subs)
+        s.push_subscribe("v1", self.SUB); s.end()
+        self.assertEqual(s.push_subs, {})
+        self.assertEqual(s.push_subscribe("v1", self.SUB)[0], 409)
+
+    def test_no_second_ping_when_the_seller_moves_her_piece_later(self):
+        c, s, sent = self._show_with_bell("lot3")
+        s.push_subscribe("v1", self.SUB)
+        s.next_lot(); s.next_lot()                         # lot2 up: ping for lot3
+        self.assertEqual(len(sent), 1)
+        order = [x for x in s.sched.order if x != "lot3"] + ["lot3"]
+        s.sched.reorder(order)                            # seller moves lot3 to the end
+        while s.sched.current_lot != order[-2]:
+            s.next_lot()                                  # ...until the lot before it is up again
+        self.assertEqual(len(sent), 1)

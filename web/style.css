@@ -381,7 +381,7 @@ body.tele .stage .st-n { font-size:clamp(16px, 2vw, 22px); }
   .dock-strip .dock-pics { display:grid; grid-template-columns:3fr 2fr; gap:2px; width:100%; position:static; }
   .dock-strip .dock-pics figure.ai, .dock-strip .dock-pics figure.real { position:relative; width:auto; height:210px; left:auto; bottom:auto; border:0; border-radius:8px; }
   .dock-strip .dock-pics figure.real img { object-fit:contain; object-position:50% 50%; background:#16161a; }
-  .dock-strip .dock-pics figure.ai .tag, .dock-strip .dock-pics figure.real .tag { font-size:11px; top:auto; bottom:6px; left:6px; height:auto; padding:2px 6px; }
+  .dock-strip .dock-pics figure.ai .tag, .dock-strip .dock-pics figure.real .tag { font-size:11px; top:6px; bottom:auto; left:6px; height:auto; padding:2px 6px; }   /* r27 (02-4, 13-7 r26): top-left, as on the cards */
   .dock-txt b, .dock-head { display:none; }
   .dock-vs { margin-top:0; font-size:15px; }
 }
@@ -490,7 +490,7 @@ body.has-dock .pc.onstage .snap figure .tag { top:8px; bottom:auto; left:8px; }
 .showcase .sc-pics figure.real { aspect-ratio:auto; background:#fff; }
 .showcase .sc-pics img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
 .showcase .sc-pics figure.real img { object-position:50% 30%; }
-.showcase .sc-pics .tag { top:auto; bottom:8px; left:8px; }
+.showcase .sc-pics .tag { top:8px; bottom:auto; left:8px; }   /* r27: top-left, as on the cards */
 .showcase figcaption { margin-top:6px; font-size:13px; color:var(--mut); }
 /* "you're next" (03 ADV-03-3) */
 .callout { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 60px); z-index:25; max-width:520px; margin:0 auto; background:var(--acc); color:var(--acc-ink); border-radius:14px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:2px; transform:translateY(-140%); opacity:0; transition:transform .3s ease, opacity .3s ease; pointer-events:none; }
@@ -870,3 +870,15 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
 /* r26 (03 r25 ADV-03-4): the dock's Real thumb crops to the garment, not the bright wall around it */
 #dock figure.real img { object-position:50% 35%; }
 .late-add #late-check { grid-template-columns:repeat(auto-fill, minmax(170px, 200px)); }
+
+/* r27 (02 ADV-02-1, 13 ADV-13-1 r26): one row under her first bell: a lock-screen ping one lot before her piece */
+.ping { display:flex; flex-direction:column; gap:4px; margin:-2px 0 10px; }
+.ping .pill { width:100%; justify-content:center; min-height:44px; }
+.ping small { color:var(--mut); font-size:13px; text-align:center; }
+.ping.on { flex-direction:row; align-items:center; justify-content:space-between; gap:8px; color:var(--ok); font-size:13px; font-weight:600; }
+.ping.on .link { min-height:44px; padding:0 10px; color:var(--mut); flex:none; }
+.ping.ios { gap:2px; background:var(--s1); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--mut); line-height:1.35; }
+.ping.ios b { color:var(--tx); font-size:14px; }
+/* r27 (13 r26 ADV-13-3): everything under the image shares the title's 12 px inset (the inch line, the bell row and
+   the ping sat flush to the card's border while the title was inset) */
+.pb > .react, .pb > .ping, .pb > details.mx, .pb > form.react { margin-inline:12px; }

@@ -64,7 +64,8 @@ async function load() {
   const wants = (n) => `${n} asked to be called`;   // r19: the same word viewers tap
   // r21 (02 ADV-02-8, 03 ADV-03-3): two lines by design, never a pill that breaks after "· 1"
   $("#byhearts").innerHTML = top && hearts(top) ? `<b>Open with the ${esc(top.title.toLowerCase())}</b><small>${esc(top.want ? wants(top.want) : `${hearts(top)} hearted`)}</small>` : "Open with the most-wanted";
-  $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot);
+  $("#byhearts").hidden = !!s.current || s.ended || !c.rows.some(hearts) || byHearts.every((r, i) => r.lot === c.rows[i].lot)
+    || (top && c.rows[0] && c.rows[0].lot === top.lot);   // r27 (02-10, 03-6, 13-10 r26): the most-wanted already opens, so the tap would do nothing she asked for
   $("#byhearts").onclick = async () => { await api("/api/reorder", { order: byHearts.map((r) => r.lot) }); load(); };
   // On stage (ADV-13-6): the lot that's up and who is in, big enough to read at arm's length; then a line to say.
   // the line follows the room: who is in > how many already see it on themselves; and one lot ahead,
