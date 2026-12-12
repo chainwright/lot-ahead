@@ -636,3 +636,10 @@ body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next ope
 /* r18 (13 r17 ADV-13-7): one label grammar on every surface: "AI" top-left, the Real inset bottom-right */
 #compare .snap figure.ai .tag.ai { top:10px; left:10px; bottom:auto; }
 .ck-real { top:auto; bottom:5px; }
+/* r18 (13 r17 ADV-13-4): Big-screen slate = SAY line pinned in the top 30%, the piece on a body below it */
+#bodyview.with-say { align-items:flex-end; }
+#bodyview.with-say .bv-say { position:absolute; left:0; right:0; top:0; height:30%; margin:0; padding:16px 20px; z-index:2; display:flex; align-items:center; background:var(--bg); border-bottom:1px solid var(--line); color:var(--tx); font-size:clamp(24px, 5.2vw, 48px); font-weight:700; line-height:1.15; overflow:hidden; }
+#bodyview.with-say .bv-ai, #bodyview.with-say .bv-bg { position:absolute; top:30%; height:70%; }
+#bodyview.with-say .bv-real { top:calc(30% + 12px); width:22%; }   /* smaller: it covered the face under the SAY band */
+/* r18 (13 r17 ADV-13-5): "In line" looks different from "making": a hollow dashed line, no fill yet */
+figure.ai.wait.inline .prog { width:100% !important; height:0; background:transparent; border-top:3px dashed var(--acc); opacity:.7; }

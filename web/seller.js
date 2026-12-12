@@ -89,7 +89,7 @@ async function load() {
     if (lastLot !== undefined) scrollTo(0, 0);
     // r13 (02 ADV-02-1): on Big screen, every new lot opens with 4 s of the piece on a body, then the say line
     // comes back by itself, so the try-on is part of the show for the whole stream, hands-free
-    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, 4000);
+    if (lastLot !== undefined && cur && cur.model_preview && !cur.held_by_seller && document.body.classList.contains("tele")) showBody(cur, 4000, true);
     lastLot = s.current;
   }   // the stage card is never left under the header
   $(".end-zone").hidden = s.ended || !s.current;   // nothing to end before the show starts
@@ -294,20 +294,26 @@ window.onSmall = () => { if (typeof load === 'function') load(); };
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("#body");
   if (b) { const row = (lastRows || []).find((r) => r.lot === b.dataset.lot); if (row) showBody(row, 6000); return; }
-  const o = e.target.closest("#bodyview"); if (o) { clearTimeout(o._t); o.remove(); }
+  const o = e.target.closest("#bodyview"); if (o) { clearTimeout(o._t); clearInterval(o._s); o.remove(); }
 });
 // Her hands hold the garment: the card closes by itself (a draining bar shows how long is left); a tap still closes it.
-async function showBody(row, ms) {
+// r18 (13 r17 ADV-13-4): on Big screen the slate after Next keeps her SAY line on top (she opens bids while it shows)
+async function showBody(row, ms, say) {
   const u = await modelUrl(row.lot);
   if (!u) return;
   const real = await smallReady(row.photo, 480);       // drawn once: wait for the clean copy, never the raw photo
-  const old = $("#bodyview"); if (old) { clearTimeout(old._t); old.remove(); }
+  const old = $("#bodyview"); if (old) { clearTimeout(old._t); clearInterval(old._s); old.remove(); }
   const o = document.createElement("div"); o.id = "bodyview"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Try-on on the sample model");
   o.innerHTML = `<img class="bv-bg" src="${u}" alt="" aria-hidden="true"><img class="bv-ai" src="${u}" alt="${esc(row.title)} on the sample model"><span class="bv-tag">AI · look only</span>
     <figure class="bv-real"><img src="${esc(real)}" alt="${esc(row.title)}, real photo"><b>Real</b></figure>
     <p class="bv-t">${esc(row.title)}<small>Closes by itself · tap to close now</small></p><i class="bv-bar" style="animation-duration:${ms}ms"></i>`;
+  if (say) {
+    o.classList.add("with-say"); const p = document.createElement("p"); p.className = "bv-say"; o.prepend(p);
+    const sync = () => { const t = $("#stage .st-say"); p.textContent = t ? t.textContent.replace(/^Say/, "") : ""; p.hidden = !p.textContent; };
+    sync(); o._s = setInterval(sync, 300);
+  }
   document.body.appendChild(o);
-  o._t = setTimeout(() => o.remove(), ms);
+  o._t = setTimeout(() => { clearInterval(o._s); o.remove(); }, ms);
 }
 
 // r15 (03 r14 ADV-03-10): a percent only from 3 up, as the "Did seeing it help?" lines already do; below that "2 of 2"
