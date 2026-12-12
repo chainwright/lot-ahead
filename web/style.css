@@ -1013,3 +1013,11 @@ body.tele .stage .st-call.st-after { font-size:clamp(16px, 3.4vw, 22px); }
 .alone { display:block; margin-top:6px; font-size:13px; color:var(--mut); }   /* r30 list U3 (02-6 r30) */
 .look-making { aspect-ratio:4/5; margin:8px 0; border-radius:12px; background-size:cover; background-position:50% 15%; }
 .lots-key { margin:-4px 0 10px; font-size:13px; color:var(--mut); }
+/* r30 list P5 (03-11 r30): on a laptop her pieces sit three across, so the left column has no empty half */
+@media (min-width:1000px) { body.viewer main.wrap.two .pager-row { grid-template-columns:repeat(3, 1fr); gap:12px; } }
+/* r30: the two seller warnings share one row under "Warn viewers", so the check tile stays mostly picture */
+.ck-warn { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:4px; } .ck-warn > span { grid-column:1 / -1; font-size:12px; color:var(--mut); }
+.ck-warn .btn.small { min-height:40px; padding:0 4px; font-size:12px; white-space:nowrap; }
+.stage .sync-btn { width:100%; min-height:48px; margin-top:6px; background:var(--warn); color:#1A1206; font-weight:800; border:0; }
+/* r30 (13-11): on a laptop the stage pair fills the card instead of leaving its right half empty */
+@media (min-width:1024px) { body.seller:not(.tele) .stage .st-pics { height:420px; } }

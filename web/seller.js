@@ -114,7 +114,7 @@ async function load() {
   const rp = cur && cur.photo ? small(cur.photo, 480) : "";
   const pics = !cur || !cur.photo ? "" : `<div class="st-pics${mu ? "" : " one"}">${mu ? `<figure class="ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI preview</span></figure>` : ""}<figure class="real"><img class="bg" src="${esc(rp)}" alt="" aria-hidden="true"><img src="${esc(rp)}" alt="${esc(cur.title)}, real photo"><span class="tag real">Real</span></figure></div>${mu ? `<p class="st-cta"><span class="say-k">Tell the camera</span>“Link's in the title.”</p>` : ""}`;   // r24 (13 r23 ADV-13-2): this phone faces her, so it gives her the words; the viewer CTA lives on the stream overlay only
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
-    ${s.stream_ahead && !s.ended ? `<p class="st-drift st-ahead" role="alert">${s.stream_ahead.n} viewers see Lot ${s.stream_ahead.position} in ${esc(s.platform || "Whatnot")} · Tap Next</p>` : ""}${!s.stream_ahead && s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
+    ${s.stream_ahead && !s.ended ? `<p class="st-drift st-ahead" role="alert">${s.stream_ahead.n} viewers see Lot ${s.stream_ahead.position} in ${esc(s.platform || "Whatnot")}</p><button class="btn sync-btn" data-sync="${s.stream_ahead.position - pos}">Sync to Lot ${s.stream_ahead.position}</button>` : ""}${!s.stream_ahead && s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · ${esc((s.platform || "Whatnot"))} on the next piece? Tap Next.</p>` : ""}
     ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine).replace("\u0001", '<span class="say-tried">').replace("\u0002", "</span>")}”</p>` : ""}
     ${callOut ? `<p class="st-call st-after"><span class="say-k">After bids · next lot</span>“${esc(callOut)}”</p>` : ""}
 
@@ -338,9 +338,16 @@ async function ckCell(r) {
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
     return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI preview</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
-      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${u && !r.held_by_seller ? `<button class="btn small ghost${r.texture_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-on="${r.texture_note ? "" : "1"}">${r.texture_note ? "✓ Fabric warned" : "Fabric flat · warn"}</button><button class="btn small ghost${r.colour_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-kind="colour" data-on="${r.colour_note ? "" : "1"}">${r.colour_note ? "✓ Colour warned" : "Colour off · warn"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
+      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${u && !r.held_by_seller ? `<div class="ck-warn"><span>Warn viewers</span><button class="btn small ghost${r.texture_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-on="${r.texture_note ? "" : "1"}" aria-label="${r.texture_note ? "Fabric warned, tap to undo" : "Fabric flat: warn viewers"}">${r.texture_note ? "✓ Fabric" : "Fabric flat"}</button><button class="btn small ghost${r.colour_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-kind="colour" data-on="${r.colour_note ? "" : "1"}" aria-label="${r.colour_note ? "Colour warned, tap to undo" : "Colour off: warn viewers"}">${r.colour_note ? "✓ Colour" : "Colour off"}</button></div>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }
 }
+// r30 (13 r30 ADV-13-3): drift becomes one tap: Next as many times as the stream is ahead, viewers' reports say how far
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sync]"); if (!b) return;
+  const n = Math.max(1, Math.min(5, +b.dataset.sync || 1)); b.disabled = true;
+  for (let i = 0; i < n; i++) await api("/api/next", {});
+  load();
+});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-texture]");
   if (!b) return;

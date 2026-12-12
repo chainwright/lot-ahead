@@ -461,7 +461,7 @@ function react(lot, named) {   // named: on the two-lot look card, say which lot
     return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should the seller say?</span>
       <label class="ask-l" for="h-${id}">Your ${PF()} username</label>
       <div class="ask-row"><input id="h-${id}" name="h" type="text" maxlength="31" placeholder="@your.username" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="hs-${id}"><button class="pill acc" type="submit">Save</button></div>
-      <small class="ask-echo" id="hs-${id}">Read out as you type it. It doesn’t hold the piece: you still bid in ${PF()}.</small>
+      <small class="ask-echo" id="hs-${id}">Read out as you type it. Bid in ${PF()} to win it.</small>
       <div class="ask-foot"><button class="link" type="button" data-act="noname">No thanks</button></div></form>`;
   return lot.mine.want
     ? `<div class="react done"><span>${BELL} ${state.viewer.handle ? `Seller calls ${esc(state.viewer.handle)}` : "Seller calls you"}${named ? ` for Lot ${lot.position}` : ""}</span><button class="link" data-act="callme" data-on="0" data-lot="${id}">Undo</button></div>${named ? "" : pingRow(lot)}`
@@ -868,7 +868,7 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mirror"
 document.addEventListener("input", (e) => {
   const i = e.target.closest(".ask-inline input"); if (!i) return;
   const v = i.value.trim().replace(/^@?/, "@"), echo = i.closest("form").querySelector(".ask-echo");
-  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.” It doesn’t hold the piece: you still bid in ${PF()}.` : `Read out as you type it. It doesn’t hold the piece: you still bid in ${PF()}.`;
+  if (echo) echo.textContent = v.length > 1 ? `The seller will say “${v}, your piece is next.” Bid in ${PF()} to win it.` : `Read out as you type it. Bid in ${PF()} to win it.`;
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target.closest(".ask-inline"); if (!f) return;
