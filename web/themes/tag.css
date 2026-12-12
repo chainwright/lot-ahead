@@ -1,7 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap");
-/* A. Hang tag: aubergine night, the real piece is a kraft tag on a string */
+/* r31 — the look chosen by Roma 12.12 (19828), direction A "Hang tag": aubergine night, kraft paper, thread red;
+   the real piece hangs on her try-on as a kraft tag on a string. Plan: design_r2/directions/PLAN.md */
 body.th-tag { --bg:#2B1D2C; --s1:#3B2A3D; --s2:#4A3650; --line:#5A4560; --tx:#F3E9F0; --mut:#CDBBC9; --acc:#C9A26B; --acc-ink:#23161F; --live:#C0462F; --ok:#9ED9A8; --warn:#E8C98E;
-  font-family:"Atkinson Hyperlegible", system-ui, sans-serif; }
+  font-family:"Instrument Sans", system-ui, sans-serif; }
 body.th-tag p.hero, body.th-tag .sec, body.th-tag .stage h2, body.th-tag .late .late-h, body.th-tag .ph b, body.th-tag .recap h2 { font-family:"Young Serif", Georgia, serif; font-weight:400; }
 body.th-tag .mirror > figure.inset, body.th-tag .showcase .sc-pics figure.real, body.th-tag .late .lt-real {
   background:#C9A26B; border:0; padding:6px 6px 18px; border-radius:4px 4px 10px 10px; transform:rotate(-4deg); box-shadow:0 6px 14px rgba(0,0,0,.45); overflow:visible; }
@@ -10,7 +10,7 @@ body.th-tag .mirror > figure.inset::before, body.th-tag .showcase .sc-pics figur
 body.th-tag .mirror > figure.inset::after, body.th-tag .showcase .sc-pics figure.real::after {
   content:""; position:absolute; top:3px; left:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:var(--bg); }
 body.th-tag .mirror > figure.inset img, body.th-tag .showcase .sc-pics figure.real img { border-radius:2px; }
-body.th-tag .mirror > figure.inset .tag, body.th-tag .showcase .sc-pics figure.real .tag { top:auto; bottom:2px; left:6px; background:transparent; color:#23161F; border:0; font:700 11px "Atkinson Hyperlegible", sans-serif; padding:0; }
+body.th-tag .mirror > figure.inset .tag, body.th-tag .showcase .sc-pics figure.real .tag { top:auto; bottom:2px; left:6px; background:transparent; color:#23161F; border:0; font:700 11px "Instrument Sans", sans-serif; padding:0; }
 body.th-tag .tag.ai { background:#23161F; color:#C9A26B; border:1px solid #C9A26B; }
 body.th-tag .lclock { background:#C9A26B; color:#23161F; border-radius:6px 6px 14px 14px; width:58px; height:66px; }
 body.th-tag .lclock svg { display:none; } body.th-tag .lclock small { color:#23161F; }
@@ -18,3 +18,13 @@ body.th-tag .lclock.nx { background:#C0462F; color:#fff; } body.th-tag .lclock.n
 body.th-tag .mirror > figure.inset { width:30%; }
 body.th-tag .lclock { border-radius:4px 4px 12px 12px; }
 body.th-tag .lclock::before { content:""; position:absolute; top:5px; left:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:var(--bg); }
+/* every serif head of the build in Young Serif; every UI face in Instrument Sans */
+body.th-tag p.hero, body.th-tag .sec, body.th-tag .sheet h2, body.th-tag .ba-in h2, body.th-tag .stage h2, body.th-tag .late .late-h,
+body.th-tag .recap h2, body.th-tag .recap h3, body.th-tag .check-h > b, body.th-tag .add > b, body.th-tag .look-box h3 { font-family:"Young Serif", Georgia, serif; font-weight:400; letter-spacing:0; }
+body.th-tag .lclock b, body.th-tag .lclock small { font-family:"Instrument Sans", system-ui, sans-serif; }
+body.th-tag .lclock small { color:#23161F; }
+body.th-tag .deck.hot { color:#23161F; }
+/* the grammar stays: "Real" sits top-left on every inset, here as a small kraft label on the photo, under the tag's hole */
+body.th-tag .mirror > figure.inset .tag, body.th-tag .showcase .sc-pics figure.real .tag {
+  top:8px; bottom:auto; left:10px; background:#C9A26B; color:#23161F; border:0; border-radius:3px; padding:1px 5px; font:700 11px "Instrument Sans", sans-serif; }
+body.th-tag .mirror > figure.inset::after, body.th-tag .showcase .sc-pics figure.real::after { top:4px; }

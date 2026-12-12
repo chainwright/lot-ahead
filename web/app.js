@@ -1,7 +1,3 @@
-// 12.12 trial directions: ?theme=tag|paddle|tape loads one visual layer over the build (not a product setting)
-(() => { const th = new URLSearchParams(location.search).get("theme"); if (!th || !/^(tag|paddle|tape)$/.test(th)) return;
-  for (const f of ["_base", th]) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `/themes/${f}.css`; document.head.appendChild(l); }
-  document.body.classList.add("th-" + th); })();
 // Lot Ahead viewer page. Logic only; the look lives in style.css.
 const $ = (s, el = document) => el.querySelector(s);
 const MAX = 3;
