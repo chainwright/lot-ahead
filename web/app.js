@@ -671,9 +671,10 @@ function render() {
         : `Up next. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.`}</p>
       <div class="late-row">${upNext.map((l) => `<div class="lt${l.model_ok ? " onm" : ""}" data-lot="${esc(l.id)}">${l.model_ok
         // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on our model, Real inset
-        ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
+        ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI preview · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
         : `<img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo">`}<button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
         <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
+      ${upNext.some((l) => l.model_ok) ? `<p class="late-key">AI shows the look · inches show the fit · Real is the piece</p>` : ""}
       <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Add ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"} to my pieces` : `See ${chosen.length === 1 ? "it" : "them"} on our model`}</button>
       <button class="link late-own" data-late="own">Use my own photo (about 50 s)</button>`;
   }
