@@ -847,9 +847,15 @@ class Show:
             if x != "want" or viewer not in self.push_subs or (viewer, lot) in self.pushed:
                 continue
             self.pushed.add((viewer, lot))
+            # r27: say "ready" only when her own try-on is (a belled piece can be failed, held or still rendering)
+            pv = SAMPLE_VIEWER if self.person_ids.get(viewer) == SAMPLE_PERSON else viewer
+            j = s.jobs.get(f"{self.id}-{lot}-{pv}")
+            ready = lot not in self.held_lots and bool(j and j.state in ("check_passed", "shown") and j.result_url)
+            body = ("your try-on is ready. Tap to see it on you, then back to the show." if ready
+                    else "it goes up after this lot. Tap to see it, then back to the show.")
             out.append((viewer, dict(self.push_subs[viewer]), {
                 "title": f"Lot {pos} is next" + (f" · {self.seller}" if self.seller else ""),
-                "body": f"{meta.get('title', 'Your piece')}: your try-on is ready. Tap to see it on you, then back to the show.",
+                "body": f"{meta.get('title', 'Your piece')}: {body}",
                 "url": f"/?lot={lot}", "tag": f"lot-{lot}"}))
         return out
 

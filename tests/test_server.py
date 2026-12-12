@@ -887,6 +887,19 @@ class TestPush(unittest.TestCase):
         s.next_lot()                      # lot3 up: no second ping for the same piece
         self.assertEqual(len(sent), 1)
 
+    def test_ping_says_ready_only_when_her_try_on_is(self):
+        c, s, sent = self._show_with_bell("lot3")
+        s.push_subscribe("v1", self.SUB)
+        s.next_lot(); s.next_lot()
+        self.assertIn("your try-on is ready", sent[0]["body"])
+        c, s, sent = self._show_with_bell("lot3")
+        s.push_subscribe("v1", self.SUB)
+        s.sched.jobs[f"{s.id}-lot3-v1"].state = "failed"   # her try-on failed; the bell stays on a failed card
+        s.next_lot(); s.next_lot()
+        self.assertEqual(len(sent), 1)
+        self.assertNotIn("ready", sent[0]["body"])
+        self.assertIn("goes up after this lot", sent[0]["body"])
+
     def test_no_ping_without_bell_or_subscription(self):
         c, s, sent = self._show_with_bell("lot2")
         s.next_lot()                      # lot2 next, but she never turned pings on
