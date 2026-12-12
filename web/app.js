@@ -416,7 +416,7 @@ function react(lot) {
   if (lot.mine.want && gone) return lot.mine.in ? "" : `<div class="react done"><span>✓ You wanted this one · it has gone up.</span></div>`;
   if (lot.mine.want && lot.id === s.current) return `<div class="react done"><span>✓ You're on the list for this one. Bid in Whatnot to win it.</span></div>`;
   // r19 (02 ADV-02-3, 13 ADV-13-6, 03 §17; all three r18): ONE word for "I want this one", the same before and
-  // during the show: 🔔 I want this · call me (r20, 02 ADV-02-2: the heart is "try it on", the bell says "want"). Any number of pieces; Undo keeps the heart. The heart stays "try it on".
+  // r20 (13 ADV-13-10): a failed card shows the garment photo dimmed, never her own photo. During the show: 🔔 I want this · call me (r20, 02 ADV-02-2: the heart is "try it on", the bell says "want"). Any number of pieces; Undo keeps the heart. The heart stays "try it on".
   if (lot.mine.want && !state.viewer.handle && !nameSkipped && lot.id === firstWantedId())
     // r18 (02 r18 ADV-02-2 P0): it must be her Whatnot username, or the seller calls a name she can't match to a bidder
     return `<form class="react ask-inline"><span class="ok-l">${BELL} The seller calls you one lot before it's up. What name should she say?</span>
@@ -456,7 +456,7 @@ function piece(lot) {
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p></div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
-      : `<figure class="ai wait trying failed${meBig && !state.viewer.sample ? " me" : ""}" style="background-image:url('${meBig && !state.viewer.sample ? meBig : esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>${esc(st ? st.text : "")}${m && ["failed", "rejected"].includes(m.state) ? " No credit used." : ""}</p>${m && !s.ended ? `<button class="pill ghost free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart on another piece</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
   const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">${BELL}</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");

@@ -715,3 +715,5 @@ figure.ai.wait .prog.slow { width:100% !important; background:linear-gradient(90
 .body-pick span { flex:1 1 100%; }
 .body-pick button { flex:1; min-height:44px; border-radius:10px; border:1px solid var(--s2); background:var(--s2); color:var(--tx); font:inherit; font-weight:700; cursor:pointer; }
 .body-pick button[aria-checked="true"] { border-color:var(--acc); background:rgba(255,122,89,.14); color:var(--acc); }
+/* r20 (13 ADV-13-11): the live running order says why a piece has no previews */
+.held-chip { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:6px; font-size:12px; font-weight:700; color:#ff8a8f; border:1px solid #ff8a8f; }
