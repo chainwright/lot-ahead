@@ -254,6 +254,16 @@ class TestHttp(unittest.TestCase):
         finally:
             srv.shutdown()
 
+    def test_fabric_note_reaches_every_viewer_card(self):
+        # r26 (02 r25 ADV-02-4, 13 ADV-13-7): the seller marks a flattened fabric once; viewers' lots carry it
+        self.assertEqual(self.req("POST", "/api/texture", json.dumps({"lot": "lot1"}))[0], 403)
+        self.assertEqual(self.req("POST", "/api/texture", json.dumps({"lot": "lot1", "on": True}), {"X-Seller-Token": "tok_seller"})[0], 200)
+        lots = json.loads(self.req("GET", "/api/show")[2])["lots"]
+        self.assertEqual([l["id"] for l in lots if l["texture_note"]], ["lot1"])
+        self.assertTrue([r for r in json.loads(self.req("GET", "/api/console", headers={"X-Seller-Token": "tok_seller"})[2])["rows"] if r["lot"] == "lot1"][0]["texture_note"])
+        self.req("POST", "/api/texture", json.dumps({"lot": "lot1", "on": False}), {"X-Seller-Token": "tok_seller"})
+        self.assertFalse(any(l["texture_note"] for l in json.loads(self.req("GET", "/api/show")[2])["lots"]))
+
     def test_seller_routes_need_token(self):
         self.assertEqual(self.req("GET", "/api/console")[0], 403)
         self.assertEqual(self.req("POST", "/api/end", "{}", {"X-Seller-Token": "nope"})[0], 403)

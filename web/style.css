@@ -848,3 +848,22 @@ body.tele #late-add { display:none; }
 #dock figure.ai { container-type:inline-size; }
 #dock .tag.ai .ts { display:none; }
 @container (max-width:110px) { #dock .tag.ai .tl { display:none; } #dock .tag.ai .ts { display:inline; } }
+/* r26 (02 r25 ADV-02-1): next to a name, whether that viewer saw the piece on her own photo */
+.st-in .tried { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:.5em; font-weight:700; vertical-align:middle; color:#0E0E11; background:var(--ok); letter-spacing:.2px; }
+body.tele .st-in .tried { font-size:.42em; }
+/* r26: on the stand phone the SAY line stays short; the green "tried it on" chip by the name carries it */
+body.tele .say-tried { display:none; }
+/* r26 (03 r25 ADV-03-7, 13 ADV-13-4): on a laptop "Your pieces" is a 2-up grid inside its column, no peek cut by the
+   right column ("Lot 2 · Bla"), no dots */
+@media (min-width:1000px) {
+  body.viewer main.wrap.two .pager-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; overflow:visible; margin:0; padding:0; scroll-snap-type:none; }
+  body.viewer main.wrap.two .pager-row::after { display:none; }
+  body.viewer main.wrap.two .pager-row > .pc { flex:none; min-width:0; }
+  body.viewer main.wrap.two .pdots { display:none; }
+}
+/* r26 (13 r25 ADV-13-5): Start is grey while the checks run, coral when they are done */
+body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); border:1px solid var(--line); font-size:16px; }
+.inrate li.sub { display:block; color:var(--mut); font-size:13px; margin:-4px 0 4px 4.2em; }
+/* r26: the seller's fabric note on a viewer card */
+.texnote { margin:8px 12px 0; padding:6px 10px; border-left:3px solid var(--warn, #F5B76B); color:#F5B76B; font-size:13px; line-height:1.35; }
+.ck .btn.ghost.on { color:var(--ok); border-color:var(--ok); }

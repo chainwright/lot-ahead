@@ -33,11 +33,17 @@ async function load() {
   $("#title").textContent = s.title || "Running order";
   $("#stopped").textContent = STOP[s.stopped] || (s.stopped ? "Previews stopped: the try-on service refused our key. Check the API key." : "");
   $("#next").disabled = s.ended;
+  // r26 (13 r25 ADV-13-5): before the show Start is quiet while the try-on checks still run and turns coral when
+  // every piece is checked; it never blocks (one tap either way)
+  const checking = !s.current && !s.ended ? c.rows.filter((r) => !r.held_by_seller && (r.model_state === "queued" || r.model_state === "started")).length : 0;
+  const checkable = c.rows.filter((r) => !r.held_by_seller && (r.model_preview || r.model_state)).length;
+  $("#next").classList.toggle("quiet", checking > 0);
   $("#next").textContent = s.current ? "Next lot →" : "Start · put lot 1 on →";
+  const checkLine = s.current || s.ended || !checkable ? "" : checking ? `Checks running: ${checkable - checking} of ${checkable} done · ` : `All ${checkable} checked · `;
   const after = c.rows.filter((r) => !r.skipped), ci = after.findIndex((r) => r.lot === s.current);
   const upNext = s.current ? after[ci + 1] : after[0];
   const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;
-  $("#upnext").textContent = s.ended ? "" : upNext ? `Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
+  $("#upnext").textContent = s.ended ? "" : upNext ? `${checkLine}Next: ${upNext.title}${pending ? ` · ${pending} preview${pending === 1 ? "" : "s"} still rendering` : ""}` : s.current ? "This is the last lot." : "";
   // r25 (13 r24 ADV-10): on a laptop the column under Next lists what comes after, with hearts, ready and calls,
   // so the seller sees the next pieces without scrolling to the table
   const coming = s.current && !s.ended ? after.slice(ci + 1, ci + 5) : [];
@@ -75,17 +81,20 @@ async function load() {
   const pickers = cur ? (cur.pick_names || []) : [];
   // r19: one word on both sides. Viewers tap "Call me when it's up"; she reads out who asked (13 r18 ADV-13-5: name them)
   const called = cur ? [...new Set([...pickers, ...(cur.want_names || [])])] : [];
+  // r26 (02 r25 ADV-02-1 P0): the try-on feeds what she says: a name whose own try-on is ready "already tried it on"
+  const tried = new Set(cur ? (cur.ready_names || []) : []);
+  const triedAll = called.length > 0 && called.slice(0, 2).every((n) => tried.has(n));
   const sayLine = !cur ? "" : (called.length
-    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked for this one. Bids are open.`
+    ? `${called.slice(0, 2).join(" and ")}${called.length > 2 ? ` and ${called.length - 2} more` : ""} asked for this one${triedAll ? "\u0001 and already tried it on\u0002" : ""}. Bids are open.`
     : cur.in.length
-    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in. Who else wants it? Bids are open.`
+    ? `${cur.in.slice(0, 2).join(" and ")} ${cur.in.length === 1 ? "is" : "are"} in${cur.in.slice(0, 2).every((n) => tried.has(n)) ? "\u0001, tried it on already\u0002" : ""}. Who else wants it? Bids are open.`
     : holders.length ? `${holders.slice(0, 2).join(" and ")}, you asked for this one. Bids are open.`
     : cur.want ? "Someone here asked for this one. Bids are open."
     : cur.ready ? "Some of you have already tried this on. Bids are open." : "");
   const live = c.rows.filter((r) => !r.skipped), pos = cur ? live.indexOf(cur) + 1 : 0;
   // r19: three real Whatnot usernames pushed SAY and the call-out under Next on a 390 px Big screen. On Big screen the
   // line is one row: the first name and "+N" (CSS); Normal view keeps the whole list.
-  const who = (cur && cur.in.length ? `<p class="st-in${cur.in.length === 1 ? " one" : ""}">${cur.in.length} in: <span class="nm">${esc(cur.in[0])}</span><span class="nm-rest">${esc(cur.in.slice(1).map((n) => ", " + n).join(""))}</span>${cur.in.length > 1 ? `<span class="nm-more"> +${cur.in.length - 1}</span>` : ""}</p>` : `<p class="st-in none">Nobody in yet</p>`)
+  const who = (cur && cur.in.length ? `<p class="st-in${cur.in.length === 1 ? " one" : ""}">${cur.in.length} in: <span class="nm">${esc(cur.in[0])}</span>${tried.has(cur.in[0]) ? `<span class="tried" title="Saw it on her own photo">tried it on</span>` : ""}<span class="nm-rest">${esc(cur.in.slice(1).map((n) => ", " + n).join(""))}</span>${cur.in.length > 1 ? `<span class="nm-more"> +${cur.in.length - 1}</span>` : ""}</p>` : `<p class="st-in none">Nobody in yet</p>`)
     + (holders.length ? `<p class="st-hold">Asked to be called: ${esc(holders.join(", "))}</p>` : "")
   $("#stage").hidden = s.ended || !cur;
   const mu = cur && cur.model_preview && !cur.held_by_seller ? modelImg[cur.lot] : null;
@@ -97,11 +106,11 @@ async function load() {
   const pics = !cur || !cur.photo ? "" : `<div class="st-pics${mu ? "" : " one"}">${mu ? `<figure class="ai"><img src="${mu}" alt="${esc(cur.title)} on the sample model"><span class="tag ai">AI preview</span></figure>` : ""}<figure class="real"><img class="bg" src="${esc(rp)}" alt="" aria-hidden="true"><img src="${esc(rp)}" alt="${esc(cur.title)}, real photo"><span class="tag real">Real</span></figure></div>${mu ? `<p class="st-cta"><span class="say-k">Tell the camera</span>“Link's in the title.”</p>` : ""}`;   // r24 (13 r23 ADV-13-2): this phone faces her, so it gives her the words; the viewer CTA lives on the stream overlay only
   $("#stage").innerHTML = s.ended || !cur ? "" : `<div class="st-top"><div><small>On stage · lot ${pos} of ${live.length}</small><h2>${esc(cur.title)}</h2></div></div>${who}
     ${s.up_for_s >= 90 && !s.ended ? `<p class="st-drift">Lot ${pos} has been up ${Math.floor(s.up_for_s / 60)}:${String(s.up_for_s % 60).padStart(2, "0")} · Whatnot on the next piece? Tap Next.</p>` : ""}
-    ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine)}”</p>` : ""}
+    ${sayLine ? `<p class="st-say"><span class="say-k">Say</span>“${esc(sayLine).replace("\u0001", '<span class="say-tried">').replace("\u0002", "</span>")}”</p>` : ""}
     ${callOut ? `<div class="st-call"><span class="say-k">Call out · next lot</span><b>“${esc(callOut)}”</b><small>They asked to be called</small></div>` : ""}
 
     ${pics}
-    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>previews ready</div></div>
+    <div class="st-tiles"><div><b>${cur.in.length}</b>in</div><div><b>${cur.want || 0}</b>called</div><div><b>${cur.ready}<small>/${cur.hearted}</small></b>tried it on</div></div>
     `;   // r18 (02 r18 ADV-02-6): the small grey stat line went; mid-sentence she can't use it, the recap has it
   fitStage();
   lastRows = c.rows; renderCheck(c.rows, s);
@@ -162,8 +171,9 @@ function inRate(rows, ins) {
   const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
   const sawIn = sum("in_with_preview"), saw = sum("saw_preview"), modelIn = sum("in_model"), model = sum("sample_hearted");
   const noIn = Math.max(0, ins - sawIn - modelIn), no = sum("no_preview");
+  const bellIn = sum("in_with_preview_bell");
   const part = (a, b, what, none) => b ? `<li${a ? "" : ' class="nil"'}><b>${a} of ${b}</b> ${what}${b >= 3 ? ` (${Math.round(100 * a / b)}%)` : ""}</li>` : `<li class="zero"><b>0</b> ${none}</li>`;
-  return `<h3>Did seeing it on themselves help?</h3><p class="mut">Counted per try-on, on pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "try-ons on a viewer's own photo ended in an \u2018in\u2019", "try-ons on a viewer's own photo")}${part(modelIn, model, "try-ons on the model ended in an \u2018in\u2019", "try-ons on the model")}${part(noIn, no, "hearts without a preview ended in an \u2018in\u2019", "hearts without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
+  return `<h3>Did seeing it on themselves help?</h3><p class="mut">Counted per try-on, on pieces that went up tonight.</p><ul class="inrate">${part(sawIn, saw, "try-ons on a viewer's own photo ended in an \u2018in\u2019", "try-ons on a viewer's own photo")}${sawIn ? `<li class="sub">${bellIn} of the ${sawIn} by the bell before the show (counted in, nothing to tap), ${sawIn - bellIn} tapped \u2018I'm in\u2019 live</li>` : ""}${part(modelIn, model, "try-ons on the model ended in an \u2018in\u2019", "try-ons on the model")}${part(noIn, no, "hearts without a preview ended in an \u2018in\u2019", "hearts without a preview")}</ul>${saw + model + no < 10 ? `<p class="mut">Small numbers tonight: read it as a hint, not a rate.</p>` : ""}`;
 }
 // r12 (03 ADV-03-9): equal counts are a tie, not a "strongest piece"
 // r20 (02 ADV-02-4): every heart number on the recap is the same total as the ♥ column (own photo + model);
@@ -318,9 +328,15 @@ async function ckCell(r) {
       : `<div class="ck-wait" style="background-image:url('${esc(small(r.photo, 400))}')"><span>${busy ? "Trying on · ready in about a minute" : "No render"}</span>${busy ? "<i></i>" : ""}</div>`;
     return `<figure class="ck ${r.held_by_seller ? "held" : ""}"><div class="ck-pic">${pic}${u ? `<span class="tag ai">AI preview</span>` : ""}${u ? `<span class="ck-real"><img src="${esc(small(r.photo, 160))}" alt="${esc(r.title)}, real photo"><b>Real</b></span>` : ""}</div>
       <figcaption>${esc(r.title)}</figcaption>
-      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
+      ${u ? `<button class="btn small" data-hold="${esc(r.lot)}" data-on="${r.held_by_seller ? "" : "1"}">${r.held_by_seller ? "Show previews" : "Doesn't match · hide"}</button>` : ""}${u && !r.held_by_seller ? `<button class="btn small ghost${r.texture_note ? " on" : ""}" data-texture="${esc(r.lot)}" data-on="${r.texture_note ? "" : "1"}">${r.texture_note ? "✓ Fabric warned" : "Fabric flat · warn"}</button>` : ""}${r.added ? `<button class="btn small ghost" data-remove="${esc(r.lot)}">Remove</button>` : ""}</figure>`;
   }
 }
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-texture]");
+  if (!b) return;
+  await api("/api/texture", { lot: b.dataset.texture, on: !!b.dataset.on });
+  load();
+});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-hold]");
   if (!b) return;

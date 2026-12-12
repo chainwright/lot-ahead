@@ -271,7 +271,7 @@ async function saveWithLabel(lot) {
     tag("AI preview", pad, "rgba(0,0,0,.78)", "#FF7A59");
     tag("Real photo", pad * 2 + W, "#FFFFFF", "#111111");
     g.fillStyle = "#A3A3AE"; g.font = "500 30px Archivo, sans-serif";
-    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment. · Lot Ahead`, pad, H + 80);
+    g.fillText(`Lot ${lot.position} · ${lot.title} · AI preview: fit, colour and drape may differ from the real garment${lot.texture_note ? "; the real fabric has more texture" : ""}. · Lot Ahead`, pad, H + 80);
     // r18 (13 r17 ADV-13-3): a square "AI" mark in the corner of the try-on half, and the file says what it is in its
     // own metadata (IPTC digital source type in XMP: a composite with AI-made media). Not a signed C2PA manifest.
     g.fillStyle = "#FF7A59"; g.fillRect(pad + W - 86, pad + 16, 70, 70); g.fillStyle = "#0E0E11"; g.font = "800 38px Archivo, sans-serif";
@@ -481,7 +481,7 @@ function piece(lot) {
   const ai = canModel && onModel.has(lot.id)
     ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">AI preview · our model${lot.model_demo ? " · demo" : ""}</span><p class="mcap">Yours: ${esc(st.text.replace(/^Making yours · /, ""))}</p>${modelBtn}</figure>`
     : m && m.preview
-    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI preview${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">AI preview${state.viewer.sample ? " · our model" : ""}${m.demo ? " · demo" : ""}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
@@ -507,7 +507,7 @@ function piece(lot) {
         // and a press-and-hold away at the same size, so the texture/colour gap is seen, not read
         ? `<div class="mirror${m.preview ? " can-peek" : ""}${m.preview && (swapped.has(lot.id) || peekLot === lot.id) ? " peeking" : ""}${m.preview && swapped.has(lot.id) ? " swapped" : ""}">${ai}${m.preview ? `<figure class="real peek" aria-hidden="true"><img src="${esc(small(lot.photo, 720))}" alt=""><span class="tag real">Real</span></figure>` : ""}<figure class="real inset"><img src="${esc(small(lot.photo, 240))}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>${m.preview && lot.id === firstReadyId() && !fitChip(lot) ? `<span class="hold-hint">Hold to see the real piece</span>` : ""}${m.preview ? fitChip(lot) : ""}</div>`
         : `<div class="halves">${ai}<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure></div>`}
-    <div class="pb">${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
+    <div class="pb">${m && m.preview && lot.texture_note ? `<p class="texnote">The real fabric has more texture than the preview · hold the image to see it</p>` : ""}${m && m.preview ? fitLine(lot, !!fitChip(lot), lot.id === firstReadyId() || isDeck) : ""}${m && m.preview && !on && st.cls !== "ready" ? `<p class="st ${st.cls}">${esc(st.text)}</p>` : ""}${m && (m.preview || ["failed", "rejected"].includes(m.state)) && !on && !s.ended ? react(lot) : ""}${m && !on && isDeck ? "" : m && !on ? `<details class="mx"><summary>${measLine(lot.measurements)}${lot.size ? ` · ${esc(lot.size)}` : ""}</summary>${measTable(lot)}</details>` : measTable(lot)}</div>
   </article>`;
 }
 
@@ -750,7 +750,7 @@ function openCompare(lotId) {
   if (!lot) return;
   const m = lot.mine;
   const pv = m && m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="Preview of you in ${esc(lot.title)}"><span class="tag ai">AI preview${m.demo ? " · demo" : ""}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">AI preview${state.viewer.sample ? " · our model" : ""}${m.demo ? " · demo" : ""}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>`;
   const hero = m && m.preview

@@ -104,6 +104,9 @@ class Show:
         # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
         # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
         self.held_lots: set = set()
+        # r26 (02 r25 ADV-02-4, 13 ADV-13-7): lots whose try-on visibly flattens the fabric (tweed, knit, print);
+        # the seller marks it on the check tile and every viewer card of that lot says so
+        self.texture_lots: set = set()
         # r24 (03 r23 ADV-03-1): a saved shared-model render of one lot (a real try-on from an earlier check run),
         # shown on the viewer's cold screen until tonight's own check render of that lot is in. Never a blank first screen.
         # r26 (03 r25 ADV-03-3, 02 r25 texture): several saved renders (lot -> file), and "showcase" names the lot
@@ -352,7 +355,7 @@ class Show:
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
-                             "mine": mine.get(lid), "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
+                             "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
                              "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where,
                              "current": s.current_lot,
@@ -400,11 +403,15 @@ class Show:
         r["in_model"] = len(self.sample_in.get(lot, set()))
         # r13 (02 ADV-02-6): of those in, how many wanted it before the show (held, nothing to tap) vs tapped "I'm in"
         r["in_wanted"] = sum(1 for v in r["in"] if self.reactions.get(lot, {}).get(v) == "want")
+        # r26 (13 r25 ADV-13-8): of those in with their own preview, how many were "in" by the bell (no tap), so the
+        # recap can show the auto part instead of a 3-of-3 that proves itself
+        r["in_with_preview_bell"] = sum(1 for v in r["in"] if v in ready_v and self.reactions.get(lot, {}).get(v) == "want")
         r["in"] = [self.handles.get(v, "viewer " + v[-4:]) for v in r["in"] + sorted(self.sample_in.get(lot, set()))]
         mj = s.jobs.get(f"{self.id}-{lot}-{SAMPLE_VIEWER}")
         r["model_preview"] = bool(mj and mj.state in ("check_passed", "shown") and mj.result_url)
         r["model_state"] = mj.state if mj else None
         r["held_by_seller"] = lot in self.held_lots
+        r["texture_note"] = lot in self.texture_lots
         rx = self.reactions.get(lot, {})
         r["want"] = sum(1 for x in rx.values() if x == "want")
         r["not_on_me"] = sum(1 for x in rx.values() if x == "not")
@@ -710,6 +717,13 @@ class Show:
         with self.lock:
             x = self.looks.get((viewer, base, top))
             return x["blob"] if x and x["state"] == "ready" and not self.ended else None
+
+    def texture_lot(self, lot, on: bool):
+        with self.lock:
+            if lot not in self.lots:
+                return 400, {"message": "Bad request."}
+            (self.texture_lots.add if on else self.texture_lots.discard)(lot)
+        return 200, {"ok": True}
 
     def hold_lot(self, lot, hold: bool):
         with self.lock:
@@ -1028,6 +1042,13 @@ def make_handler(show: Show, seller_token: str):
                 if blob is None:
                     return self._send(413, {"message": "That photo is too large (4 MB at most)."})
                 return self._send(*show.add_lot(q, blob))
+            if path == "/api/texture":
+                if not self._seller_ok():
+                    return self._send(403, {"message": "Seller only."})
+                d = self._json() or {}
+                if not ID_RE.match(str(d.get("lot", ""))):
+                    return self._send(400, {"message": "Bad request."})
+                return self._send(*show.texture_lot(d["lot"], bool(d.get("on", True))))
             if path == "/api/hold":
                 if not self._seller_ok():
                     return self._send(403, {"message": "Seller only."})
