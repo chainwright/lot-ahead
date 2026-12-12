@@ -639,7 +639,7 @@ function lookBlock(top) {
     if (x && x.state === "failed") return `<p class="look-wait bad">${esc(x.msg)}</p>`;
     return used >= 2 ? "" : `<button class="pill ghost look-go" data-act="look" data-base="${esc(b.id)}" data-lot="${esc(top.id)}">Wear it over your Lot ${b.position} · ${esc(b.title)}</button>`;
   };
-  return `<section class="look-box"><h3>Wear it with</h3><p class="mut">Puts this piece on over your try-on of another one, so you see them together. The piece underneath can come out changed; its own card shows it as it is. Each look is one more try-on (2 per show).</p>${bases.map(row).join("")}</section>`;
+  return `<section class="look-box"><h3>Wear it with</h3><p class="mut">On over another of your try-ons. The piece underneath may change · 2 per show.</p>${bases.map(row).join("")}</section>`;
 }
 async function makeLook(base, top) {
   const r = await api("/api/look", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ base, top }) });

@@ -633,3 +633,6 @@ body.tele #body { display:none; }   /* r16 (02/03): on Big screen every Next ope
 .checks details.why summary { display:inline-flex; align-items:center; min-height:44px; margin-left:4px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; list-style:none; }
 .checks details.why summary::-webkit-details-marker { display:none; }
 .checks details.why[open] { display:block; }
+/* r18 (13 r17 ADV-13-7): one label grammar on every surface: "AI" top-left, the Real inset bottom-right */
+#compare .snap figure.ai .tag.ai { top:10px; left:10px; bottom:auto; }
+.ck-real { top:auto; bottom:5px; }
