@@ -314,6 +314,7 @@ async function renderCheck(rows, s) {
   $("#add").hidden = s.ended || (live && !addOpen);
   const lateRows = live ? rows.filter((r) => r.added_live && !r.opened && r.lot !== s.current) : [];
   $("#late-check").innerHTML = lateRows.length ? (await Promise.all(lateRows.map(ckCell))).join("") : "";
+  if (!lateRows.length && !addOpen) $("#late-msg").textContent = "";   // r26: the "Added as lot 6" line goes with the piece
   box.hidden = !show;
   if (!show) return;
   const cells = await Promise.all(rows.map(ckCell));

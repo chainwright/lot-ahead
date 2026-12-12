@@ -869,3 +869,4 @@ body.seller .console-top .next.quiet { background:var(--s2); color:var(--tx); bo
 .ck .btn.ghost.on { color:var(--ok); border-color:var(--ok); }
 /* r26 (03 r25 ADV-03-4): the dock's Real thumb crops to the garment, not the bright wall around it */
 #dock figure.real img { object-position:50% 35%; }
+.late-add #late-check { grid-template-columns:repeat(auto-fill, minmax(170px, 200px)); }
