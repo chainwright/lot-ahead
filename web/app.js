@@ -627,6 +627,8 @@ function pdots(row) {
   const w = row.firstElementChild ? row.firstElementChild.offsetWidth + 12 : 1, i = Math.round(row.scrollLeft / w);
   row.nextElementSibling && [...row.nextElementSibling.children].forEach((d, k) => d.classList.toggle("on", k === i));
 }
+// She is typing the three lines in the top form: the 3 s poll must not hide it after the first number.
+let uaFilling = false;
 function render() {
   if (!state) return;
   const s = state.show, v = state.viewer;
@@ -693,7 +695,7 @@ function render() {
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
     $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
-  const sizedLot = !s.ended && !usualSize() && !Object.keys(loadMine()).length ? state.lots.find((l) => l.id === firstSizedId()) : null;
+  const sizedLot = !s.ended && !usualSize() && (uaFilling || !Object.keys(loadMine()).length) ? state.lots.find((l) => l.id === firstSizedId()) : null;
   // r19 (03 r19 ADV-03-3): one row above the cards, asked once, instead of the same chips in every card
   $("#usual-ask").hidden = !sizedLot || !mine.some((l) => l.mine.preview);
   // r30 (02 r29 ADV-02-3): vintage labels lie, so the exact path comes first: three numbers off a jacket that fits her,
@@ -965,7 +967,7 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
-  if (b.dataset.act === "mine-done") { if (Object.keys(loadMine()).length) { $("#usual-ask").innerHTML = ""; render(); } else say("Type at least one measurement, or tap your usual size.", "info"); return; }
+  if (b.dataset.act === "mine-done") { if (Object.keys(loadMine()).length) { uaFilling = false; $("#usual-ask").innerHTML = ""; render(); } else say("Type at least one measurement, or tap your usual size.", "info"); return; }
   if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
   if (b.dataset.act === "onmodel") { const id = b.closest("[data-lot]").dataset.lot; onModel.has(id) ? onModel.delete(id) : onModel.add(id); render(); return; }
   if (b.dataset.act === "fitwhy") { const id = b.closest("[data-lot]").dataset.lot; whyOpen.has(id) ? whyOpen.delete(id) : whyOpen.add(id); render(); return; }
@@ -993,6 +995,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   const f = e.target.closest("[data-mine]");
   if (!f) return;
+  if (f.closest("#usual-ask")) uaFilling = true;   // keep the 3-line form up while she types; Compare closes it
   const o = loadMine(), v = f.value.trim();
   if (v && num(v) != null) o[f.dataset.mine] = v; else delete o[f.dataset.mine];
   saveMine(o);
