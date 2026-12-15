@@ -1,5 +1,8 @@
 # Adversarial bench (2026-12-10)
 
+> Since 2026-12-12 `python3 -m bench.bench` is the server-level break-it bench: 120 runs, 8 classes, all pass (bench/RESULTS.md).
+> The 260-seed scheduler bench below is from commit 7ff387c; it still passes 260/260 on the current code when run from that commit.
+
 `python3 -m bench.bench` (260 seeds, 13 classes) — fake API, fake time, one hostile show per seed.
 
 | class | pass | fail |

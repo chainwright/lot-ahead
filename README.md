@@ -2,7 +2,7 @@
 
 See yourself in tonight's pieces before the seller holds them up.
 
-A companion page for live clothing sellers (Whatnot-style shows) built on the Clothsy try-on API.
+A companion page for live clothing sellers (shows streamed on live-shopping apps) built on the Clothsy try-on API.
 Viewers heart up to three lots before the show and add one photo; previews render ahead of time
 under the API limit, so when the seller holds a piece up, each viewer already sees herself in it,
 next to the seller's real photo and tape measurements.
@@ -10,8 +10,8 @@ next to the seller's real photo and tape measurements.
 ## Run it
 
     pip install -r requirements.txt     # one dependency: cryptography (Web Push)
-    python3 -m unittest                 # 45 tests, fake API and fake time
-    python3 -m bench.bench              # 260 hostile shows, 13 classes (see BENCH.md)
+    python3 -m unittest                 # 109 tests, fake API and fake time
+    python3 -m bench.bench              # 120 adversarial runs, 8 classes (see bench/RESULTS.md, BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
 Open `http://localhost:8080/` (viewer) and `http://localhost:8080/seller#t=pick-one` (seller).
@@ -43,4 +43,4 @@ said "I'm in", and after "End show" a recap: share of previews ready before each
 pieces that were hearted but never shown (bring them back next time), and credits used.
 
 Status: core, bench, server and the web layer run on the fake API; the demo show uses five Wikimedia Commons photos
-(`shows/demo/CREDITS.md`). The live Clothsy run comes next.
+(`shows/demo/CREDITS.md`). The public demo (render.yaml) calls the live Clothsy API, capped at 40 real starts.

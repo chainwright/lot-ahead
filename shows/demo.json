@@ -2,8 +2,8 @@
  "id": "demo_show_1",
  "title": "Thursday vintage drop",
  "seller": "Rae's Rack (demo shop)",
- "where": "on Whatnot · 8:00 PM",
- "stream_url": "https://www.whatnot.com/",
+ "where": "on stream · 8:00 PM",
+ "stream_url": "https://lot-ahead.onrender.com/stand-in-stream",
  "budget": 60,
  "lots": [
   {
@@ -76,5 +76,6 @@
   "lot1": "shows/demo/lot1_on_model.jpg",
   "lot4": "shows/demo/lot4_on_model.jpg"
  },
- "showcase": "lot1"
+ "showcase": "lot1",
+ "platform": "Stream"
 }

@@ -12,7 +12,7 @@ Each seed is one hostile show. Invariants a viewer or the seller would notice if
          lot are exactly the named viewers whose bell is on it; B3 un-hearting or "Not on me" takes the bell off;
          B4 deleting her photo takes every bell off; B5 a bell's Undo keeps the heart; B6 no bell after End show;
          B7 nobody is called for a piece the seller held from previews
-  add    A1 pieces are added only before Start; A2 the running order and the lot list agree; A3 every added
+  add    A1 a piece added after Start is flagged added_live and joins the end of the line-up (live add, r26); A2 the running order and the lot list agree; A3 every added
          piece has a garment id and a model-check render; A4 a removed piece leaves no photo on disk and no
          live job; A5 bad input never adds a piece
 
@@ -217,8 +217,8 @@ def add(seed, rnd, s, c, bad):
             code, body = s.add_lot(fields, blob)
             if code == 200:
                 lid = body["lot"]; added.append(lid); made.append(ROOT / s.lots[lid]["photo"])
-                if started:
-                    bad.append("A1 added after Start")
+                if started and not (s.lots[lid].get("added_live") and s.sched.order[-1] == lid):
+                    bad.append("A1 piece added live is not flagged or not at the end of the line-up")
                 if not fields["title"].strip() or not blob.startswith(b"\xff\xd8"):
                     bad.append("A5 bad input added a piece")
                 for v in (fields["pit"], fields["length"]):

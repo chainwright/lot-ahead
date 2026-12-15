@@ -946,7 +946,7 @@ class TestPush(unittest.TestCase):
 class TestPlatformName(unittest.TestCase):
     """r28 (02 ADV-02-8 r27): contest video may show no third-party trademark; the stream app's name is a show setting."""
     def test_default_and_custom_platform(self):
-        c, f, s = make_show()
+        c, f, s = make_show({k: v for k, v in SPEC.items() if k != "platform"})
         self.assertEqual(s.view(None)["show"]["platform"], "Whatnot")
         c, f, s = make_show(dict(SPEC, platform="the show app"))
         self.assertEqual(s.view(None)["show"]["platform"], "the show app")
