@@ -2,19 +2,37 @@
 
 See yourself in tonight's pieces before the seller holds them up.
 
-A companion page for live clothing sellers (shows streamed on live-shopping apps) built on the Clothsy try-on API.
-Viewers heart up to three lots before the show and add one photo; previews render ahead of time
-under the API limit, so when the seller holds a piece up, each viewer already sees herself in it,
-next to the seller's real photo and tape measurements.
+## For judges
+
+- **Try it:** https://lot-ahead.onrender.com/try (no sign-up; your own five-lot test show for 3 hours).
+  It runs on free hosting, so after a quiet spell the first page can take a while to wake up.
+- **Video (2:20):** https://youtu.be/s4lGVG496bk
+- **Devpost:** https://devpost.com/software/lot-ahead
+- **Every claim on the Devpost page, with the file or test behind it:** [CLAIMS.md](CLAIMS.md)
+
+**Two minutes:** open the viewer at phone size, heart a lot, tap "See it on a model" (no photo needed), heart two
+more, open "Got a jacket that fits you?", type 21, 25, 24 and tap Compare. Every card gets a fit tag. Open the
+seller console from the /try page (another tab, same browser) to see who hearted what. Add your own photo and the
+previews come from the live Clothsy API; past the demo's 40-start cap the screens say so.
+
+| Criterion (contest rules) | Where to look |
+|---|---|
+| Stage 1: fits the theme, uses the Clothsy try-on API | `lotahead/clothsy.py` (`POST /images`, `POST /tryons` with `consent: true` and an Idempotency-Key, `GET /tryons/{id}`); video 0:43–0:53 |
+| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 111 unit tests; benches in [BENCH.md](BENCH.md) |
+| Design | /try: viewer at phone size plus the seller console; video 0:26–1:59 (viewer, seller check, live show) |
+| Potential Impact | the problem: sizes on live clothing shows, where returns are rare (video 0:00–0:18); what is and isn't proven yet: "Status" below |
+| Quality of the Idea | render before the lot goes up, plus her own jacket as the ruler: fit tags in `web/app.js:357–384`, video 1:06–1:15 |
+| Try-on result: latency and accuracy (overview page) | [Latency and accuracy](#latency-and-accuracy) below, raw numbers in `bench/render_times.csv` |
 
 ## Run it
 
     pip install -r requirements.txt     # one dependency: cryptography (Web Push)
-    python3 -m unittest                 # 109 tests, fake API and fake time
+    python3 -m unittest                 # 111 tests, fake API and fake time
     python3 -m bench.bench              # 120 adversarial runs, 8 classes (see bench/RESULTS.md, BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
 Open `http://localhost:8080/` (viewer) and `http://localhost:8080/seller#t=pick-one` (seller).
+`GET /health` answers `{"ok": true}` without touching the try-on API, for uptime checks.
 
 Public test mode: `LA_POOL=1` gives every visitor a fresh copy of the show at `/try` (own seller token, 3 h),
 so one tester pressing End show never ends it for another. `LA_CREDIT_CAP=40` caps real try-on starts across all
@@ -23,6 +41,32 @@ deploys exactly this.
 Without `CLOTHSY_API_KEY` the server runs on a fake API and says "demo" on every screen.
 With the key set, it calls the Clothsy API from the server; the key never reaches the browser.
 Python 3.9+, standard library only.
+
+## Latency and accuracy
+
+**Latency, measured.** Eleven live try-ons, all from `bench/render_times.csv`:
+
+| How it was timed | Runs | Range | Median |
+|---|---|---|---|
+| API: `POST /tryons` sent → `success` seen by a 3 s poll (10 Dec) | 9 | 19.7–53.3 s | 39.5 s |
+| In the page: photo chosen → her preview visible on the card (film run, 13 Dec) | 2 | 28.2 s and 55.0 s | — |
+
+So a render takes about 20 to 55 seconds. The first four API runs, on the first afternoon, were the slowest
+(46–53 s); the five after them took 19.7–39.5 s. Eleven runs is a small sample, so read it as a range, not a
+distribution. That range is why the scheduler starts renders before the show instead of when the lot goes up.
+All eleven ended in `success`; none was rejected or failed.
+
+**Accuracy, not measured as a score.** There is no fidelity number here (colour, texture, face, garment shape).
+What the product does about accuracy instead:
+
+- Before going live the seller sees every piece on a test model and hides any render that looks wrong; viewers
+  then get the real photo only (`Show.hold_lot`, `python3 -m bench.bench_hold`: a hidden render never reaches a viewer).
+- Misses I saw in the live runs: on the denim jacket the model also got the skirt from the garment photo, and on
+  the knit sweater the render swapped the model's jeans for tan trousers. A garment photo cut above the hem gave
+  an invented knee-length coat, so the demo now uses a photo of the whole piece.
+- Fit doesn't come from the image. The fit tag is arithmetic on two tape measurements, the seller's and the one
+  from her own jacket; within half an inch reads "Fits like yours" (`web/app.js:368`). It is as good as the tapes.
+- Every preview says "AI preview", and a saved image carries it in the pixels.
 
 ## How it works
 
@@ -44,3 +88,4 @@ pieces that were hearted but never shown (bring them back next time), and credit
 
 Status: core, bench, server and the web layer run on the fake API; the demo show uses five Wikimedia Commons photos
 (`shows/demo/CREDITS.md`). The public demo (render.yaml) calls the live Clothsy API, capped at 40 real starts.
+So far it has run only in my test shows and the film's stand-in stream, not in a real seller's show.
