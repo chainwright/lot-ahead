@@ -6,6 +6,7 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt   # cryptography for Web Push (lotahead/webpush.py)
     startCommand: python3 -m lotahead.server shows/demo.json
+    healthCheckPath: /health     # 200 {"ok": true}; no show is created, no try-on API call
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"

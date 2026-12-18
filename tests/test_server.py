@@ -1049,6 +1049,38 @@ class TestShowPool(unittest.TestCase):
         self.assertIsNotNone(pool.get(ids[-1]))
 
 
+class TestHealth(unittest.TestCase):
+    """GET /health for uptime checks and keep-warm pings: 200 {"ok": true}, no try-on API call, no new show."""
+
+    def _get(self, handler):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+            conn.request("GET", "/health")
+            r = conn.getresponse()
+            return r.status, r.getheader("Set-Cookie"), json.loads(r.read())
+        finally:
+            srv.shutdown(); srv.server_close()
+
+    def test_health_on_pool_makes_no_show_and_no_api_call(self):
+        from lotahead.server import ShowPool, make_pool_handler
+        c = Clock()
+        f = FakeClothsy(clock=c, credits=1000)
+        pool = ShowPool(SPEC, f, True, clock=c)
+        calls = []
+        for name in ("upload", "start", "start_sync", "get", "account"):
+            orig = getattr(f, name)
+            setattr(f, name, lambda *a, _o=orig, _n=name, **k: (calls.append(_n), _o(*a, **k))[1])
+        self.assertEqual(self._get(make_pool_handler(pool)), (200, None, {"ok": True}))
+        self.assertEqual(pool.shows, {})
+        self.assertEqual(calls, [])
+
+    def test_health_on_single_show(self):
+        c, f, s = make_show()
+        self.assertEqual(self._get(make_handler(s, "tok_seller")), (200, None, {"ok": True}))
+
+
 class TestCreditCap(unittest.TestCase):
     def test_cap_returns_402_and_failed_starts_do_not_count(self):
         from lotahead.clothsy import CreditCap, ApiResult

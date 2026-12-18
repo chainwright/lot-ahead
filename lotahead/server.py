@@ -1020,6 +1020,8 @@ def make_handler(show: Show, seller_token: str):
 
         def do_GET(self):
             path = self.path.split("?")[0]
+            if path == "/health":                  # uptime checks: no API call, no cookie, no show state
+                return self._send(200, {"ok": True})
             if path == "/api/show":
                 v, _ = self._viewer()
                 return self._send(200, show.view(v))
@@ -1309,6 +1311,12 @@ def make_pool_handler(pool: ShowPool):
 
         def _dispatch(self, method):
             path = urllib.parse.urlsplit(self.path).path
+            if method == "GET" and path == "/health":   # uptime checks: no new show, no API call
+                data = b'{"ok": true}'
+                self.send_response(200); self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", str(len(data))); self.end_headers()
+                self.wfile.write(data)
+                return
             if method == "GET" and path == "/try":
                 return self._try()
             x = pool.get(self._sid())
