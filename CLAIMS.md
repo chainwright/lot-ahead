@@ -50,7 +50,7 @@ Commands referred to below:
 | `POST /tryons` async with `consent: true` and an `Idempotency-Key` from show, lot, viewer and a hash of both images | `lotahead/clothsy.py:75–80`; `lotahead/scheduler.py:12–13`, `:72` |
 | Retrying a 429 or 502 `START_FAILED` never charges twice | `tests/test_scheduler.py:71` `test_retry_429_and_502_same_key_one_charge`; `BENCH.md:27` (mutation: a new key per retry makes the bench fail) |
 | `GET /tryons/{id}` polled every 3 seconds; every state change logged | `lotahead/scheduler.py:25` (`POLL_EVERY_S = 3.0`), `:240`; `:82` (log entry with time) |
-| The seven renders I timed took 21 to 53 seconds | **Partly.** `bench/render_times.csv` has those seven (20.9–53.3 s) but also two more API runs (19.7 and 24.8 s) and two in-page timings (28.2 and 55.0 s). All eleven: about 20 to 55 s. See README "Latency and accuracy" |
+| I timed eleven live try-ons, and they took about 20 to 55 seconds | **Yes.** `bench/render_times.csv`: nine API runs 19.7–53.3 s (median 39.5) and two in-page timings 28.2 and 55.0 s. See README "Latency and accuracy". |
 | An account gets 12 starts a minute | Outside the repo: the Clothsy API docs, rate-limit section (read 9 Dec 2026). In code: `lotahead/scheduler.py:23–24` |
 | A scheduler queues renders before the show, current and next lot first, never more than 12 starts in any 60 seconds | `tests/test_scheduler.py:30` `test_rate_window_never_exceeded`, `:51` `test_next_lot_first_during_show`; `bench.bench` |
 | Waits out `Retry-After` | `lotahead/scheduler.py:217`. No test checks the wait itself |
@@ -78,7 +78,7 @@ Commands referred to below:
 | 50 viewers × 3 pieces = 150 renders, over 12 minutes at 12 a minute | arithmetic: 150 / 12 = 12.5 min |
 | A test checks 150 renders finish inside 15 minutes | `tests/test_scheduler.py:42` `test_150_renders_finish_within_15_minutes` |
 | The bench caught a real bug: "I'm in" before the preview was done could leave it stuck | git commit `7ff387c`; `BENCH.md:29` (mutation check that brings the bug back fails 40/260) |
-| On the current commit, 109 unit tests pass | **Out of date.** Now 111 (two `/health` tests added); `python3 -m unittest` → `Ran 111 tests … OK` |
+| On the current commit, 111 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 111 tests … OK` |
 | A 120-run adversarial bench across 8 classes passes | `python3 -m bench.bench` → 120/120; `bench/RESULTS.md` |
 | A render the seller hid never reaches a viewer | `BENCH.md:34` invariant; `python3 -m bench.bench_hold` → failed 0; `tests/test_scheduler.py:161` `test_held_preview_never_shown_after_im_in` |
 
