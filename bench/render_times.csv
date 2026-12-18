@@ -1,0 +1,12 @@
+date,run,method,person_photo,garment_photo,status,seconds
+2026-12-10,probe day1,api,adult A indoor,garment on a hanger,success,53.3
+2026-12-10,probe day1,api,adult A indoor,suit on a mannequin,success,51.1
+2026-12-10,probe day1,api,adult A indoor,denim on a mannequin (small photo),success,46.3
+2026-12-10,probe day1,api,adult A indoor,sweater worn by a person,success,46.0
+2026-12-10,probe fullbody,api,adult B full length,leather bomber (demo lot),success,24.6
+2026-12-10,probe fullbody,api,adult B to the knee,leather bomber (demo lot),success,20.9
+2026-12-10,probe tweed,api,adult C full length,tweed blazer on a mannequin,success,39.5
+2026-12-10,probe thigh,api,adult B to mid-thigh,leather bomber (demo lot),success,24.8
+2026-12-10,probe thigh,api,adult B to mid-thigh,tweed blazer (demo lot),success,19.7
+2026-12-13,film run live 4 (kept take),page,AI-generated viewer,tweed blazer (demo lot 1),success,28.2
+2026-12-13,film run live 2 (re-shot),page,AI-generated viewer,tweed blazer (demo lot 1),success,55.0
