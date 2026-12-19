@@ -147,6 +147,19 @@ async function onSample() {
   const r = await api("/api/sample", { method: "POST" });
   if (!r.ok) { say(r.body.message || "The sample model isn't available.", "warn"); return; }
   await sendHearts();
+  showResult(".pc");
+}
+
+// 19.12 final judges (01/02/03): after "See it on a model" and after Compare the result was rendered off-screen at 390,
+// so the tap looked like it did nothing. Bring the first of her pieces (or its fit tag) under the header and pulse it.
+function showResult(sel) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(sel);
+    const card = el && (el.closest(".pc") || el);
+    if (!card) return;
+    toTop(card, true);
+    card.classList.remove("pulse"); void card.offsetWidth; card.classList.add("pulse");
+  });
 }
 
 async function toggle(lot) {
@@ -967,7 +980,7 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
-  if (b.dataset.act === "mine-done") { if (Object.keys(loadMine()).length) { uaFilling = false; $("#usual-ask").innerHTML = ""; render(); } else say("Type at least one measurement, or tap your usual size.", "info"); return; }
+  if (b.dataset.act === "mine-done") { if (Object.keys(loadMine()).length) { uaFilling = false; $("#usual-ask").innerHTML = ""; render(); showResult(".pc .fitchip, .pc .fit"); } else say("Type at least one measurement, or tap your usual size.", "info"); return; }
   if (b.dataset.act === "usual") { try { b.dataset.size ? localStorage.setItem("la_size", b.dataset.size) : localStorage.removeItem("la_size"); } catch (_) {} $("#usual-ask").innerHTML = ""; render(); return; }
   if (b.dataset.act === "onmodel") { const id = b.closest("[data-lot]").dataset.lot; onModel.has(id) ? onModel.delete(id) : onModel.add(id); render(); return; }
   if (b.dataset.act === "fitwhy") { const id = b.closest("[data-lot]").dataset.lot; whyOpen.has(id) ? whyOpen.delete(id) : whyOpen.add(id); render(); return; }
