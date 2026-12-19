@@ -6,7 +6,7 @@ that backs it in this repo. Paths are relative to the repo root; line numbers ar
 
 Commands referred to below:
 
-    python3 -m unittest          # Ran 123 tests ... OK
+    python3 -m unittest          # Ran 124 tests ... OK
     python3 -m bench.bench       # 120 runs, 8 classes, 120/120
     python3 -m bench.bench_hold  # 100 seeds, failed 0
     python3 -m bench.bench_r15   # 120 seeds, failed 0
@@ -80,7 +80,7 @@ Commands referred to below:
 | 50 viewers × 3 pieces = 150 renders, over 12 minutes at 12 a minute | arithmetic: 150 / 12 = 12.5 min |
 | A test checks 150 renders finish inside 15 minutes | `tests/test_scheduler.py:42` `test_150_renders_finish_within_15_minutes` |
 | The bench caught a real bug: "I'm in" before the preview was done could leave it stuck | git commit `7ff387c`; `BENCH.md:29` (mutation check that brings the bug back fails 40/260) |
-| On the current commit, 123 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 123 tests … OK` |
+| On the current commit, 124 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 124 tests … OK` |
 | A 120-run adversarial bench across 8 classes passes | `python3 -m bench.bench` → 120/120; `bench/RESULTS.md` |
 | A render the seller hid never reaches a viewer | `BENCH.md:34` invariant; `python3 -m bench.bench_hold` → failed 0; `tests/test_scheduler.py:161` `test_held_preview_never_shown_after_im_in` |
 

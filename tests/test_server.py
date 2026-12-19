@@ -176,6 +176,21 @@ class TestShow(unittest.TestCase):
         self.assertGreater(mine["lead_s"], 30)
         self.assertEqual(s.console()["show"]["ready_in_time"], 1.0)
 
+    def test_render_time_on_screen(self):
+        # final round 01 ADV-01-3: Clothsy's own time (started -> ready) per preview; a cache hit says reused
+        c, f, s = make_show()
+        s.set_photo("vaaa", JPEG); s.heart("vaaa", "lot1")
+        run(s, c, 60)
+        lot = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]
+        self.assertFalse(lot["reused"])
+        self.assertTrue(19 <= lot["render_s"] <= 22, lot["render_s"])     # fake renders in 19 s, polled every 3 s
+        s.sched.jobs[f"{s.id}-lot1-vaaa"].tryon_id = "cache:abc_def"
+        lot = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot1"][0]
+        self.assertEqual((lot["reused"], lot["render_s"]), (True, None))
+        s.heart("vaaa", "lot2")
+        lot2 = [l for l in s.view("vaaa")["lots"] if l["id"] == "lot2"][0]
+        self.assertEqual((lot2["reused"], lot2["render_s"]), (None, None))    # not ready yet: nothing to say
+
     def test_eta_from_seller_pace(self):
         c, f, s = make_show()
         s.next_lot(); c.t += 120; s.next_lot(); c.t += 30          # 2 min per lot, 30 s into lot 2

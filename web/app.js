@@ -200,7 +200,14 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
 
 // Lead time, not render time: the product is that the preview was ready before the piece went up.
 function ago(s) { return s >= 90 ? `${Math.round(s / 60)} min` : `${Math.max(1, s)} s`; }
-function leadText(lot) {
+// final round 01 ADV-01-3: how long Clothsy took for this preview, or that it was made earlier and reused
+function renderNote(lot) {
+  if ((lot.mine || {}).demo) return "";
+  if (lot.reused) return " · reused render, no credit";
+  return lot.render_s != null ? ` · Clothsy took ${Math.max(1, lot.render_s)} s` : "";
+}
+function leadText(lot) { return leadBase(lot) + renderNote(lot); }
+function leadBase(lot) {
   const l = lot.lead_s;
   if (l == null) return "Ready";
   if (lot.lead_final) return l >= 0 ? `Ready ${ago(l)} before it went up` : "Ready after it went up";

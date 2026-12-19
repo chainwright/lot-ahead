@@ -368,6 +368,13 @@ class Show:
                     opened = s.lot_opened.get(lid)
                     # lead time: how long before the lot went up the preview was ready (negative = after)
                     lead_s = round((opened if opened is not None else self.clock()) - j.t("check_passed"))
+                # final round 01 ADV-01-3 (19.12): the try-on latency on screen, per preview. Clothsy's own time is
+                # started -> ready (polled every 3 s); a cache hit is a render made earlier and reused, no credit.
+                render_s = reused = None
+                if j and j.t("ready") is not None:
+                    reused = bool(j.tryon_id and str(j.tryon_id).startswith("cache:"))
+                    if not reused and j.t("started") is not None:
+                        render_s = round(j.t("ready") - j.t("started"))
                 ahead = s.queue_ahead(j.idem) if j else None
                 # r25 (13 r24 P0): while her own try-on is still being made, the shared model's checked render of
                 # this lot can be shown now, so a late preview never leaves her without a picture on a body
@@ -380,7 +387,7 @@ class Show:
                              "size": lot.get("size"), "measurements": lot.get("measurements", {}), "condition": lot.get("condition"),
                              "photo": "/" + lot["photo"], "position": i + 1,
                              "skipped": lid in s.skipped, "opened": lid in s.lot_opened, "held": lid in self.held_lots,
-                             "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "colour_note": lid in self.colour_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s,
+                             "mine": mine.get(lid), "texture_note": lid in self.texture_lots, "colour_note": lid in self.colour_lots, "model_ok": model_ok, "model_demo": model_demo, "ready_in_s": ready_s, "lead_s": lead_s, "eta_s": eta_s, "render_s": render_s, "reused": reused,
                              "lead_final": bool(j and lid in s.lot_opened)})
             return {"show": {"id": self.id, "title": self.title, "seller": self.seller, "where": self.where, "platform": self.platform,
                              "current": s.current_lot,
