@@ -1,4 +1,4 @@
-# Demo lot photos (Wikimedia Commons). Not ours; used under their licences, unchanged except resizing.
+# Demo lot photos (Wikimedia Commons). Not ours; used under their licences. The files here are unchanged except resizing; the AI try-on previews made from them are adaptations (changed versions), shown in the demo with this credit on the viewer page.
 | file | source | licence | author |
 |---|---|---|---|
 | lot1.jpg | https://commons.wikimedia.org/wiki/File:Tweed_jacket_edited.jpg | CC BY 3.0 | devin rowe |

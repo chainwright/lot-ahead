@@ -410,7 +410,7 @@ function fitVerdict(lot) {
 const whyOpen = new Set();
 // r26 (13 r25 ADV-13-2): "Hold to see the real piece" is a one-time hint; after her first hold it never shows again
 function heldOnce() { try { return localStorage.getItem("la_held") === "1"; } catch (_) { return false; } }
-const onModel = new Set();   // r25 (13 r24 P0): lots she chose to see on our model while hers is made
+const onModel = new Set();   // r25 (13 r24 P0): lots she chose to see on the sample model while hers is made
 // r31 A9: what is printed on the stage tag: the price, then the fit verdict from inches (or her usual size)
 function stageMeta(lot) {
   const f = fitVerdict(lot);
@@ -583,19 +583,19 @@ function piece(lot) {
   const m = lot.mine, st = statusOf(lot), s = state.show;
   const on = lot.id === s.current && !(m && m.passed);
   const late = m && !m.preview && (m.state === "queued" || m.state === "started") && lot.ready_eta_s != null && lot.eta_s != null && lot.ready_eta_s > lot.eta_s;
-  // r31 list B7 (13-8): a failed try-on also offers the seller's checked render on our model, so the card is not a dead end
+  // r31 list B7 (13-8): a failed try-on also offers the seller's checked render on the sample model, so the card is not a dead end
   const failedMine = !!(m && !m.preview && ["failed", "rejected", "timed_out"].includes(m.state));
   const canModel = !!(m && !m.preview && (m.state === "queued" || m.state === "started" || failedMine) && lot.model_ok && !s.ended);
-  const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? (failedMine ? "Back" : "Back to yours") : "See it on our model now"}</button>` : "";
+  const modelBtn = canModel ? `<button class="pill ${late ? "acc" : "ghost"} onmodel" data-act="onmodel">${onModel.has(lot.id) ? (failedMine ? "Back" : "Back to yours") : "See it on the sample model now"}</button>` : "";
   const ai = canModel && onModel.has(lot.id)
-    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on our sample model"><span class="tag ai">${lot.model_demo ? "Demo · not a try-on" : "AI preview · our model"}</span><p class="mcap">${failedMine ? "Yours couldn't be made · no credit used" : `Yours: ${esc(st.text.replace(/^Making yours · /, ""))}`}</p>${modelBtn}</figure>`
+    ? `<figure class="ai model"><img src="/api/onmodel?lot=${encodeURIComponent(lot.id)}" alt="${esc(lot.title)} on the sample model"><span class="tag ai">${lot.model_demo ? "Demo · not a try-on" : "AI preview · sample model"}</span><p class="mcap">${failedMine ? "Yours couldn't be made · no credit used" : `Yours: ${esc(st.text.replace(/^Making yours · /, ""))}`}</p>${modelBtn}</figure>`
     : m && m.preview
-    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · our model" : ""}`}</span></figure>`
+    ? `<figure class="ai ${arrived(lot)}"><img src="${esc(pv_url(lot) && !(lot.id === state.show.current) ? small(pv_url(lot), 480) : pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on the sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · sample model" : ""}`}</span></figure>`
     : m && (m.state === "queued" || m.state === "started")
       ? (meBig && !state.viewer.sample
         ? `<figure class="ai wait trying me${m.state === "queued" ? " inline" : ""}" style="background-image:url('${meBig}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Putting it on you"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`
         : `<figure class="ai wait trying" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">${m.state === "queued" ? "In line" : "Trying on"}</span><b>${esc(lot.title)}</b><p>${esc(st.text)}</p>${modelBtn}</div><i class="prog${st.slow ? " slow" : ""}" style="width:${st.pct}%"></i></figure>`)
-      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>The try-on couldn't place this piece on your photo.${m && ["failed", "rejected", "timed_out"].includes(m.state) ? " No credit used." : ""}</p>${canModel ? `<button class="pill acc onmodel" data-act="onmodel">See it on our model</button>` : ""}${m && !s.ended ? `<button class="${canModel ? "link" : "pill ghost"} free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
+      : `<figure class="ai wait trying failed" style="background-image:url('${esc(lot.photo)}')"><div class="tc"><span class="tk">No preview</span><b>${esc(lot.title)}</b><p>The try-on couldn't place this piece on your photo.${m && ["failed", "rejected", "timed_out"].includes(m.state) ? " No credit used." : ""}</p>${canModel ? `<button class="pill acc onmodel" data-act="onmodel">See it on the sample model</button>` : ""}${m && !s.ended ? `<button class="${canModel ? "link" : "pill ghost"} free" data-act="heart" data-lot="${esc(lot.id)}">Use this heart elsewhere</button>` : ""}</div></figure>`;
   // r13: a ready card says when it goes up in the header; no separate status line under the image
   const lead = m && m.preview && !m.in && !on ? `<span class="early">${esc(leadText(lot))}</span>` : "";
   const meta = (m && m.want && !lot.opened ? `<span class="star" aria-label="The seller calls you">${BELL}</span> · ` : "") + [lot.price, lot.size].filter(Boolean).map(esc).join(" · ") + (lead ? " · " + lead : eta(lot) ? " · " + esc(eta(lot)) : "");
@@ -675,7 +675,7 @@ function render() {
   // that repeats the grid. The strip comes back once she has hearted (it carries her count) and during the show.
   const cold = !cur && !s.ended && n === 0 && !mine.length;
   // r19 (02 r18 ADV-02-1 P0): late joiner. The show is live, she has no photo and no hearts. The first screen says
-  // where the show is and offers the next two pieces on our model in one tap (no upload); her own photo is second.
+  // where the show is and offers the next two pieces on the sample model in one tap (no upload); her own photo is second.
   const upNext = cur && !s.ended ? state.lots.filter((l) => !l.skipped && !l.held && !l.opened && l.id !== cur.id).sort((a, b) => a.position - b.position).slice(0, 2) : [];
   const late = !!cur && !s.ended && !v.has_photo && !mine.length && upNext.length > 0;
   document.body.classList.toggle("is-late", late);
@@ -684,15 +684,15 @@ function render() {
     const chosen = upNext.filter((l) => picked.has(l.id));
     $("#late").innerHTML = `<p class="late-h">Lot ${cur.position} of ${state.lots.length} is on now.</p>
       <p class="late-s">${upNext.some((l) => l.model_ok)   // r27 (02 r26 ADV-02-3): the tiles already show them on a body; say what is next, not that again
-        ? `Up next, already on our model. Add ${upNext.length === 2 ? "them" : "it"} with no upload, or use your photo (about 50 s).`
+        ? `Up next, already on the sample model. Add ${upNext.length === 2 ? "them" : "it"} with no upload, or use your photo (about 50 s).`
         : `Up next. See ${upNext.length === 2 ? "them" : "it"} on a body before ${upNext.length === 2 ? "they go" : "it goes"} up · about 50 s.`}</p>
       <div class="late-row">${upNext.map((l) => `<div class="lt${l.model_ok ? " onm" : ""}" data-lot="${esc(l.id)}">${l.model_ok
-        // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on our model, Real inset
-        ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on our sample model"><span class="tag ai">AI preview · our model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
+        // r26 (03 r25 ADV-03-2): the late joiner's first screen holds a try-on: the piece on the sample model, Real inset
+        ? `<div class="lt-pic"><img src="/api/onmodel?lot=${encodeURIComponent(l.id)}" alt="${esc(l.title)} on the sample model"><span class="tag ai">AI preview · sample model</span><span class="lt-real"><img src="${esc(small(l.photo, 120))}" alt="${esc(l.title)}, seller's photo"><b>Real</b></span></div>`
         : `<img src="${esc(small(l.photo, 360))}" alt="${esc(l.title)}, seller's photo">`}<button class="heart${picked.has(l.id) ? " on" : ""}" data-act="heart" aria-pressed="${picked.has(l.id)}" aria-label="${picked.has(l.id) ? "Hearted" : "Heart"} ${esc(l.title)}">${picked.has(l.id) ? "♥" : "♡"}</button>
         <div class="lt-t"><b>Lot ${l.position} · ${esc(l.title)}</b>${esc([l.price, l.size].filter(Boolean).join(" · "))}</div></div>`).join("")}</div>
       ${upNext.some((l) => l.model_ok) ? `<p class="late-key">AI shows the look · inches show the fit · Real is the piece</p>` : ""}
-      <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Add ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"} to my pieces` : `See ${chosen.length === 1 ? "it" : "them"} on our model`}</button>
+      <button class="pill acc late-go" data-late="model">${upNext.some((l) => l.model_ok) ? `Add ${chosen.length === 1 || upNext.length === 1 ? "it" : "both"} to my pieces` : `See ${chosen.length === 1 ? "it" : "them"} on the sample model`}</button>
       <button class="link late-own" data-late="own">Use my own photo (about 50 s)</button>`;
   }
   document.body.classList.toggle("is-cold", cold);
@@ -704,8 +704,8 @@ function render() {
   $("#showcase").hidden = !sc;
   if (sc) {
     if ($("#sc-ai").getAttribute("src") !== `/api/showcase?lot=${sc.id}`) { $("#sc-ai").src = `/api/showcase?lot=${sc.id}`; $("#sc-real").src = small(sc.photo, 360); }
-    $("#showcase .tag.ai").textContent = s.showcase_demo ? "Demo · not a try-on" : "AI preview · our model";   // r29 (13 ADV-13-9 r28): a garment photo is never called AI   // r28 (02 r27 ADV-02-2): same words as the late-join and model views   // r25 (03 r24 ADV-03-3): a fake image says so
-    $("#sc-ai").alt = `${sc.title} on our sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
+    $("#showcase .tag.ai").textContent = s.showcase_demo ? "Demo · not a try-on" : "AI preview · sample model";   // r29 (13 ADV-13-9 r28): a garment photo is never called AI   // r28 (02 r27 ADV-02-2): same words as the late-join and model views   // r25 (03 r24 ADV-03-3): a fake image says so
+    $("#sc-ai").alt = `${sc.title} on the sample model`; $("#sc-real").alt = `${sc.title}, seller's photo`;
     // r25 (02/03/13 r24): the 3-line grey caption became a 1-line key in white and 1 short grey line with the inches
     $("#sc-cap").innerHTML = `<b>AI shows the look · inches show the fit · Real is the piece</b><span>Lot ${sc.position} · ${esc(Object.entries(sc.measurements || {}).map(([k, v]) => `${({ "pit to pit": "Pit", length: "Len", sleeve: "Sleeve" })[k] || k} ${String(v).replace(/ in$/, "")}`).join(" · "))}${sc.size ? ` · ${esc(sc.size)}` : ""}</span>`;   // r23 (02/03/13 r22): the inches the key points at are on screen   // r18 (03 ADV-03-8, 02 ADV-02-5): said once, and the reading key on the first screen
   }
@@ -891,7 +891,7 @@ function openCompare(lotId) {
   if (!lot) return;
   const m = lot.mine;
   const pv = m && m.preview
-    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on our sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · our model" : ""}`}</span></figure>`
+    ? `<figure class="ai"><img src="${esc(pv_url(lot))}" alt="${state.viewer.sample ? `${esc(lot.title)} on the sample model` : `Preview of you in ${esc(lot.title)}`}"><span class="tag ai">${m.demo ? "Demo · not a try-on" : `AI preview${state.viewer.sample ? " · sample model" : ""}`}</span></figure>`
     : `<p class="cmp-none">${esc((m && m.message) || "No preview yet. Heart it to get one.")}</p>`;
   const real = `<figure class="real"><img src="${esc(lot.photo)}" alt="${esc(lot.title)}, seller's photo"><span class="tag real">Real</span></figure>`;
   const hero = m && m.preview
