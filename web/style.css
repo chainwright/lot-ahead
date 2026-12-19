@@ -1076,3 +1076,7 @@ figure.ai.trying.failed .tc .link.free { align-self:flex-start; min-height:44px;
   #compare .pager { display:none; }
   #compare > :not(.cmp-head):not(.snap):not(.cmp-x):not(.pager) { grid-column:2; }
 }
+
+/* 19.12 final judges (05 ADV-05-6): once she has measured her own jacket, every lot tile carries the verdict too,
+   not only the pieces she hearted ("her jacket checks every piece") */
+.tfit { font-size:12px; font-weight:700; color:var(--warn); margin-top:3px; } .tfit.same { color:var(--ok); }

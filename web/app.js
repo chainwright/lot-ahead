@@ -465,6 +465,7 @@ function tile(lot) {
     <figure class="real"><img src="${esc(small(lot.photo, 400))}" alt="${esc(lot.title)}, seller's photo" loading="lazy"><span class="lotno">${lot.position}</span>
       ${lot.skipped || s.ended ? "" : `<button class="heart ${hearted ? "on" : ""}" aria-pressed="${hearted}" aria-label="${hearted ? "Trying on" : "Try on"} ${esc(lot.title)}" data-act="heart">${hearted ? "♥" : "♡"}</button>`}</figure>
     <div class="tm"><div class="tt">${esc(lot.title)}</div><div class="tl" title="${esc(measLine(lot.measurements))}">${tileMeas(lot.measurements)}</div>
+      ${(() => { const w = worst(lot); return w ? `<div class="tfit ${w.ok ? "same" : ""}">${esc(w.v)}</div>` : ""; })()}
       <div class="tp"><b>${esc(lot.price)}</b><small>${esc(eta(lot))}</small></div></div>
   </article>`;
 }
