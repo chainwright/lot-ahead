@@ -1060,3 +1060,19 @@ figure.ai.trying.failed .tc { background:rgba(43,29,44,.94); border-radius:12px;
 figure.ai.trying.failed .tc .link.free { align-self:flex-start; min-height:44px; color:var(--mut); text-decoration:underline; text-underline-offset:3px; background:none; border:0; padding:0; }
 /* r31 list B3 (02-12): late joiners never saw the cold screen, so the one key line sits under their tiles too */
 .late .late-key { font-size:13px; font-weight:600; color:var(--acc); margin:8px 0 0; }
+
+/* 19.12 final judges (03 ADV-03-1, 13): at 1440 the compare sheet was the phone layout stretched, one giant face and no
+   garment. On a wide screen: the try-on and the real photo side by side on the left, whole piece head to hem
+   (contain, not cover), the tape, condition and actions in a column on the right. */
+@media (min-width: 900px) {
+  #compare { display:grid; grid-template-columns:minmax(0,1fr) 380px; grid-auto-rows:min-content; column-gap:28px;
+             padding:0 max(24px, calc((100vw - 1280px) / 2)) 24px; align-content:start; }
+  #compare .cmp-head { grid-column:1 / -1; }
+  #compare .snap, #compare > .real, #compare > .ai, #compare > .cmp-none { grid-column:1; grid-row:2 / span 12; align-self:start;
+             position:sticky; top:12px; }
+  #compare .snap { overflow:visible; background:none; gap:12px; }
+  #compare .snap figure { flex:1 1 0; aspect-ratio:auto; height:calc(100dvh - 120px); border-radius:10px; background:#1d151f; }
+  #compare .snap figure img { object-fit:contain; object-position:50% 50%; }
+  #compare .pager { display:none; }
+  #compare > :not(.cmp-head):not(.snap):not(.cmp-x):not(.pager) { grid-column:2; }
+}
