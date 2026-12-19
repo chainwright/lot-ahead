@@ -1351,6 +1351,7 @@ def main():
             client = CreditCap(client, int(os.environ["LA_CREDIT_CAP"]))
         if os.environ.get("LA_TRYON_CACHE"):      # 11.12: same photo + same garment -> reuse the finished try-on
             client = CachedClient(client, os.environ["LA_TRYON_CACHE"])
+            client.seed(ROOT / "shows" / "demo" / "tryon_seed")   # the demo show's five sample-model renders, free after a restart
     else:
         client, demo = FakeClothsy(clock=time.time, credits=spec.get("budget") or 100, **({"render_s": float(os.environ["LA_DEMO_RENDER_S"])} if os.environ.get("LA_DEMO_RENDER_S") else {})), True
         # demo only: make these lots' renders fail, to show the failure state (LA_DEMO_FAIL_LOTS=lot3,lot5)

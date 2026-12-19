@@ -81,3 +81,27 @@ class TestCacheDelay(unittest.TestCase):
             self.assertEqual(c.get(tid).body["status"], "success")
         finally:
             os.environ.pop("LA_TRYON_CACHE_DELAY", None)
+
+
+class SeedTest(unittest.TestCase):
+    """19.12: the host's cache folder is empty after a restart; the shipped seed must cover every demo lot on the sample model."""
+
+    def test_seed_covers_the_demo_show_and_costs_nothing(self):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
+        spec = json.loads((root / "shows" / "demo.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            c = CachedClient(FakeClothsy(clock=lambda: 0.0), d)
+            self.assertEqual(c.seed(root / "shows" / "demo" / "tryon_seed"), len(spec["lots"]))
+            self.assertEqual(c.seed(root / "shows" / "demo" / "tryon_seed"), 0)     # already there: nothing copied twice
+            p = c.upload("sample_model.jpg", (root / "web" / "sample" / "model.jpg").read_bytes()).body["id"]
+            for i, lot in enumerate(spec["lots"]):
+                g = c.upload(f"{lot['id']}.jpg", (root / lot["photo"]).read_bytes()).body["id"]
+                r = c.start(p, g, lot["title"], f"seed-{i}")
+                self.assertTrue(str(r.body["id"]).startswith("cache:"), lot["id"])
+            self.assertEqual(c.hits, len(spec["lots"]))
+
+    def test_missing_seed_folder_is_harmless(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(CachedClient(FakeClothsy(clock=lambda: 0.0), d).seed(d + "/nope"), 0)

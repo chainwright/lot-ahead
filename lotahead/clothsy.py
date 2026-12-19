@@ -209,6 +209,19 @@ class CachedClient:
     def __getattr__(self, name):                # account(), anything else: straight through
         return getattr(self.inner, name)
 
+    def seed(self, folder) -> int:
+        """19.12: the cache lives in /tmp on the host and is gone after every restart or deploy, so the first visitor
+        after one paid 5 credits again for the demo show's sample-model previews (30 credits left before judging).
+        Copies finished try-ons shipped with the repo (same key format) into the cache when missing; returns how many."""
+        from pathlib import Path
+        src, n = Path(folder), 0
+        if not src.is_dir():
+            return 0
+        for f in src.iterdir():
+            if re.fullmatch(r"[0-9a-f]{24}_[0-9a-f]{24}", f.name) and not (self.dir / f.name).is_file():
+                (self.dir / f.name).write_bytes(f.read_bytes()); n += 1
+        return n
+
     def upload(self, filename, blob=b"", ctype="image/jpeg"):
         import hashlib
         r = self.inner.upload(filename, blob, ctype)
