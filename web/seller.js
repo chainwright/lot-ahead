@@ -39,7 +39,9 @@ async function load() {
   const checkable = c.rows.filter((r) => !r.held_by_seller && (r.model_preview || r.model_state)).length;
   $("#next").classList.toggle("quiet", checking > 0);
   $("#next").textContent = s.current ? "Next lot →" : checking ? "Start now · checks finish live →" : "Start · put lot 1 on →";
-  const checkLine = s.current || s.ended || !checkable ? "" : checking ? `Checks running: ${checkable - checking} of ${checkable} done · ` : `All ${checkable} checked · `;
+  // 19.12 final judges: "All 5 checked" counted finished renders, not a person looking at them; say what is true
+  const heldN = c.rows.filter((r) => r.held_by_seller).length;
+  const checkLine = s.current || s.ended || !checkable ? "" : checking ? `Test renders: ${checkable - checking} of ${checkable} ready · ` : `${checkable} test render${checkable === 1 ? "" : "s"} ready to look at${heldN ? ` · ${heldN} hidden` : ""} · `;
   const after = c.rows.filter((r) => !r.skipped), ci = after.findIndex((r) => r.lot === s.current);
   const upNext = s.current ? after[ci + 1] : after[0];
   const pending = upNext ? Math.max(0, upNext.hearted - upNext.ready - (upNext.held || 0)) : 0;

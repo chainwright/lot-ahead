@@ -9,6 +9,7 @@ from lotahead.clothsy import FakeClothsy
 from lotahead.server import Show, make_handler, SAMPLE_VIEWER
 
 SPEC = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
+SPEC.pop("held", None)   # the public demo ships with lot3 hidden; behaviour tests start from a show with every lot open
 BARE = {k: v for k, v in SPEC.items() if k not in ("showcase_still", "saved_renders", "showcase")}
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
 
@@ -1169,3 +1170,21 @@ class TestViewerRendersStayOffDisk(unittest.TestCase):
                 self.assertEqual(s.preview_cache, {})
         finally:
             srv.urllib.request.urlopen = real
+
+
+class TestShowFileHeldLots(unittest.TestCase):
+    """19.12 final judges: the demo ships with its wrong denim render hidden ("held": ["lot3"] in the show file)."""
+    def test_held_in_spec_starts_hidden_and_can_be_unhidden(self):
+        c = Clock()
+        spec = dict(SPEC, held=[SPEC["lots"][0]["id"], "no-such-lot"])
+        s = Show(spec, FakeClothsy(clock=c, credits=1000), clock=c, demo=True)
+        lot = SPEC["lots"][0]["id"]
+        self.assertEqual(s.held_lots, {lot})
+        row = [r for r in s.console()["rows"] if r["lot"] == lot][0]
+        self.assertTrue(row["held_by_seller"])
+        self.assertEqual(s.hold_lot(lot, False)[0], 200)
+        self.assertEqual(s.held_lots, set())
+
+    def test_demo_show_file_holds_the_denim(self):
+        spec = json.loads((Path(__file__).resolve().parent.parent / "shows" / "demo.json").read_text())
+        self.assertEqual(spec.get("held"), ["lot3"])

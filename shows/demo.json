@@ -5,6 +5,7 @@
  "where": "on stream · 8:00 PM",
  "stream_url": "https://lot-ahead.onrender.com/stand-in-stream",
  "budget": 60,
+ "held": ["lot3"],
  "lots": [
   {
    "id": "lot1",

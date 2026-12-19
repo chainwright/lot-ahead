@@ -107,7 +107,10 @@ class Show:
         self.sample_in: dict[str, set] = {}         # lot -> viewers in sample mode who tapped I'm in
         # r6 (seat 03): before Start the seller checks each lot's model preview; a lot whose render misses the
         # garment (wrong length, wrong material) is held, so no viewer is shown it and no credit is spent on it.
-        self.held_lots: set = set()
+        # 19.12 final judges (all five seats): the demo's denim render came with the skirt from the garment photo and sat
+        # unhidden under "All 5 checked". A show file can now ship with lots already held ("held": ["lot3"]); the seller
+        # can still unhide one to see why.
+        self.held_lots: set = {l for l in (spec.get("held") or []) if l in self.lots}
         # r26 (02 r25 ADV-02-4, 13 ADV-13-7): lots whose try-on visibly flattens the fabric (tweed, knit, print);
         # the seller marks it on the check tile and every viewer card of that lot says so
         self.texture_lots: set = set()
