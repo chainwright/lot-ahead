@@ -991,7 +991,8 @@ def make_handler(show: Show, seller_token: str):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-store")
+            if "Cache-Control" not in (headers or {}):
+                self.send_header("Cache-Control", "no-store")
             for k, v in (headers or {}).items():
                 self.send_header(k, v)
             self.end_headers()
@@ -1239,7 +1240,10 @@ def make_handler(show: Show, seller_token: str):
                      ".webmanifest": "application/manifest+json"}
             if target.suffix not in types:
                 return self._send(404, {"message": "Not found."})
-            return self._send(200, body=target.read_bytes(), ctype=types[target.suffix])
+            # 19.12 final judges (load time): every reload fetched ~2 MB of lot photos again under no-store. Photos and
+            # icons never change under the same name, so the browser may keep them a day; pages, scripts and styles stay no-store.
+            keep = {"Cache-Control": "public, max-age=86400"} if target.suffix in (".jpg", ".png", ".svg") else None
+            return self._send(200, body=target.read_bytes(), ctype=types[target.suffix], headers=keep)
     return H
 
 

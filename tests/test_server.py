@@ -274,6 +274,12 @@ class TestHttp(unittest.TestCase):
         for p in ("/../lotahead/server.py", "/shows/../lotahead/server.py", "/%2e%2e/LICENSE", "/shows/demo.json", "/../shows/demo/lot1.jpg"):
             self.assertEqual(self.req("GET", p)[0], 404, p)
         self.assertEqual(self.req("GET", "/shows/demo/lot1.jpg")[0], 200)
+        # 19.12: photos may be cached a day; pages and API answers never
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/shows/demo/lot1.jpg"); r = conn.getresponse(); r.read()
+        self.assertEqual(r.getheader("Cache-Control"), "public, max-age=86400")
+        conn.request("GET", "/"); r = conn.getresponse(); r.read()
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
 
     def test_handle_shows_in_seller_console(self):
         st, cookie, _ = self.req("POST", "/api/photo", JPEG, {"Content-Type": "image/jpeg"})
