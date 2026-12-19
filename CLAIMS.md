@@ -6,7 +6,7 @@ that backs it in this repo. Paths are relative to the repo root; line numbers ar
 
 Commands referred to below:
 
-    python3 -m unittest          # Ran 117 tests ... OK
+    python3 -m unittest          # Ran 123 tests ... OK
     python3 -m bench.bench       # 120 runs, 8 classes, 120/120
     python3 -m bench.bench_hold  # 100 seeds, failed 0
     python3 -m bench.bench_r15   # 120 seeds, failed 0
@@ -31,7 +31,8 @@ Commands referred to below:
 | Measures three lines on a jacket: pit to pit, length, sleeve | `web/app.js:330` (the three keys), `web/app.js:703` ("Got a jacket that fits you?") |
 | Before each piece goes up she already has a Clothsy try-on | `lotahead/scheduler.py` queue, current and next lot first: `tests/test_scheduler.py:51` `test_next_lot_first_during_show`; whether it is ready in time depends on how early she hearts (render times below) |
 | Next to the seller's real photo and tape measurements | `web/app.js:579` ("AI preview" and "Real" side by side); measurements in `shows/demo.json` |
-| Fit tags "Longer on you · hem +5 in", "Short sleeves · cuffs −2 in", "Fits like yours" | `web/app.js:357–384` (`worst()`: within 0.5 in → "Fits like yours", otherwise the verdict and the signed difference). The exact numbers come from typing 21, 25, 24 on the demo show. No JS unit test; checked by hand on the live demo |
+| Fit tags "Longer on you · hem +5 in", "A bit snug · chest −1 in", "Fits like yours" | `web/fit.js` (`fitTag()`: each difference past its tolerance × its weight, a tighter chest first; all within tolerance → "Fits like yours"). The exact tags come from typing 21, 25, 24 on the demo show: lot 1 Longer on you, 2 Fits like yours, 3 Snug, 4 A bit snug, 5 Roomier. `tests/test_fit_js.py` runs it under node (6 tests; with the weights removed 2 fail) and it was checked headless at 390 and 1440 |
+| A chest tighter than hers outranks a bigger length difference | `web/fit.js` (`tight ? 1000`); `tests/test_fit_js.py::test_tight_chest_beats_a_bigger_length_difference` (denim: pit −2, length −4 → "Snug · chest −2 in", was "Shorter on you") |
 | The picture shows the look; the inches show the fit | `web/app.js:696` (the same words on the cold screen: "AI shows the look · inches show the fit") |
 | "I want this · call me" | `web/app.js:500` |
 | With push on, her phone pings her one lot before | `lotahead/server.py:889` `_pings_for_next`; `tests/test_server.py:895` `test_ping_goes_out_once_when_the_lot_before_hers_goes_up`, `:921` `test_no_ping_without_bell_or_subscription` |
@@ -79,7 +80,7 @@ Commands referred to below:
 | 50 viewers × 3 pieces = 150 renders, over 12 minutes at 12 a minute | arithmetic: 150 / 12 = 12.5 min |
 | A test checks 150 renders finish inside 15 minutes | `tests/test_scheduler.py:42` `test_150_renders_finish_within_15_minutes` |
 | The bench caught a real bug: "I'm in" before the preview was done could leave it stuck | git commit `7ff387c`; `BENCH.md:29` (mutation check that brings the bug back fails 40/260) |
-| On the current commit, 117 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 117 tests … OK` |
+| On the current commit, 123 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 123 tests … OK` |
 | A 120-run adversarial bench across 8 classes passes | `python3 -m bench.bench` → 120/120; `bench/RESULTS.md` |
 | A render the seller hid never reaches a viewer | `BENCH.md:34` invariant; `python3 -m bench.bench_hold` → failed 0; `tests/test_scheduler.py:161` `test_held_preview_never_shown_after_im_in` |
 
@@ -92,7 +93,7 @@ Commands referred to below:
 | All of it is new; first commit 10 December 2026, two days into the period | `git log --reverse` → `570eb27`, 2026-12-10; the contest rules give 8 Dec 2026 as the start |
 | Built with: standard library, cryptography, Service Worker, Web Push, Render, unittest | `requirements.txt`, `web/sw.js`, `lotahead/webpush.py`, `render.yaml`, `tests/` |
 | /try gives you your own five-lot test show for 3 hours | `lotahead/server.py:1245` (`TTL_S = 3 * 3600`), `ShowPool`; `shows/demo.json` (lot1–lot5); `tests/test_server.py` `TestShowPool` |
-| "See it on a model" needs no photo; 21, 25, 24 gives every card a fit tag | `web/index.html:81`; fit tags as above, checked by hand on the live demo |
+| "See it on a model" needs no photo; 21, 25, 24 gives every card a fit tag | `web/index.html:81`; fit tags as above, tested under node and checked headless |
 | Past the 40-start cap the screens say so | `lotahead/scheduler.py:38` (`INSUFFICIENT_CREDITS` → "Previews are paused for this show."), `:230` |
 | Code public, MIT | `LICENSE` |
 

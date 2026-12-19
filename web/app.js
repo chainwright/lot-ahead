@@ -365,35 +365,15 @@ function vsMine(k, v) {
                   "sleeve": d > 0 ? `cuffs ${q} past yours` : `cuffs ${q} short of yours`,
                   "shoulder": d > 0 ? `shoulders sit ${q} wider than yours` : `shoulders sit ${q} narrower than yours` }[k];
   const txt = d === 0 ? "same as yours" : lands || `${q} ${d > 0 ? word[0] : word[1]} than yours`;
-  return `<span class="vs ${Math.abs(d) <= 0.5 ? "same" : ""}">${txt}</span>`;
+  return `<span class="vs ${Math.abs(d) <= fitTol(k) ? "same" : ""}">${txt}</span>`;
 }
 // r8 (02 P0): the fit answer on the card face and in the live strip, not one tap deep.
-// The biggest difference against her own piece wins the line; none saved yet -> an invitation to add one.
+// The difference that matters most for fit wins the line (fit.js); none saved yet -> an invitation to add one.
 function worst(lot) {
-  const mine = loadMine(); let best = null;
-  for (const [k, v] of Object.entries(lot.measurements || {})) {
-    const a = num(mine[k]), b = num(v);
-    if (a == null || b == null) continue;
-    const d = Math.abs(b - a);
-    if (!best || d > best.d) best = { k, v, d };
-  }
-  if (!best) return null;
-  if (best.d <= 0.5) return { ok: true, v: "Fits like yours", text: "within half an inch of your own piece" };
-  // r23 (02 r22 ADV-02-1 P0): a verdict word first, then where it lands; she shouldn't have to judge "5 in lower" herself
-  const signed = num(best.v) - num(mine[best.k]), n = Math.round(best.d * 10) / 10;
-  const unit = (String(best.v).match(/[a-z]+/i) || ["in"])[0], q = `${n} ${unit}`, small_ = best.d <= 1.5;
-  const vt = {
-    "length": signed > 0 ? [small_ ? "A bit longer" : "Longer on you", `hem ${q} below yours`] : [small_ ? "A bit shorter" : "Shorter on you", `hem ${q} above yours`],
-    "sleeve": signed > 0 ? [small_ ? "Sleeves a bit long" : "Long sleeves", `cuffs ${q} past yours`] : [small_ ? "Sleeves a bit short" : "Short sleeves", `cuffs ${q} short of yours`],
-    "shoulder": signed > 0 ? ["Wider shoulders", `${q} wider than yours`] : ["Narrower shoulders", `${q} narrower than yours`],
-  }[best.k] || (["pit to pit", "chest", "bust"].includes(best.k)
-    ? (signed > 0 ? [small_ ? "A bit roomier" : "Roomier", `${q} more across the chest than yours`] : [small_ ? "A bit snug" : "Snug", `${q} tighter across the chest than yours`])
-    : null);
-  // r24 (02 r23 ADV-02-1 P0): the verdict also sits on the render as a chip, with the number in short form
-  const sh = { "length": "hem", "sleeve": "cuffs", "shoulder": "shoulders" }[best.k] || "chest";
-  if (vt) return { ok: false, v: vt[0], s: `${sh} ${signed > 0 ? "+" : "\u2212"}${q}`, text: vt[1].replace(/ (\S+) yours$/, "\u00a0$1\u00a0yours") };   // no lone "yours" on its own row
-  const t = vsMine(best.k, best.v).replace(/<[^>]+>/g, "");
-  return { ok: false, v: "Check it", text: t };
+  // weighted by the fit problem each difference causes, not raw inches (web/fit.js, final round 13 ADV-13-6)
+  const r = fitTag(lot.measurements, loadMine());
+  if (r && r.v === "Check it") r.text = vsMine(r.k, lot.measurements[r.k]).replace(/<[^>]+>/g, "");
+  return r;
 }
 // r24 (02 r23 ADV-02-1 P0): "the image says fits, the words say snug, and she believes the image". The verdict goes
 // onto the render, bottom-left, mirroring the "AI preview" tag; the line under the image keeps only the reason.

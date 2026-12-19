@@ -18,16 +18,16 @@ previews come from the live Clothsy API; past the demo's 40-start cap the screen
 | Criterion (contest rules) | Where to look |
 |---|---|
 | Stage 1: fits the theme, uses the Clothsy try-on API | `lotahead/clothsy.py` (`POST /images`, `POST /tryons` with `consent: true` and an Idempotency-Key, `GET /tryons/{id}`); video 0:43–0:53 |
-| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 117 unit tests; benches in [BENCH.md](BENCH.md) |
+| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 123 unit tests; benches in [BENCH.md](BENCH.md) |
 | Design | /try: viewer at phone size plus the seller console; video 0:26–1:59 (viewer, seller check, live show) |
 | Potential Impact | the problem: sizes on live clothing shows, where returns are rare (video 0:00–0:18); what is and isn't proven yet: "Status" below |
-| Quality of the Idea | render before the lot goes up, plus her own jacket as the ruler: fit tags in `web/app.js:357–384`, video 1:06–1:15 |
+| Quality of the Idea | render before the lot goes up, plus her own jacket as the ruler: fit tags in `web/fit.js`, video 1:06–1:15 |
 | Try-on result: latency and accuracy (overview page) | [Latency and accuracy](#latency-and-accuracy) below, raw numbers in `bench/render_times.csv` |
 
 ## Run it
 
     pip install -r requirements.txt     # one dependency: cryptography (Web Push)
-    python3 -m unittest                 # 117 tests, fake API and fake time
+    python3 -m unittest                 # 123 tests, fake API and fake time
     python3 -m bench.bench              # 120 adversarial runs, 8 classes (see bench/RESULTS.md, BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
@@ -90,7 +90,10 @@ garment accuracy instead:
   the knit sweater the render swapped the model's jeans for tan trousers. A garment photo cut above the hem gave
   an invented knee-length coat, so the demo now uses a photo of the whole piece.
 - Fit doesn't come from the image. The fit tag is arithmetic on two tape measurements, the seller's and the one
-  from her own jacket; within half an inch reads "Fits like yours" (`web/app.js:368`). It is as good as the tapes.
+  from her own jacket (`web/fit.js`). A chest tighter than hers outranks any length or sleeve difference, because
+  that's the one she can't wear; the rest are weighed by how much they change the fit, each with its own tolerance
+  (half an inch across the chest, an inch on length). All within tolerance reads "Fits like yours". It is as good
+  as the tapes.
 - Every preview says "AI preview", and a saved image carries it in the pixels.
 
 ## How it works

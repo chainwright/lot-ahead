@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.click("#usual-ask .ua-done"); pg.wait_for_timeout(4000)
     print("form visible after Compare:",vis())
     t=pg.evaluate("document.querySelector('#pieces').innerText")
-    tags=[x for x in ("Longer on you","Fits like yours","Short sleeves") if x in t]
+    tags=[x for x in ("Longer on you","Fits like yours","A bit snug") if x in t]
     print(tags)
     b.close()
     ok = tags and True
