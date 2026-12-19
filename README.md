@@ -71,9 +71,13 @@ So the try-on changes her head and the room about as much as JPEG compression do
 fixed box, not a face-identity score, and five renders of one model is a small set.
 
 **Garment, checked by eye.** I compared each of the five renders with the seller's photo. Three are right (blazer,
-bomber, shearling). Two aren't: the denim jacket came with the skirt from the mannequin photo, and the sweater swapped
+bomber, shearling; the blazer's herringbone comes out flatter). Two aren't: the denim jacket came with the skirt from the mannequin photo, and the sweater swapped
 her jeans for tan trousers. Both come from the input photo. The demo show ships with the denim hidden
 (`"held": ["lot3"]` in `shows/demo.json`), so viewers get its real photo; the seller can unhide it to see why.
+All five side by side, with the measured numbers and the verdicts (`bench/garment_check.csv`), from
+`python3 -m bench.accuracy --sheet`, no API call:
+
+![Five demo renders: real photo, Clothsy render, person similarity, garment verdict](bench/accuracy_sheet.jpg)
 
 **Garment colour, texture and shape: no automatic score.** I tried a colour measure (the garment photo's palette against the
 render's torso, CIEDE2000). On 2 of 5 pieces it scored her own clothes, before any try-on, about as close as the

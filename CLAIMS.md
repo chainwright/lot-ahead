@@ -104,3 +104,4 @@ Commands referred to below:
 | The demo ships with lot 3 hidden | `shows/demo.json` `"held": ["lot3"]`; `tests/test_server.py` `TestShowFileHeldLots` |
 | End show wipes viewer previews | Viewer renders are never written to the disk cache (`server.py` `_fetch_preview`, sample only); `TestViewerRendersStayOffDisk`, `TestPreviewCache` |
 | Idempotency-Key = show, lot, viewer and a hash of the two image ids | `lotahead/scheduler.py` `Job.wire_idem` |
+| Five demo renders side by side with person similarity and garment verdicts | `bench/accuracy_sheet.jpg` from `python3 -m bench.accuracy --sheet`; verdicts by eye in `bench/garment_check.csv` |

@@ -95,7 +95,47 @@ def main() -> int:
     for r in rows:
         print(f"| {r['lot']} | {r['garment']} | {r['face_ssim']:.3f} | {r['background_ssim']:.3f} |")
     print(f"| control | same photo re-saved as JPEG q60 | {kept[0]:.3f} | {kept[1]:.3f} |")
+    if "--sheet" in sys.argv:
+        sheet(spec, person_b, rows)
     return 0
+
+
+def sheet(spec, person_b, rows):
+    """bench/accuracy_sheet.jpg: one row per demo lot, the seller's photo, the Clothsy render, the measured person
+    similarity, and the garment verdict checked by eye (bench/garment_check.csv). No API call."""
+    from PIL import ImageDraw, ImageFont
+    checks = {r["lot"]: r for r in csv.DictReader((ROOT / "bench" / "garment_check.csv").open())}
+    ssim_by = {r["lot"]: r for r in rows}
+    W, H, TXT = 270, 360, 520
+    out = Image.new("RGB", (W * 2 + TXT + 40, (H + 16) * len(spec["lots"]) + 16), (29, 21, 31))
+    d = ImageDraw.Draw(out)
+    try:
+        font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 22); small_f = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 18)
+    except OSError:
+        font = small_f = ImageFont.load_default()
+    for i, lot in enumerate(spec["lots"]):
+        y = 16 + i * (H + 16)
+        g = (ROOT / lot["photo"]).read_bytes()
+        r = (ROOT / "shows" / "demo" / "tryon_seed" / f"{key(person_b)}_{key(g)}").read_bytes()
+        for j, b in enumerate((g, r)):
+            im = Image.open(io.BytesIO(b)).convert("RGB"); im.thumbnail((W, H))
+            out.paste(im, (16 + j * (W + 8) + (W - im.width) // 2, y + (H - im.height) // 2))
+        x = 16 + 2 * (W + 8) + 16
+        c = checks.get(lot["id"], {}); m = ssim_by.get(lot["id"], {})
+        colour = {"right": (122, 200, 140), "wrong": (240, 120, 110)}.get(c.get("verdict"), (232, 190, 110))
+        d.text((x, y + 10), f"{lot['id']} · {lot['title']}", fill=(240, 236, 240), font=font)
+        d.text((x, y + 50), "Real (seller's photo)  |  Clothsy render", fill=(170, 160, 175), font=small_f)
+        d.text((x, y + 90), f"Person kept: head SSIM {m.get('face_ssim', 0):.3f}, sides {m.get('background_ssim', 0):.3f}", fill=(240, 236, 240), font=small_f)
+        d.text((x, y + 130), f"Garment: {c.get('verdict', '?')}", fill=colour, font=font)
+        words, line, ly = (c.get("what I saw") or "").split(), "", y + 170
+        for w_ in words:
+            if d.textlength(line + " " + w_, font=small_f) > TXT - 20:
+                d.text((x, ly), line.strip(), fill=(200, 192, 205), font=small_f); ly += 26; line = ""
+            line += " " + w_
+        d.text((x, ly), line.strip(), fill=(200, 192, 205), font=small_f)
+        d.text((x, ly + 40), f"Seller: {c.get('seller action in the demo', '?')}", fill=(240, 236, 240), font=small_f)
+    out.save(ROOT / "bench" / "accuracy_sheet.jpg", quality=85)
+    print("wrote bench/accuracy_sheet.jpg")
 
 
 if __name__ == "__main__":
