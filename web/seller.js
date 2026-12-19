@@ -54,6 +54,11 @@ async function load() {
   const rit = s.ready_in_time == null ? "" : ` · ready on time ${share(s.ready_in_time, s.ready_in_time_n)}`;
   document.body.classList.toggle("is-live", !!s.current && !s.ended);
   document.body.classList.toggle("pre-show", !s.current && !s.ended);
+  // final round 02/14 (19.12): before the show the who-wants-which table sits right under the test-render check
+  // (her first job), above the add-a-piece form, not at the bottom of a 5,500 px page; once live it goes back under
+  // the stage, where Next is
+  { const tbl = document.querySelector("table.order"), at = (!s.current && !s.ended) ? $("#check") : $("#recap");
+    if (tbl && at && at.nextElementSibling !== tbl) at.after(tbl); }
   $("#live").hidden = !s.current || s.ended;
   const cur = c.rows.find((r) => r.lot === s.current);
   // a line the seller can say on camera

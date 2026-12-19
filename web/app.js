@@ -356,6 +356,8 @@ function measLine(m) {
 }
 // "Your own piece": a garment the viewer owns that fits well, measured once. Kept on this phone only
 // (never sent to us); each lot's measurements then show the difference, which is how resellers' buyers decide fit.
+// final round 03 ADV-03-13: the lot's own numbers as placeholders looked pre-filled; a neutral example instead
+function egMine(k) { return "e.g. " + ({ "pit to pit": 21, "length": 27, "sleeve": 24, "shoulder": 18 }[k] ?? 20); }
 function loadMine() { try { return JSON.parse(localStorage.getItem("la_mine") || "{}"); } catch (_) { return {}; } }
 function saveMine(o) { try { localStorage.setItem("la_mine", JSON.stringify(o)); } catch (_) {} }
 const num = (v) => { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? x : null; };
@@ -436,7 +438,7 @@ function mineForm(lot) {
   if (!keys.length) return "";
   return `<details class="mine"><summary>Compare with a piece you own that fits</summary>
     <p class="cmp-note">Lay it flat and measure it the same way. Saved on this phone only.</p>
-    <div class="mine-grid">${keys.map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" value="${esc(mine[k] || "")}" placeholder="${esc(num(lot.measurements[k]) ?? "")}"></label>`).join("")}</div></details>`;
+    <div class="mine-grid">${keys.map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" value="${esc(mine[k] || "")}" placeholder="${esc(egMine(k))}"></label>`).join("")}</div></details>`;
 }
 function measTable(lot) {
   return `<dl class="mt">${Object.entries(lot.measurements || {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${vsMine(k, v)}</dd></div>`).join("")}
@@ -702,7 +704,7 @@ function render() {
   // r30 (02 r29 ADV-02-3): vintage labels lie, so the exact path comes first: three numbers off a jacket that fits her,
   // typed right here; her usual size is the fallback under it
   if (sizedLot && !$("#usual-ask").childElementCount) $("#usual-ask").innerHTML = `<details class="ua-measure"><summary><b>Got a jacket that fits you?</b> Measure 3 lines →</summary><small>Lay it flat and measure it the same way. Every card then says how tonight's pieces compare. Kept on this phone.</small>
-    <div class="mine-grid">${Object.keys(sizedLot.measurements || {}).map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" placeholder="${esc(num(sizedLot.measurements[k]) ?? "")}"></label>`).join("")}</div>
+    <div class="mine-grid">${Object.keys(sizedLot.measurements || {}).map((k) => `<label>${esc(k)}<input inputmode="decimal" data-mine="${esc(k)}" placeholder="${esc(egMine(k))}"></label>`).join("")}</div>
     <button class="pill acc ua-done" data-act="mine-done">Compare</button></details>
     <div class="ua-size"><span>No tape? Your usual size:</span>${SIZES.slice(1, 5).map((z) => `<button class="chip" data-act="usual" data-size="${z}">${z}</button>`).join("")}</div>`;
   // r15 (02 r14 ADV-02-2 "Which one?"): her budget is usually one piece. With two or more try-ons ready, the

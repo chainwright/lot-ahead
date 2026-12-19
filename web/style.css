@@ -1081,3 +1081,9 @@ figure.ai.trying.failed .tc .link.free { align-self:flex-start; min-height:44px;
    not only the pieces she hearted ("her jacket checks every piece") */
 .tfit { font-size:12px; font-weight:700; color:var(--warn); margin-top:3px; } .tfit.same { color:var(--ok); }
 .foot.credits { line-height:1.5; } .foot.credits a { color:var(--acc); }
+
+/* final round 01 ADV-01-10, 03 ADV-03-9 (19.12): seller check cards at 1440 were 106 px, "Colour off" clipped to
+   "Colou"; the warn chips wrap, the cards get wider, and a focused field scrolls clear of the pinned Start bar */
+.ck-warn { grid-template-columns:repeat(auto-fit, minmax(78px, 1fr)); }
+@media (min-width:1024px) { .check-row { grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); } }
+html:has(body.seller.pre-show) { scroll-padding-bottom:96px; }
