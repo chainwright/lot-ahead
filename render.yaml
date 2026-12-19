@@ -14,6 +14,10 @@ services:
         value: "1"
       - key: LA_CREDIT_CAP          # real try-on starts across all test shows; cache hits are free
         value: "40"
+      - key: LA_SHOW_STARTS         # real try-on starts per test show (one visitor cannot spend the account)
+        value: "3"
+      - key: LA_CREDIT_FLOOR        # stop starts when the account's real balance (GET /account) is down to this
+        value: "0"
       - key: LA_TRYON_CACHE
         value: /tmp/tryon-cache
       - key: CLOTHSY_API_KEY

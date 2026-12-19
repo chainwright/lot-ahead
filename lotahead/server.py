@@ -505,7 +505,10 @@ class Show:
         if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
             return None
         got = (blob, sniff(blob) or ctype)
-        getattr(self.client, "remember_preview", lambda u, b: None)(url, blob)
+        if key.endswith(f"-{SAMPLE_VIEWER}"):
+            # only the shared sample model's render goes to the disk cache: a viewer's own render shows her body, stays in
+            # memory, and End show / Forget me wipe it (19.12 final judges 05: viewer renders were written to /tmp and survived)
+            getattr(self.client, "remember_preview", lambda u, b: None)(url, blob)
         with self.lock:
             j = self.sched.jobs.get(key)
             if not self.ended and j is not None and j.result_url == url:
@@ -736,8 +739,7 @@ class Show:
             return None
         if len(blob) > MAX_PREVIEW or not (sniff(blob) or ctype == "image/webp"):
             return None
-        getattr(self.client, "remember_preview", lambda u, b: None)(url, blob)
-        return blob, sniff(blob) or ctype
+        return blob, sniff(blob) or ctype   # a viewer's look is hers: memory only, never the disk cache
 
     def look_bytes(self, viewer, base, top):
         with self.lock:
@@ -1348,7 +1350,9 @@ def main():
         client, demo = ClothsyClient(key), False
         if os.environ.get("LA_CREDIT_CAP"):      # public test access: real starts across all shows of this server
             from .clothsy import CreditCap
-            client = CreditCap(client, int(os.environ["LA_CREDIT_CAP"]))
+            client = CreditCap(client, int(os.environ["LA_CREDIT_CAP"]),
+                               per_show=int(os.environ["LA_SHOW_STARTS"]) if os.environ.get("LA_SHOW_STARTS") else None,
+                               floor=int(os.environ["LA_CREDIT_FLOOR"]) if os.environ.get("LA_CREDIT_FLOOR") else None)
         if os.environ.get("LA_TRYON_CACHE"):      # 11.12: same photo + same garment -> reuse the finished try-on
             client = CachedClient(client, os.environ["LA_TRYON_CACHE"])
             client.seed(ROOT / "shows" / "demo" / "tryon_seed")   # the demo show's five sample-model renders, free after a restart

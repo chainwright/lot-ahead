@@ -1098,3 +1098,74 @@ class TestCreditCap(unittest.TestCase):
         r = c.start("p", "g", "t", "k3")
         self.assertEqual((r.http, r.code), (402, "INSUFFICIENT_CREDITS"))
         self.assertEqual(i.n, 3)                     # the capped start never reached the API
+
+    def test_per_show_limit_and_balance_floor(self):
+        """19.12 final judges (05): the in-memory cap resets on restart; one test show must not spend the account,
+        and starts stop at a floor on the real balance (GET /account)."""
+        from lotahead.clothsy import CreditCap, ApiResult
+        class Inner:
+            def __init__(self): self.n = 0; self.credits = 5; self.acc = 0
+            def start(self, *a):
+                self.n += 1; self.credits -= 1
+                return ApiResult(202, {"id": f"t{self.n}"})
+            def account(self):
+                self.acc += 1
+                return ApiResult(200, {"credits": self.credits, "scope": "key"})
+        t = [0.0]
+        i = Inner(); c = CreditCap(i, 100, per_show=2, floor=2, clock=lambda: t[0])
+        k = lambda show, lot: f"{show}-{lot}-vviewer0001-abc123"
+        self.assertEqual(c.start("p", "g", "t", k("demo_show_1_x", "lot1")).http, 202)
+        self.assertEqual(c.start("p", "g", "t", k("demo_show_1_x", "lot2")).http, 202)
+        r = c.start("p", "g", "t", k("demo_show_1_x", "lot3"))            # this show's two are spent
+        self.assertEqual(r.http, 402); self.assertIn("2 try-ons", r.body["message"])
+        self.assertEqual(c.start("p", "g", "t", k("demo_show_1_y", "lot1")).http, 202)   # another show still can (5→2 left)
+        self.assertEqual(i.credits, 2)
+        r = c.start("p", "g", "t", k("demo_show_1_y", "lot2"))            # balance at the floor: stop
+        self.assertEqual(r.http, 402)
+        self.assertEqual(i.n, 3)
+        self.assertEqual(i.acc, 1)                   # the balance is read once a minute, then counted down locally
+
+
+class TestViewerRendersStayOffDisk(unittest.TestCase):
+    """19.12 final judges (05, P0 privacy): with LA_TRYON_CACHE on, a viewer's own render was written to the disk cache
+    and End show did not delete it. Only the shared sample model's render may be cached on disk."""
+    def test_only_sample_render_is_cached_on_disk(self):
+        import tempfile, time as _t
+        import lotahead.server as srv
+        from lotahead.clothsy import CachedClient
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+
+        class R:
+            headers = {"Content-Type": "image/png"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n): return png
+
+        real = srv.urllib.request.urlopen
+        srv.urllib.request.urlopen = lambda url, timeout=0: R()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                c = Clock()
+                cc = CachedClient(FakeClothsy(clock=c, credits=1000), d)
+                s = Show(SPEC, cc, clock=c, demo=False)
+                s.prepare()
+                s.set_photo("vviewer0001", JPEG)
+                s.heart("vviewer0001", "lot1")
+                run(s, c, 120)
+                mine = f"{s.id}-lot1-vviewer0001"
+                for _ in range(100):
+                    if mine in s.preview_cache: break
+                    _t.sleep(0.02)
+                self.assertIn(mine, s.preview_cache)
+                self.assertEqual(s.preview_bytes("vviewer0001", "lot1")[0], png)
+                url = s.sched.jobs[mine].result_url
+                key = cc.url_key.get(url)
+                self.assertTrue(key is None or not (Path(d) / key).exists(), "a viewer's render reached the disk cache")
+                # the sample model's render is still cached (free after a restart)
+                sample = [k for k in s.sched.jobs if k.endswith("-sample")]
+                if sample:
+                    s._fetch_preview(sample[0], s.sched.jobs[sample[0]].result_url or "")
+                s.end()
+                self.assertEqual(s.preview_cache, {})
+        finally:
+            srv.urllib.request.urlopen = real

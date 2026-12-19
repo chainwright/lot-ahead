@@ -284,23 +284,57 @@ class CreditCap:
     the API's own 402 INSUFFICIENT_CREDITS, which the scheduler already turns into "starts stopped" with a sentence.
     Put it INSIDE CachedClient, so cache hits (the demo's known photo + garment pairs) never count."""
 
-    def __init__(self, inner, cap: int):
-        import threading
+    def __init__(self, inner, cap: int, per_show: int | None = None, floor: int | None = None, clock=None):
+        import threading, time
         self.inner, self.cap, self.used = inner, int(cap), 0
+        # 19.12 final judges (05): the cap above lives in memory and resets on every restart, while the account had 30
+        # credits left for the judging week. So two more guards, both optional: real starts per test show (one visitor
+        # cannot spend the account), and a floor on the account's real balance (GET /account, read at most once a minute).
+        self.per_show = per_show
+        self.floor = floor
+        self.by_show: dict[str, int] = {}
+        self.clock = clock or time.monotonic
+        self._bal: tuple[float, int | None] = (-1e9, None)
         self.lock = threading.Lock()
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
 
+    @staticmethod
+    def _show_of(idem: str) -> str:
+        # Idempotency-Key = show-lot-viewer-hash (scheduler.Job.wire_idem); lot, viewer and hash carry no dashes
+        return idem.rsplit("-", 3)[0] if idem.count("-") >= 3 else idem
+
+    def _balance(self):
+        now = self.clock()
+        if now - self._bal[0] < 60:
+            return self._bal[1]
+        r = self.inner.account()
+        credits = r.body.get("credits") if r.http == 200 and isinstance(r.body, dict) else None
+        self._bal = (now, credits)
+        return credits
+
     def _start(self, fn, *a):
+        show = self._show_of(str(a[3] if len(a) > 3 else ""))
+        out = ApiResult(402, {"code": "INSUFFICIENT_CREDITS", "message": "This public demo has used its try-on credits for now."})
+        if self.floor is not None:
+            bal = self._balance()
+            if bal is not None and bal <= self.floor:
+                return out
         with self.lock:
             if self.used >= self.cap:
-                return ApiResult(402, {"code": "INSUFFICIENT_CREDITS", "message": "This public demo has used its try-on credits for now."})
+                return out
+            if self.per_show is not None and self.by_show.get(show, 0) >= self.per_show:
+                return ApiResult(402, {"code": "INSUFFICIENT_CREDITS", "message": f"This test show has used its {self.per_show} try-ons of your own photo."})
             self.used += 1
+            self.by_show[show] = self.by_show.get(show, 0) + 1
         r = fn(*a)
-        if r.http not in (200, 201, 202):
-            with self.lock:
+        with self.lock:
+            if r.http not in (200, 201, 202):
                 self.used -= 1               # nothing was charged
+                self.by_show[show] -= 1
+            elif self.floor is not None and self._bal[1] is not None:
+                self._bal = (self._bal[0], self._bal[1] - 1)   # this start costs one credit
         return r
 
     def start(self, person_id, garment_id, title, idem):
