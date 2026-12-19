@@ -56,8 +56,21 @@ So a render takes about 20 to 55 seconds. The first four API runs, on the first 
 distribution. That range is why the scheduler starts renders before the show instead of when the lot goes up.
 All eleven ended in `success`; none was rejected or failed.
 
-**Accuracy, not measured as a score.** There is no fidelity number here (colour, texture, face, garment shape).
-What the product does about accuracy instead:
+**Accuracy: the person is kept, measured.** `python3 -m bench.accuracy` compares the sample model's photo with
+her five live renders in the demo show, pixel to pixel (SSIM, `bench/accuracy.csv`):
+
+| Region | Five renders | Same photo re-saved as JPEG q60 |
+|---|---|---|
+| Face (top 20 %, middle 40 %) | 0.965–0.972 | 0.961 |
+| Background (side strips) | 0.984–0.987 | 0.985 |
+
+So the try-on changes her face and the room about as much as JPEG compression does. Five renders of one model is
+a small set.
+
+**Garment colour, texture and shape: not scored.** I tried a colour measure (the garment photo's palette against the
+render's torso, CIEDE2000). On 2 of 5 pieces it scored her own clothes, before any try-on, about as close as the
+render, so it could not tell a right colour from a wrong one, and I left it out. What the product does about
+garment accuracy instead:
 
 - Before going live the seller sees every piece on a test model and hides any render that looks wrong; viewers
   then get the real photo only (`Show.hold_lot`, `python3 -m bench.bench_hold`: a hidden render never reaches a viewer).

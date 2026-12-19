@@ -51,6 +51,7 @@ Commands referred to below:
 | Retrying a 429 or 502 `START_FAILED` never charges twice | `tests/test_scheduler.py:71` `test_retry_429_and_502_same_key_one_charge`; `BENCH.md:27` (mutation: a new key per retry makes the bench fail) |
 | `GET /tryons/{id}` polled every 3 seconds; every state change logged | `lotahead/scheduler.py:25` (`POLL_EVERY_S = 3.0`), `:240`; `:82` (log entry with time) |
 | I timed eleven live try-ons, and they took about 20 to 55 seconds | **Yes.** `bench/render_times.csv`: nine API runs 19.7–53.3 s (median 39.5) and two in-page timings 28.2 and 55.0 s. See README "Latency and accuracy". |
+| (README) The try-on keeps the person: face SSIM 0.965–0.972 and background 0.984–0.987 over the five demo renders, about what a JPEG q60 re-save scores (0.961 / 0.985) | **Yes.** `python3 -m bench.accuracy` → `bench/accuracy.csv`; inputs `web/sample/model.jpg`, `shows/demo/lot1..5.jpg`, `shows/demo/tryon_seed/`. Garment colour is not scored (README says why). |
 | An account gets 12 starts a minute | Outside the repo: the Clothsy API docs, rate-limit section (read 9 Dec 2026). In code: `lotahead/scheduler.py:23–24` |
 | A scheduler queues renders before the show, current and next lot first, never more than 12 starts in any 60 seconds | `tests/test_scheduler.py:30` `test_rate_window_never_exceeded`, `:51` `test_next_lot_first_during_show`; `bench.bench` |
 | Waits out `Retry-After` | `lotahead/scheduler.py:217`. No test checks the wait itself |
