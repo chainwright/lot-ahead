@@ -18,7 +18,7 @@ previews come from the live Clothsy API; past the demo's 40-start cap the screen
 | Criterion (contest rules) | Where to look |
 |---|---|
 | Stage 1: fits the theme, uses the Clothsy try-on API | `lotahead/clothsy.py` (`POST /images`, `POST /tryons` with `consent: true` and an Idempotency-Key, `GET /tryons/{id}`); video 0:43–0:53 |
-| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 111 unit tests; benches in [BENCH.md](BENCH.md) |
+| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 117 unit tests; benches in [BENCH.md](BENCH.md) |
 | Design | /try: viewer at phone size plus the seller console; video 0:26–1:59 (viewer, seller check, live show) |
 | Potential Impact | the problem: sizes on live clothing shows, where returns are rare (video 0:00–0:18); what is and isn't proven yet: "Status" below |
 | Quality of the Idea | render before the lot goes up, plus her own jacket as the ruler: fit tags in `web/app.js:357–384`, video 1:06–1:15 |
@@ -27,7 +27,7 @@ previews come from the live Clothsy API; past the demo's 40-start cap the screen
 ## Run it
 
     pip install -r requirements.txt     # one dependency: cryptography (Web Push)
-    python3 -m unittest                 # 111 tests, fake API and fake time
+    python3 -m unittest                 # 117 tests, fake API and fake time
     python3 -m bench.bench              # 120 adversarial runs, 8 classes (see bench/RESULTS.md, BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
@@ -35,8 +35,11 @@ Open `http://localhost:8080/` (viewer) and `http://localhost:8080/seller#t=pick-
 `GET /health` answers `{"ok": true}` without touching the try-on API, for uptime checks.
 
 Public test mode: `LA_POOL=1` gives every visitor a fresh copy of the show at `/try` (own seller token, 3 h),
-so one tester pressing End show never ends it for another. `LA_CREDIT_CAP=40` caps real try-on starts across all
-test shows; past it a start gets the API's own "insufficient credits" answer and the screens say so. `render.yaml`
+so one tester pressing End show never ends it for another. Real try-on starts are capped three ways: `LA_SHOW_STARTS=3`
+per test show, `LA_CREDIT_CAP=40` across all test shows since the last restart, and `LA_CREDIT_FLOOR` on the account's
+real balance (`GET /account`, read at most once a minute). Past any of them a start gets the API's own "insufficient
+credits" answer and the screens say so. Only the shared sample model's renders are cached on disk; a viewer's own
+render stays in memory and is wiped at End show. The demo show file starts with lot 3 hidden (see below). `render.yaml`
 deploys exactly this.
 Without `CLOTHSY_API_KEY` the server runs on a fake API and says "demo" on every screen.
 With the key set, it calls the Clothsy API from the server; the key never reaches the browser.
@@ -61,13 +64,18 @@ her five live renders in the demo show, pixel to pixel (SSIM, `bench/accuracy.cs
 
 | Region | Five renders | Same photo re-saved as JPEG q60 |
 |---|---|---|
-| Face (top 20 %, middle 40 %) | 0.965–0.972 | 0.961 |
+| Head and hair: a fixed box, top 20 % × middle 40 % of the frame | 0.965–0.972 | 0.961 |
 | Background (side strips) | 0.984–0.987 | 0.985 |
 
-So the try-on changes her face and the room about as much as JPEG compression does. Five renders of one model is
-a small set.
+So the try-on changes her head and the room about as much as JPEG compression does. That is pixel similarity in a
+fixed box, not a face-identity score, and five renders of one model is a small set.
 
-**Garment colour, texture and shape: not scored.** I tried a colour measure (the garment photo's palette against the
+**Garment, checked by eye.** I compared each of the five renders with the seller's photo. Three are right (blazer,
+bomber, shearling). Two aren't: the denim jacket came with the skirt from the mannequin photo, and the sweater swapped
+her jeans for tan trousers. Both come from the input photo. The demo show ships with the denim hidden
+(`"held": ["lot3"]` in `shows/demo.json`), so viewers get its real photo; the seller can unhide it to see why.
+
+**Garment colour, texture and shape: no automatic score.** I tried a colour measure (the garment photo's palette against the
 render's torso, CIEDE2000). On 2 of 5 pieces it scored her own clothes, before any try-on, about as close as the
 render, so it could not tell a right colour from a wrong one, and I left it out. What the product does about
 garment accuracy instead:
@@ -100,5 +108,5 @@ said "I'm in", and after "End show" a recap: share of previews ready before each
 pieces that were hearted but never shown (bring them back next time), and credits used.
 
 Status: core, bench, server and the web layer run on the fake API; the demo show uses five Wikimedia Commons photos
-(`shows/demo/CREDITS.md`). The public demo (render.yaml) calls the live Clothsy API, capped at 40 real starts.
+(`shows/demo/CREDITS.md`). The public demo (render.yaml) calls the live Clothsy API, capped at 3 real starts per test show and 40 in all.
 So far it has run only in my test shows and the film's stand-in stream, not in a real seller's show.

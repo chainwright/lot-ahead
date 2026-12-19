@@ -6,7 +6,7 @@ that backs it in this repo. Paths are relative to the repo root; line numbers ar
 
 Commands referred to below:
 
-    python3 -m unittest          # Ran 111 tests ... OK
+    python3 -m unittest          # Ran 117 tests ... OK
     python3 -m bench.bench       # 120 runs, 8 classes, 120/120
     python3 -m bench.bench_hold  # 100 seeds, failed 0
     python3 -m bench.bench_r15   # 120 seeds, failed 0
@@ -51,13 +51,13 @@ Commands referred to below:
 | Retrying a 429 or 502 `START_FAILED` never charges twice | `tests/test_scheduler.py:71` `test_retry_429_and_502_same_key_one_charge`; `BENCH.md:27` (mutation: a new key per retry makes the bench fail) |
 | `GET /tryons/{id}` polled every 3 seconds; every state change logged | `lotahead/scheduler.py:25` (`POLL_EVERY_S = 3.0`), `:240`; `:82` (log entry with time) |
 | I timed eleven live try-ons, and they took about 20 to 55 seconds | **Yes.** `bench/render_times.csv`: nine API runs 19.7–53.3 s (median 39.5) and two in-page timings 28.2 and 55.0 s. See README "Latency and accuracy". |
-| (README) The try-on keeps the person: face SSIM 0.965–0.972 and background 0.984–0.987 over the five demo renders, about what a JPEG q60 re-save scores (0.961 / 0.985) | **Yes.** `python3 -m bench.accuracy` → `bench/accuracy.csv`; inputs `web/sample/model.jpg`, `shows/demo/lot1..5.jpg`, `shows/demo/tryon_seed/`. Garment colour is not scored (README says why). |
+| A fixed head-and-hair box scores 0.965–0.972 SSIM and the side strips 0.984–0.987 over the five demo renders; a JPEG q60 re-save scores 0.961 / 0.985 (pixel similarity, not face identity) | **Yes.** `python3 -m bench.accuracy` → `bench/accuracy.csv`; inputs `web/sample/model.jpg`, `shows/demo/lot1..5.jpg`, `shows/demo/tryon_seed/`. Garment colour is not scored (README says why). |
 | An account gets 12 starts a minute | Outside the repo: the Clothsy API docs, rate-limit section (read 9 Dec 2026). In code: `lotahead/scheduler.py:23–24` |
 | A scheduler queues renders before the show, current and next lot first, never more than 12 starts in any 60 seconds | `tests/test_scheduler.py:30` `test_rate_window_never_exceeded`, `:51` `test_next_lot_first_during_show`; `bench.bench` |
 | Waits out `Retry-After` | `lotahead/scheduler.py:217`. No test checks the wait itself |
 | A 422 becomes a plain sentence | `lotahead/scheduler.py:32–40` (`ERROR_TEXT`); `tests/test_server.py:57` `test_rejected_person_photo_has_plain_message`; `tests/test_scheduler.py:94` |
 | Each show has a credit ledger | `lotahead/scheduler.py:107`, `:179`; `tests/test_scheduler.py:143` `test_budget_ledger_never_overspends` |
-| The public demo caps real starts at 40 | `render.yaml` (`LA_CREDIT_CAP` 40); `lotahead/clothsy.py` `CreditCap`; `tests/test_server.py` `TestCreditCap` |
+| The public demo allows 3 real starts per test show and stops when the account balance runs out | `render.yaml` (`LA_SHOW_STARTS` 3, `LA_CREDIT_FLOOR` 0, `LA_CREDIT_CAP` 40); `lotahead/clothsy.py` `CreditCap`; `tests/test_server.py` `TestCreditCap.test_per_show_limit_and_balance_floor` |
 | A cache keyed by image bytes makes a repeated photo and garment pair free | `lotahead/clothsy.py:185–262` (`CachedClient`, sha256 of the bytes); `tests/test_cache.py` |
 | "See it on a model" renders each lot once for everyone | `lotahead/server.py:166–169`; `tests/test_server.py:108` `test_sample_mode_renders_each_lot_once_for_everyone` |
 
@@ -67,7 +67,7 @@ Commands referred to below:
 |---|---|
 | The button says "Use my photo (I'm 18+)" | `web/index.html:80` |
 | Deleted when the show ends or any time; the seller never sees it; it goes only to Clothsy | `web/index.html:73–75`; `lotahead/server.py:926–943` (`end`), `:777–781` (forget) |
-| Clothsy's copy stops working after 24 h and is deleted within 35 days | Outside the repo: Clothsy API docs (`POST /images` returns `expiresAt` +24 h; retention from their docs). Stated in `lotahead/server.py:943` and the README |
+| Clothsy's copy stops working after 24 h and is deleted within 35 days | Outside the repo: `POST /images` returns `expiresAt` +24 h; https://clothsyai.fabricvton.com/docs/api/images, "Privacy and deletion": "Uploaded files are deleted automatically, at the latest 35 days after upload" (re-read 2026-12-19) |
 | End show wipes viewer photos, previews and push subscriptions | `lotahead/server.py:926–943`; `tests/test_server.py:81` `test_end_wipes_photos_and_stops_starts`, `:926` `test_subscription_is_wiped_with_her_photo_and_at_end` |
 | Every preview carries an "AI preview" tag, painted into the pixels of any saved image | `web/app.js:260–282`, `:579` |
 | The sample model is AI-generated | git commit `005ce59` ("Sample model is an AI-generated adult (no real person)") |
@@ -79,7 +79,7 @@ Commands referred to below:
 | 50 viewers × 3 pieces = 150 renders, over 12 minutes at 12 a minute | arithmetic: 150 / 12 = 12.5 min |
 | A test checks 150 renders finish inside 15 minutes | `tests/test_scheduler.py:42` `test_150_renders_finish_within_15_minutes` |
 | The bench caught a real bug: "I'm in" before the preview was done could leave it stuck | git commit `7ff387c`; `BENCH.md:29` (mutation check that brings the bug back fails 40/260) |
-| On the current commit, 111 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 111 tests … OK` |
+| On the current commit, 117 unit tests pass | **Yes.** `python3 -m unittest` → `Ran 117 tests … OK` |
 | A 120-run adversarial bench across 8 classes passes | `python3 -m bench.bench` → 120/120; `bench/RESULTS.md` |
 | A render the seller hid never reaches a viewer | `BENCH.md:34` invariant; `python3 -m bench.bench_hold` → failed 0; `tests/test_scheduler.py:161` `test_held_preview_never_shown_after_im_in` |
 
@@ -95,3 +95,12 @@ Commands referred to below:
 | "See it on a model" needs no photo; 21, 25, 24 gives every card a fit tag | `web/index.html:81`; fit tags as above, checked by hand on the live demo |
 | Past the 40-start cap the screens say so | `lotahead/scheduler.py:38` (`INSUFFICIENT_CREDITS` → "Previews are paused for this show."), `:230` |
 | Code public, MIT | `LICENSE` |
+
+## Added 19.12 (final judge round)
+| Claim | Backing |
+|---|---|
+| The seller looks at every piece on a test model and hides any whose render is wrong; a viewer's own render is checked only by her | `lotahead/server.py` `hold_lot`, seller check tiles show the shared model's render only; the seller never receives a viewer's photo |
+| Three of the five demo renders are right; the denim brought the mannequin's skirt, the sweater swapped jeans for trousers | By eye: `shows/demo/tryon_seed/` against `shows/demo/lot1..5.jpg` |
+| The demo ships with lot 3 hidden | `shows/demo.json` `"held": ["lot3"]`; `tests/test_server.py` `TestShowFileHeldLots` |
+| End show wipes viewer previews | Viewer renders are never written to the disk cache (`server.py` `_fetch_preview`, sample only); `TestViewerRendersStayOffDisk`, `TestPreviewCache` |
+| Idempotency-Key = show, lot, viewer and a hash of the two image ids | `lotahead/scheduler.py` `Job.wire_idem` |
