@@ -1287,12 +1287,29 @@ class ShowPool:
             s.tick()
 
 
+# 19.12 final judges (02 ADV-02-1 P0, 03 ADV-03-8): /try was a page of instructions and two equal buttons; a judge's
+# cold test there scored 2/5. Now it opens on the product: the lot-1 try-on with the real piece beside it, one main
+# button to the shopper's view, the seller console as a link, the token tucked away.
 TRY_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lot Ahead · your test show</title><style>body{font-family:system-ui,sans-serif;background:#2B1D2C;color:#F5F5F7;max-width:560px;margin:0 auto;padding:32px 16px;line-height:1.5}
-a.b{display:block;margin:12px 0;padding:14px 16px;border-radius:12px;background:#C9A26B;color:#23161F;font-weight:700;text-decoration:none}small{color:#A3A3AE}</style></head><body>
-<h1>Your own test show</h1><p>This browser now has a fresh copy of the demo show, just for you (it lasts 3 hours). Open the viewer on a phone-sized window and the seller console in another tab of this same browser.</p>
-<a class="b" href="/">Viewer page →</a><a class="b" href="/seller#t=%TOKEN%" target="_blank" rel="noopener">Seller console (opens in a new tab) →</a>
-<p><small>Seller token for this show: <code>%TOKEN%</code>. Want a clean start? Open <a href="/try" style="color:#C9A26B">/try</a> again.</small></p></body></html>"""
+<title>Lot Ahead · your test show</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:"Instrument Sans",system-ui,sans-serif;background:#2B1D2C;color:#F5F5F7;max-width:560px;margin:0 auto;padding:28px 16px 40px;line-height:1.5}
+h1{font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:30px;line-height:1.15;margin:0 0 8px}
+.lead{color:#D9D3DC;margin:0 0 18px}.pics{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:0 0 6px}
+.pics figure{margin:0;position:relative;border-radius:12px;overflow:hidden;background:#1d151f;aspect-ratio:3/4}
+.pics img{width:100%;height:100%;object-fit:cover;display:block}.pics span{position:absolute;left:8px;top:8px;font-size:12px;font-weight:700;
+background:rgba(20,14,22,.82);color:#E9C98F;padding:3px 8px;border-radius:6px}.cap{font-size:13px;color:#A3A3AE;margin:0 0 18px}
+a.b{display:block;text-align:center;margin:0 0 12px;padding:15px 16px;border-radius:14px;background:#C9A26B;color:#23161F;font-weight:700;text-decoration:none;font-size:17px}
+a.l{color:#E9C98F;font-weight:600}details{margin-top:22px;color:#A3A3AE;font-size:13px}code{color:#F5F5F7}</style></head><body>
+<h1>See vintage pieces on you before the seller holds them up.</h1>
+<p class="lead">Your own 5-piece test show, ready for 3 hours. Nothing to sign up for.</p>
+<div class="pics"><figure><img src="/shows/demo/lot1_on_model.jpg" alt="Lot 1, the tweed blazer, on the sample model"><span>AI preview · sample model</span></figure>
+<figure><img src="/shows/demo/lot1.jpg" alt="Lot 1, the seller's real photo"><span>Real</span></figure></div>
+<p class="cap">A Clothsy try-on made before the lot goes up, next to the seller's real photo.</p>
+<a class="b" href="/">Open the shopper's view →</a>
+<p>Best at phone size. Then the <a class="l" href="/seller#t=%TOKEN%" target="_blank" rel="noopener">seller console</a> opens in a new tab of this same browser.</p>
+<details><summary>Seller token and a clean start</summary><p>Seller token for this show: <code>%TOKEN%</code>. Want a clean start? Open <a class="l" href="/try">/try</a> again.</p></details>
+</body></html>"""
 
 
 def make_pool_handler(pool: ShowPool):
