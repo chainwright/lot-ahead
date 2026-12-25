@@ -18,7 +18,7 @@ previews come from the live Clothsy API; past the demo's 40-start cap the screen
 | Criterion (contest rules) | Where to look |
 |---|---|
 | Stage 1: fits the theme, uses the Clothsy try-on API | `lotahead/clothsy.py` (`POST /images`, `POST /tryons` with `consent: true` and an Idempotency-Key, `GET /tryons/{id}`); video 0:43–0:53 |
-| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 124 unit tests; benches in [BENCH.md](BENCH.md) |
+| Technological Implementation | `lotahead/scheduler.py` (12 starts in any 60 s, one key per heart so a retry never charges twice, credit ledger, `Retry-After`); `CachedClient` and `CreditCap` in `lotahead/clothsy.py`; 128 unit tests; benches in [BENCH.md](BENCH.md) |
 | Design | /try: viewer at phone size plus the seller console; video 0:26–1:59 (viewer, seller check, live show) |
 | Potential Impact | the problem: sizes on live clothing shows, where returns are rare (video 0:00–0:18); what is and isn't proven yet: "Status" below |
 | Quality of the Idea | render before the lot goes up, plus her own jacket as the ruler: fit tags in `web/fit.js`, video 1:06–1:15 |
@@ -27,7 +27,7 @@ previews come from the live Clothsy API; past the demo's 40-start cap the screen
 ## Run it
 
     pip install -r requirements.txt     # one dependency: cryptography (Web Push)
-    python3 -m unittest                 # 124 tests, fake API and fake time
+    python3 -m unittest                 # 128 tests, fake API and fake time
     python3 -m bench.bench              # 120 adversarial runs, 8 classes (see bench/RESULTS.md, BENCH.md)
     SELLER_TOKEN=pick-one python3 -m lotahead.server shows/demo.json 8080
 
@@ -43,6 +43,8 @@ render stays in memory and is wiped at End show. The demo show file starts with 
 deploys exactly this.
 Without `CLOTHSY_API_KEY` the server runs on a fake API and says "demo" on every screen.
 With the key set, it calls the Clothsy API from the server; the key never reaches the browser.
+If the Clothsy API is down, the sample model's previews still come from disk, and a viewer's own card says the service
+isn't answering and that no credit was used (`tests/test_outage.py`).
 Python 3.9+, standard library only.
 
 ## Latency and accuracy

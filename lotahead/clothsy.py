@@ -13,6 +13,7 @@ The key lives only on the server (env CLOTHSY_API_KEY).
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -68,6 +69,10 @@ class ClothsyClient:
             except ValueError:
                 js = {}
             return ApiResult(e.code, js, float(ra) if ra else None)
+        except (OSError, ValueError, http.client.HTTPException):
+            # 25.12, Clothsy outage: a refused connection, a timeout or a cut-off body used to raise through the tick
+            # loop and stop every show on this server. To the scheduler it is the API's own 503.
+            return ApiResult(503, {"code": "UNAVAILABLE"})
 
     def upload(self, filename: str, blob: bytes, ctype: str = "image/jpeg") -> ApiResult:
         return self._req("POST", "/images", files=(filename, blob, ctype))
@@ -190,6 +195,7 @@ class CachedClient:
     Opt-in (LA_TRYON_CACHE=<dir>); only the server's preview download writes into the cache."""
 
     PREFIX = "https://tryon-cache.local/"
+    LOCAL = "local:"                            # an image Clothsy never received (its upload was down)
 
     def __init__(self, inner, folder):
         from pathlib import Path
@@ -227,6 +233,13 @@ class CachedClient:
         r = self.inner.upload(filename, blob, ctype)
         if r.http == 201 and isinstance(r.body, dict) and r.body.get("id"):
             self.img_hash[r.body["id"]] = hashlib.sha256(blob).hexdigest()[:24]
+        elif r.http >= 500 and blob:
+            # 25.12: uploads down too. A local id keeps finished previews (the sample model on the demo lots) working
+            # from disk; anything not on disk gets the API's own 503 from _start and never leaves this server.
+            h = hashlib.sha256(blob).hexdigest()[:24]
+            lid = self.LOCAL + uuid.uuid4().hex
+            self.img_hash[lid] = h
+            return ApiResult(201, {"id": lid})
         return r
 
     def _key(self, person_id, garment_id):
@@ -239,6 +252,8 @@ class CachedClient:
             self.hits += 1
             self.hit_at["cache:" + key] = self._clock()
             return ApiResult(202, {"id": "cache:" + key, "status": "pending"})
+        if str(person_id).startswith(self.LOCAL) or str(garment_id).startswith(self.LOCAL):
+            return ApiResult(503, {"code": "UNAVAILABLE"})
         r = fn(person_id, garment_id, title, idem)
         if key and r.http == 202 and isinstance(r.body, dict) and r.body.get("id"):
             self.job_key[r.body["id"]] = key

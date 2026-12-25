@@ -42,6 +42,9 @@ ERROR_TEXT = {
     "FAILED": "No preview for this one. Real photo and measurements are still here.",
     "HELD": "No preview for this one: the picture didn't pass our check.",
 }
+# 25.12: Clothsy answered 503 for days and the card told viewers the piece "couldn't be placed on your photo".
+OUTAGE_TEXT = "Clothsy's try-on service isn't answering right now. It isn't your photo, and no credit was used."
+OUTAGE_CODES = {"UNAVAILABLE", "START_FAILED", "500", "502", "503", "504"}
 FALLBACK_TEXT = "No preview for this one. Real photo and measurements are still here."
 
 
@@ -223,7 +226,7 @@ class Scheduler:
             self.stop_reason = code
             j.log.append((round(now, 2), "api_stop", code))
             return
-        if r.http in (500, 502, 503) and j.attempts < MAX_START_ATTEMPTS:
+        if r.http >= 500 and j.attempts < MAX_START_ATTEMPTS:
             j.not_before = now + RETRY_502_S
             j.log.append((round(now, 2), "retry", code))
             return
@@ -232,7 +235,7 @@ class Scheduler:
             self.stop_reason = "INSUFFICIENT_CREDITS"
             j.log.append((round(now, 2), "credit_stop", code))
             return
-        j.reason = code
+        j.reason = "UNAVAILABLE" if r.http >= 500 else code
         j.mark("rejected" if r.http == 422 else "failed", now, code)
 
     def _poll(self, now: float):
@@ -263,15 +266,16 @@ class Scheduler:
             if j.viewer != viewer or j.state == "dropped":
                 continue
             show = j.state in ("check_passed", "shown") and j.t("check_passed") is not None
-            msg = None
+            msg, outage = None, False
             if not show:
                 key = "HELD" if j.state == "held" else (j.reason or "")
-                msg = ERROR_TEXT.get(key)
+                outage = j.state == "failed" and key in OUTAGE_CODES
+                msg = OUTAGE_TEXT if outage else ERROR_TEXT.get(key)
                 if msg is None and j.state in ("failed", "rejected", "timed_out"):
                     msg = FALLBACK_TEXT            # unknown API code: still a sentence, never raw
             started = j.t("started") if j.state == "started" else None
             out.append({"lot": j.lot, "state": j.state, "in": j.is_in, "preview": j.result_url if show else None,
-                        "message": msg, "started_ago": round(self.clock() - started) if started is not None else None})
+                        "message": msg, "outage": outage, "started_ago": round(self.clock() - started) if started is not None else None})
         return out
 
     def lot_row(self, lot: str, exclude=()):
